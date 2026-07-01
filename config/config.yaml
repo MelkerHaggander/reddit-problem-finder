@@ -1,0 +1,112 @@
+# Active configuration — INDUSTRY-AGNOSTIC starting point.
+# This generalized build is not tied to any industry. To run an analysis:
+#   1. set `industry` to a label for your run (free text, used only in output)
+#   2. list the `subreddits` for the niche you want to analyze
+#   3. (optional) tune `config/seeds.yaml` with a few domain-specific phrasings
+# The pipeline is identical for every industry. Plain `rpf run-all` (no -c flag)
+# runs this file. `config/config.example.yaml` is the fully annotated template.
+
+industry: "generic"
+
+# Replace with the subreddits for whatever niche you are analyzing. The pipeline
+# treats them the same regardless of domain. Verify each exists in the Arctic
+# Shift download tool before downloading; a subreddit with no dump simply logs a
+# warning and is skipped.
+subreddits:
+  - example_subreddit_1
+  - example_subreddit_2
+
+language: en
+seed: 42
+data_dir: data            # working directory for this run's inputs/outputs
+
+window:
+  start_date: 2023-01-01   # collection start
+  recency_months: 12       # "still relevant" window for trend/recency scoring
+
+structural:
+  min_tokens: 8
+  max_chars: 20000
+  drop_url_only: true
+  # Language detection is the slowest level-1 step. Leave true for an unknown or
+  # mixed-language corpus; set false only if you KNOW the subreddits are all in
+  # `language` (e.g. all-English) to save time on large runs.
+  detect_language: true
+  lang_confidence: 0.7
+  near_dup:
+    enabled: true          # off only as a speed lever on very large (millions) runs
+    threshold: 0.9
+    num_perm: 64
+    shingle_size: 3
+
+lexicon:
+  path: config/lexicon.yaml    # generic problem-signal patterns; industry-agnostic
+  keep_threshold: 0.8
+  strong_match_keeps: true
+
+semantic:
+  enabled: true
+  model_name: sentence-transformers/all-MiniLM-L6-v2
+  seeds_path: config/seeds.yaml          # industry-agnostic problem seeds
+  # UNCERTAIN: not calibrated for your corpus. 0.45 is a recall-oriented default.
+  # After the first run, read the logged similarity distribution (p75/p90/p95)
+  # and adjust: lower keeps more (more clusters, higher LLM cost), higher keeps
+  # a tighter, more problem-specific set. Candidate embeddings are cached, so
+  # re-tuning the threshold is seconds, not minutes.
+  keep_threshold: 0.45
+  borderline_low: 0.35
+  embed_batch_size: 256
+  llm_borderline:
+    enabled: false
+    batch_size: 50
+
+pain_weights:
+  w1_engagement: 0.25
+  w2_emotional: 0.20
+  w3_problem_signal: 0.25
+  w4_specificity: 0.15
+  w5_recency: 0.15
+
+cluster:
+  use_umap: true
+  umap_n_components: 15
+  umap_n_neighbors: 15
+  min_cluster_size: 15
+  min_samples: null
+  representative_quotes: 20
+
+llm:
+  budget_cap_usd: 5.0      # HARD cap per run; calls blocked before exceeding. Raise for more subreddits/clusters.
+  api_max_retries: 5       # retry transient 429/5xx/network errors with backoff
+  api_backoff_seconds: 2.0 # base for exponential backoff between retries
+  context_margin: 0.6
+  chars_per_token: 4.0
+  token_safety_factor: 1.1
+  temperature: 0.0
+  max_retries: 2
+  level_a:
+    provider: gemini
+    model: gemini-2.5-flash-lite
+    price_in_per_m: 0.10   # ⚠ verify prices at run time; the market moves monthly
+    price_out_per_m: 0.40
+    context_limit: 1000000
+    max_output_tokens: 2048
+  level_b:
+    provider: gemini
+    model: gemini-2.5-pro
+    price_in_per_m: 1.25   # ⚠ verify prices at run time
+    price_out_per_m: 10.0
+    context_limit: 1000000
+    max_output_tokens: 4096
+
+rank_weights:
+  a1_frequency: 0.30
+  a2_severity: 0.30
+  a3_trend: 0.15
+  a4_breadth: 0.15
+  a5_solvability: 0.10
+
+report:
+  min_quotes: 5
+  quotes_in_report: 8
+  max_problems: 50

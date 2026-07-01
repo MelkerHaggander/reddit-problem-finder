@@ -1,0 +1,59 @@
+# Problem-signal lexicon (filter cascade level 2) [PARAMETER].
+# Three signal classes per spec section 7.2. Patterns are case-insensitive
+# regular expressions matched against title + body.
+# "strong" patterns keep the row regardless of score (recall-oriented).
+# UNCERTAIN: weights and patterns are heuristic; calibrate on labeled data.
+
+classes:
+  difficulty_frustration:
+    weight: 1.0
+    patterns:
+      - "\\bcan'?t\\b"
+      - "\\bcannot\\b"
+      - "\\bwon'?t (work|let me|load|sync|update)\\b"
+      - "\\bstruggl(e|es|ing|ed)\\b"
+      - "\\bfail(s|ed|ing)?\\b"
+      - "\\bbroken?\\b"
+      - "\\bannoying\\b"
+      - "\\bfrustrat(ing|ed|ion)\\b"
+      - "\\bhate\\b"
+      - "\\bwaste of time\\b"
+      - "\\bno way to\\b"
+      - "\\bimpossible to\\b"
+      - "\\bpain(ful| in the)\\b"
+      - "\\bnightmare\\b"
+      - "\\btedious\\b"
+      - "\\bmanually\\b"
+      - "\\berror(s)?\\b"
+      - "\\bdoesn'?t (work|support|let|show|sync)\\b"
+
+  desire_absence:
+    weight: 1.5
+    patterns:
+      - "\\bwish (there was|there were|i could|it (had|would))\\b"
+      - "\\bis there (a|any) (tool|way|app|site|service)\\b"
+      - "\\blooking for (something|a tool|an app|a way)\\b"
+      - "\\bdoes (anyone|anybody) know (a|of a|how)\\b"
+      - "\\bworkaround\\b"
+      - "\\bany (alternative|recommendation)s?\\b"
+      - "\\bwhy is there no\\b"
+      - "\\bhow do (you|i) (track|manage|handle|deal with)\\b"
+      - "\\bif only\\b"
+      - "\\bneed (a|some) (better|simple|easy) (way|tool)\\b"
+
+  negation_modality:
+    weight: 0.8
+    patterns:
+      - "\\b(can'?t|couldn'?t|unable to) (find|get|figure|track|manage|export|import|sync)\\b"
+      - "\\bthere (is|are) no (good|easy|simple)\\b"
+      - "\\bshould be (able to|easier|simpler)\\b"
+      - "\\bhave to (manually|keep|constantly)\\b"
+      - "\\bstill (no|not|haven'?t)\\b"
+      - "\\bnot (possible|supported|available)\\b"
+
+strong:
+  - "\\bwish there (was|were)\\b"
+  - "\\bis there (a|any) (tool|way|app)\\b"
+  - "\\blooking for (something|a tool|an app) that\\b"
+  - "\\bwhy is there no\\b"
+  - "\\bno way to\\b"

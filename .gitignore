@@ -1,0 +1,28 @@
+# Data (raw dumps, interim parquet, outputs) - never commit forum data (GDPR).
+# Match any data dir (data/, data_health/, data_<industry>/ ...).
+data/
+data_*/
+
+# Secrets (pseudonymization salt, API keys) - defence in depth
+.env
+*.salt
+**/secrets/
+*author_salt*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local config with real values (config.example.yaml is committed)
+config/config.local.yaml
