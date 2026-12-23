@@ -53,7 +53,7 @@ def _config(data: dict, folder: Path):
 
     cfg = AppConfig(industry=data["industry"], subreddits=data["subreddits"], data_dir=folder)
     # The defaults are set for thousands of posts. These fit about fifty.
-    cfg.semantic.keep_threshold = 0.25
+    cfg.semantic.keep_threshold = 0.15
     cfg.cluster.min_cluster_size = 5
     cfg.cluster.umap_n_components = 5
     cfg.cluster.umap_n_neighbors = 10
