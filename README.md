@@ -1,5 +1,7 @@
 # Reddit Problem Finder (Generalized)
 
+[![Tests](https://github.com/MelkerHaggander/reddit-problem-finder-generalized/actions/workflows/tests.yml/badge.svg)](https://github.com/MelkerHaggander/reddit-problem-finder-generalized/actions/workflows/tests.yml)
+
 Identifies the most painful, recurring problems expressed in a set of
 subreddits — a discovery and prioritization tool producing a ranked problem
 list with evidence (quotes, frequency, severity, segment, root cause).
@@ -23,6 +25,9 @@ config -> ingest (zstd bulk dumps) -> normalize + pseudonymize -> filter cascade
 
 The LLM never reads raw data — only a few hundred cluster summaries. That is
 what keeps a run within the (default $5) budget cap.
+
+Look at an [example report](docs/example-report.md). It is made from test posts with the LLM switched off, so it shows
+the format and not an analysis.
 
 ## Setup
 
@@ -121,6 +126,8 @@ python -m pytest -q                      # unit tests (fast, no network)
 python -m pytest tests/test_e2e.py -q   # e2e smoke (downloads embedding model)
 ```
 
+GitHub runs the unit tests on every push. It also runs the end-to-end test when the pipeline changes.
+
 ## Deviations from the build spec (flagged per rule 2)
 
 | Spec said | Built | Why |
@@ -134,3 +141,8 @@ python -m pytest tests/test_e2e.py -q   # e2e smoke (downloads embedding model)
 
 Real-time monitoring, scheduling, web UI, willingness-to-pay measurement,
 multi-industry parallel runs, PRAW/fresh-data complement.
+
+## License
+
+[MIT](LICENSE). The files in `.specify/` come from [Spec Kit](https://github.com/github/spec-kit) and keep their own
+license.

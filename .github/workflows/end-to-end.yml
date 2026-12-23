@@ -1,0 +1,42 @@
+# Runs the whole pipeline on made-up posts when the pipeline changes, and by hand under Actions > End to end.
+# The LLM is switched off, so it costs nothing and needs no API key.
+name: End to end
+
+on:
+  push:
+    paths:
+      - ".github/workflows/end-to-end.yml"
+      - "config/**"
+      - "pyproject.toml"
+      - "src/**"
+      - "tests/test_e2e.py"
+      - "tools/example_report.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install the CPU version of PyTorch, then the rest
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,lang,ml]"
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/huggingface
+          key: embedding-model
+      - run: python -m pytest -q tests/test_e2e.py
+      - run: python tools/example_report.py example-report.md
+      - run: cat example-report.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: example-report
+          path: example-report.md
