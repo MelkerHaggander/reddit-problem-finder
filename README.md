@@ -26,8 +26,8 @@ config -> ingest (zstd bulk dumps) -> normalize + pseudonymize -> filter cascade
 The LLM never reads raw data — only a few hundred cluster summaries. That is
 what keeps a run within the (default $5) budget cap.
 
-Look at an [example report](docs/example-report.md). It is made from test posts with the LLM switched off, so it shows
-the format and not an analysis.
+Look at an [example report](docs/example-report.md). The posts in it are made up. The filtering, the clusters, the
+scores and the order come from a real run.
 
 ## Setup
 

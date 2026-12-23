@@ -1,5 +1,5 @@
 # Runs the whole pipeline on made-up posts when the pipeline changes, and by hand under Actions > End to end.
-# The LLM is switched off, so it costs nothing and needs no API key.
+# No LLM is called, so it costs nothing and needs no API key.
 name: End to end
 
 on:
@@ -10,7 +10,7 @@ on:
       - "pyproject.toml"
       - "src/**"
       - "tests/test_e2e.py"
-      - "tools/example_report.py"
+      - "tools/**"
   workflow_dispatch:
 
 permissions:
