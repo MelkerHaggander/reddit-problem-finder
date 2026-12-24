@@ -1,0 +1,280 @@
+# SYNTHETIC. Answers written by hand for the demo analysis, so that it can run without a key and without cost.
+# No language model has written or seen this file. Every claim cites the invented authors in threads.yaml.
+#
+# claims: [section, kind, authors, Swedish, English]. kind: o observation, i interpretation, h hypothesis.
+# A star after the kind means that the sources support the claim only in part.
+
+plan:
+  area: administrative work in nursing
+  audience: nurses
+  topic_phrases:
+    - documentation in the patient record
+    - charting vital signs
+    - shift handover between nurses
+    - scheduling and rosters
+    - discharge paperwork
+    - contacting doctors about orders
+    - logging in to hospital systems
+    - finding equipment and supplies
+  problem_phrases:
+    - I write the same thing in three different systems
+    - The patients were done but the notes were not, so I stayed late
+    - The system froze again in the middle of the med pass
+    - Nobody told me that my shift had changed
+    - I spend more time at the keyboard than with my patients
+    - We wait hours for one signature before a patient can go home
+    - I stopped filing reports since nothing happens
+    - Got locked out again because the password expired
+    - Vi skriver samma värden både på papper och i journalen
+    - Jag går hem en timme efter passet nästan varje dag
+    - Systemet låg nere så vi skrev på baksidan av ett papper
+    - Schemat kommer för sent för att kunna planera något
+  search_queries: [double charting, charting after shift, EHR slow, shift handoff, schedule changed, discharge paperwork, dubbeldokumentation, journalsystem]
+  exclude: [pay negotiations, choice of school, private life]
+  subreddits:
+    demo_nursing: [broad, "Många sjuksköterskor berättar om sin vardag här.", "Many nurses tell about their daily work here."]
+    demo_sjukvard: [focused, "Svenska vårdanställda, många med egen erfarenhet.", "Swedish care staff, many with first-hand experience."]
+    demo_newgrads: [focused, "Nya sjuksköterskor som ser rutinerna för första gången.", "New nurses who see the routines for the first time."]
+  discover:
+    title: ["Administrativa problem bland sjuksköterskor", "Administrative problems among nurses"]
+    interpretation: ["Vilka administrativa problem sjuksköterskor beskriver i sitt dagliga arbete.", "Which administrative problems nurses describe in their daily work."]
+    questions:
+      - ["Vilka administrativa problem kostar mest tid?", "Which administrative problems cost the most time?"]
+      - ["Vilka lösningar har folk redan prövat?", "Which solutions have people already tried?"]
+      - ["Vad kostar problemen arbetsgivaren?", "What do the problems cost the employer?"]
+  validate:
+    title: ["Dubbeldokumentation bland sjuksköterskor", "Double documentation among nurses"]
+    interpretation: ["Om sjuksköterskor måste skriva samma uppgifter flera gånger, och vad det leder till.", "Whether nurses have to write the same data several times, and what it leads to."]
+    questions:
+      - ["Hur vanligt är det i materialet?", "How common is it in the material?"]
+      - ["Vad leder det till?", "What does it lead to?"]
+      - ["Finns det ställen där problemet är löst?", "Are there places where the problem is solved?"]
+
+request:
+  area: ["Administrativt arbete inom sjukvården", "Administrative work in healthcare"]
+  audience: ["Sjuksköterskor", "Nurses"]
+  problem: ["Jag har hört att sjuksköterskor måste skriva samma sak flera gånger. Stämmer det, och hur illa är det?", "I have heard that nurses have to write the same thing several times. Is it true, and how bad is it?"]
+
+# Forms of the problem "double" when it is the one being validated.
+facets:
+  paper:
+    title: ["Papper och journal parallellt", "Paper and record side by side"]
+    definition: ["Samma värden skrivs både på papper och i den elektroniska journalen.", "The same values are written both on paper and in the electronic record."]
+    by: [a1, a3, s1]
+    match: [paper]
+  systems:
+    title: ["Samma uppgift i flera system och formulär", "The same data in several systems and forms"]
+    definition: ["Samma uppgift fylls i på flera digitala ställen som inte är kopplade.", "The same data is entered in several digital places that are not connected."]
+  care:
+    title: ["Dokumentationen tränger undan vården", "Documentation displaces care"]
+    definition: ["Upprepad dokumentation tar tid från patienterna och får folk att lämna yrket.", "Repeated documentation takes time from patients and makes people leave."]
+    by: [a50, a62, s19]
+
+problems:
+  double:
+    title: ["Samma uppgift skrivs på flera ställen", "The same data is written in several places"]
+    definition: ["Sjuksköterskor måste föra in samma uppgifter på papper, i journalen och i flera formulär.", "Nurses have to enter the same data on paper, in the record and in several forms."]
+    claims:
+      - [description, o, a1 a2 s1, "Sjuksköterskor skriver samma uppgifter på flera ställen under ett pass, till exempel på papper och i journalen.", "Nurses write the same data in several places during a shift, for example on paper and in the record."]
+      - [description, i, a3 a37 a61, "Nya rutiner och verktyg läggs till utan att de gamla tas bort.", "New routines and tools are added without removing the old ones."]
+      - [arises, o, a38 s2, "Uppgifterna finns i system som inte är kopplade, så de måste skrivas om för hand.", "The data sits in systems that are not connected, so it has to be retyped by hand."]
+      - [who, o, a1 s1, "Sjuksköterskor på vårdavdelningar.", "Nurses on hospital wards."]
+      - [situations, o, a1 a2 s1, "Mätvärden skrivs både vid sängen och i journalen varje pass.", "Vital signs are written both at the bedside and in the record every shift."]
+      - [situations, o, a60, "En skribent fyllde i vikt, längd och allergier fyra gånger under samma inskrivning.", "One writer filled in weight, height and allergies four times during the same admission."]
+      - [causes, o, a1, "En skribent uppger att ledningen vill ha papper som reserv.", "One writer says that management wants paper as a backup."]
+      - [causes, o, a37, "En skribent säger att varje granskning lägger till ett formulär och att inget tas bort.", "One writer says that every audit adds a form and that none is ever removed."]
+      - [short_term, o, a2, "Siffror kan bli fel när samma värde skrivs för tredje gången.", "Numbers can get swapped when the same value is written for the third time."]
+      - [short_term, i, a50 s19, "Tiden vid tangentbordet tränger undan tiden med patienterna.", "Time at the keyboard displaces time with patients."]
+      - [long_term, o, a62, "En skribent lämnade arbetet vid sängen på grund av upprepad dokumentation.", "One writer left bedside work because of repeated documentation."]
+      - [coping, o, a38, "En skribent skriver om sin egen anteckning för hand i vårdplanen.", "One writer retypes their own note into the care plan."]
+      - [solutions, o, a4, "Helt elektronisk journal där mätvärden förs över direkt från utrustningen.", "A fully electronic record where the monitors send vital signs straight in."]
+      - [shortcomings, o, a61, "Surfplattor blev ännu ett ställe att skriva på i stället för att ersätta det gamla.", "Tablets became one more place to write instead of replacing the old one."]
+      - [contradictions, o, a4 s3, "Andra skribenter säger att dubbelarbetet försvann när pappret togs bort.", "Other writers say that the double work disappeared when paper was removed."]
+      - [opportunities, h, a1 a4, "Direkt överföring av mätvärden till journalen på avdelningar som fortfarande använder papper.", "Direct transfer of vital signs to the record on wards that still use paper."]
+      - [opportunities, h, a37, "En regel om att varje nytt formulär skall ersätta ett gammalt.", "A rule that every new form must replace an old one."]
+    missing:
+      - ["Materialet säger inte hur många avdelningar som fortfarande använder papper.", "The material does not say how many wards still use paper."]
+      - ["Ingen har mätt hur lång tid dubbelarbetet tar.", "Nobody has measured how long the double work takes."]
+  overtime:
+    title: ["Dokumentationen görs efter passets slut", "Documentation is done after the shift ends"]
+    definition: ["Sjuksköterskor stannar kvar eller arbetar hemma för att hinna med anteckningarna.", "Nurses stay late or work at home to finish their notes."]
+    claims:
+      - [description, o, a8 a10 a42 s4, "Anteckningarna hinns inte med under passet och görs efter arbetstidens slut.", "The notes do not fit in the shift and are done after working hours."]
+      - [description, o, a9 a52 s5, "En del av arbetet görs utan lön.", "Some of the work is done without pay."]
+      - [arises, i, a8 a10 a42, "Patienterna går före, och anteckningarna får vänta tills passet är slut.", "Patients come first, and the notes wait until the shift is over."]
+      - [who, o, a42 a43 g6, "Både nyutexaminerade och erfarna sjuksköterskor.", "Both newly graduated and experienced nurses."]
+      - [situations, o, a8 s4, "Patienterna är klara men anteckningarna återstår.", "The patients are done but the notes remain."]
+      - [situations, o, s5, "Folk stämplar ut och sätter sig vid datorn igen.", "People clock out and sit down at the computer again."]
+      - [causes, o, a10, "En skribent pekar på för många patienter per sjuksköterska.", "One writer points to too many patients per nurse."]
+      - [short_term, o, a8, "Mindre tid med familjen på kvällen.", "Less time with the family in the evening."]
+      - [short_term, o, a9 a52 s5, "Tiden efter passet blir obetald.", "The time after the shift goes unpaid."]
+      - [long_term, o, a53, "En skribent gick ner till deltid på grund av kvällarna.", "One writer went part time because of the evenings."]
+      - [long_term, i*, a8 a43, "Sena kvällar blir det normala.", "Late evenings become normal."]
+      - [coping, o, a9, "Anteckningar skrivs hemma trots att det inte är tillåtet.", "Notes are written at home although it is not allowed."]
+      - [solutions, o, a10, "En chef rådde till bättre planering av tiden.", "A manager advised better time management."]
+      - [shortcomings, i, a10, "Rådet ändrar inte att det är för många patienter per person.", "The advice does not change that there are too many patients per person."]
+      - [opportunities, h, a10 a42, "Skyddad tid för dokumentation under passet.", "Protected time for documentation during the shift."]
+    missing:
+      - ["Materialet säger inte hur bemanningen ser ut på avdelningarna.", "The material does not tell how the wards are staffed."]
+  slow:
+    title: ["Journalsystemet är långsamt eller ligger nere", "The record system is slow or down"]
+    definition: ["Den elektroniska journalen fryser, är långsam eller slutar fungera, och det stör vården.", "The electronic record freezes, is slow or stops working, and that disturbs care."]
+    claims:
+      - [description, o, a12 a57 s16 s17, "Journalsystemet är långsamt, fryser eller ligger nere under passet.", "The record system is slow, freezes or is down during the shift."]
+      - [arises, o, a12, "En skribent ser att systemet fryser på morgonen när alla loggar in.", "One writer sees the system freeze in the morning when everyone logs on."]
+      - [situations, o, a12, "Läkemedel skall delas ut medan systemet står stilla.", "Medication is due while the system stands still."]
+      - [situations, o, a13, "Ett enkelt moment kräver många klick.", "A simple task takes many clicks."]
+      - [short_term, o, a12, "En patient fick vänta på smärtlindring.", "A patient had to wait for pain relief."]
+      - [short_term, o, a56 s16, "Efter ett avbrott måste allt som skrivits på papper matas in.", "After an outage everything written on paper has to be typed in."]
+      - [coping, o, a57, "En skribent öppnar nästa patient i förväg.", "One writer opens the next patient in advance."]
+      - [coping, o, a56 s16, "Vid avbrott skriver personalen på papper.", "During outages the staff write on paper."]
+      - [solutions, o, a12, "Felanmälan till IT.", "Reports to the IT department."]
+      - [shortcomings, o, a12, "Ärendet stängs utan att felet försvinner.", "The ticket is closed without the fault going away."]
+      - [shortcomings, o, a58, "Ett byte av sjukhus och system hjälpte inte en skribent.", "Moving to another hospital with another system did not help one writer."]
+      - [contradictions, o, a14, "En skribent har ett snabbt system sedan en uppgradering.", "One writer has had a fast system since an upgrade."]
+      - [opportunities, h, a12, "Mätning av svarstider vid passbyten som underlag för krav på leverantören.", "Measuring response times at shift change as a basis for demands on the supplier."]
+    missing:
+      - ["Materialet säger inget om följder på lång sikt.", "The material says nothing about long-term consequences."]
+  handover:
+    title: ["Information faller bort vid överrapportering", "Information is lost at shift handover"]
+    definition: ["Överrapporteringen mellan pass saknar fast struktur, och viktiga uppgifter missas.", "The handover between shifts has no fixed structure, and important information is missed."]
+    claims:
+      - [description, o, a15 a16 a59, "Överrapporteringen saknar gemensam struktur, och viktig information faller bort.", "The handover lacks a common structure, and important information is lost."]
+      - [arises, o, a15 a16 g1, "Var och en rapporterar på sitt sätt.", "Everyone reports in their own way."]
+      - [who, i*, a15 g1, "Sjuksköterskor som tar över ett pass, särskilt nya i yrket.", "Nurses who take over a shift, especially new ones."]
+      - [situations, o, a59, "En uppgift till nästa pass skrevs på en lapp och missades.", "A task for the next shift was written on a note and missed."]
+      - [causes, o, a16, "Mallen används olika av olika personer.", "People use the template in different ways."]
+      - [causes, o, a17, "Uppgifterna är inaktuella eftersom de skrevs flera timmar tidigare.", "The information is outdated because it was written hours earlier."]
+      - [short_term, o, a15, "En allergi blev känd först genom de anhöriga.", "An allergy became known only through the family."]
+      - [short_term, o, a59, "En omläggning missades.", "A dressing change was missed."]
+      - [coping, o, g1, "En ny sjuksköterska skriver om sitt underlag flera gånger före passet.", "A new nurse rewrites the notes several times before the shift."]
+      - [solutions, o, a18, "Rapport vid sängen i fast ordning.", "Bedside report in a fixed order."]
+      - [shortcomings, o, a16, "En mall hjälper inte när alla använder olika delar av den.", "A template does not help when everyone uses different parts of it."]
+      - [contradictions, o, a18, "En skribent löste problemet med rapport vid sängen i fast ordning.", "One writer solved the problem with a bedside report in a fixed order."]
+      - [opportunities, h, a59, "En plats i journalen för uppgifter till nästa pass.", "A place in the record for tasks to the next shift."]
+    missing:
+      - ["Materialet säger inte hur ofta missad information skadar patienter.", "The material does not say how often missed information harms patients."]
+  schedule:
+    title: ["Scheman kommer sent och ändras", "Rosters come late and change"]
+    definition: ["Schemat publiceras sent eller ändras med kort varsel, så att privatlivet inte går att planera.", "The roster is published late or changed at short notice, so private life cannot be planned."]
+    claims:
+      - [description, o, a21 a22 s13, "Scheman kommer sent och ändras med kort varsel.", "Rosters come late and change at short notice."]
+      - [who, o, a21, "Sjuksköterskor med roterande pass.", "Nurses on rotating shifts."]
+      - [situations, o, a21, "En ändring upptäcktes av en slump i appen kvällen före.", "A change was discovered by chance in the app the evening before."]
+      - [short_term, o, a22, "Det går inte att boka något i förväg.", "Nothing can be booked in advance."]
+      - [long_term, o, s14, "En skribent har missat familjehändelser.", "One writer has missed family events."]
+      - [solutions, o, a23, "Självschemaläggning.", "Self-scheduling."]
+      - [shortcomings, o, a23, "Den som är snabbast får de lediga helgerna.", "Whoever is fastest gets the weekends off."]
+      - [opportunities, h, a21, "Ett meddelande som måste bekräftas när ett pass ändras.", "A message that has to be confirmed when a shift changes."]
+      - [opportunities, h, a23, "Självschemaläggning med rättvis turordning.", "Self-scheduling with a fair order."]
+    missing:
+      - ["Materialet säger inte varför schemat blir försenat.", "The material does not say why the roster is late."]
+  discharge:
+    title: ["Utskrivning fastnar i pappersarbete", "Discharge gets stuck in paperwork"]
+    definition: ["Patienter som är klara får vänta på blanketter, underskrifter och kontakt mellan enheter.", "Patients who are ready wait for forms, signatures and contact between units."]
+    claims:
+      - [description, o, a31 a33 s10, "Utskrivning fördröjs av papper och av system som inte kan utbyta dokument.", "Discharge is delayed by paper and by systems that cannot exchange documents."]
+      - [arises, o, s10 s11, "Flera parter väntar på varandra.", "Several parties wait for each other."]
+      - [who, o, a31 s10, "Patienter som är klara att åka hem och personalen som sköter utskrivningen.", "Patients who are ready to go home and the staff who handle the discharge."]
+      - [situations, o, a31, "En underskrift saknas och patienten får vänta i timmar.", "A signature is missing and the patient waits for hours."]
+      - [situations, o, a32, "En mottagande enhet vill ha dokument på fax.", "A receiving unit wants documents by fax."]
+      - [causes, o, a33, "Apoteket kan inte öppna dokumentet som skickats.", "The pharmacy cannot open the document that was sent."]
+      - [short_term, o, a31, "En säng var blockerad hela tiden.", "A bed was blocked the whole time."]
+      - [coping, o, a33, "Personalen skriver ut, skriver under, skannar och laddar upp samma dokument.", "Staff print, sign, scan and upload the same document."]
+      - [shortcomings, o, s11, "Kontakten sker dubbelt, både i systemet och på telefon.", "Contact happens twice, both in the system and by phone."]
+      - [opportunities, h, a31 s10, "En gemensam lista över vad som saknas före utskrivning.", "A shared list of what is missing before discharge."]
+    missing:
+      - ["Materialet säger inte hur många vårddygn som går förlorade.", "The material does not say how many days of care are lost."]
+  phone:
+    title: ["Svårt att nå rätt läkare", "Hard to reach the right doctor"]
+    definition: ["Sjuksköterskor lägger lång tid på att få tag i en läkare, även i enkla ärenden.", "Nurses spend a long time getting hold of a doctor, even in simple matters."]
+    claims:
+      - [description, o, a26 a64, "Det tar lång tid att nå rätt läkare.", "It takes a long time to reach the right doctor."]
+      - [arises, o, a28 a64, "Kontaktvägarna är många och listan är inte aktuell.", "There are many channels and the list is out of date."]
+      - [situations, o, a26, "En patient väntade på smärtlindring medan läkaren söktes.", "A patient waited for pain relief while the doctor was being paged."]
+      - [short_term, o, a64, "Kontakten fördröjdes vid ett allvarligt provsvar.", "Contact was delayed for a serious lab result."]
+      - [coping, o, a27, "En sjuksköterska för en egen lista över vilka läkare som svarar.", "One nurse keeps a private list of which doctors answer."]
+      - [solutions, o, a28, "Säker chatt.", "Secure chat."]
+      - [shortcomings, o, a28, "Chatten blev ytterligare en kanal att bevaka.", "The chat became one more channel to watch."]
+      - [opportunities, h, a64, "En jourlista som hämtas från läkarnas schema.", "An on-call list taken from the doctors' schedule."]
+    missing:
+      - ["Materialet innehåller inte läkarnas syn på saken.", "The material does not include the doctors' view."]
+  logins:
+    title: ["För många inloggningar", "Too many logins"]
+    definition: ["Varje system och dator kräver egen inloggning, och personal blir utelåst.", "Every system and computer needs its own login, and staff get locked out."]
+    claims:
+      - [description, o, a45 s6 s7, "Många inloggningar tar tid och kan låsa ute personal från det de behöver.", "Many logins take time and can lock staff out of what they need."]
+      - [arises, o, a45 s6, "Varje system eller dator kräver sin egen inloggning.", "Every system or computer needs its own login."]
+      - [situations, o, a45, "En sjuksköterska blev utelåst från läkemedelsskåpet mitt i natten.", "A nurse was locked out of the medication cabinet in the middle of the night."]
+      - [causes, o, a45, "Lösenorden går ut på olika dagar.", "The passwords expire on different days."]
+      - [short_term, o, a45 s7, "Personal kommer inte åt läkemedel.", "Staff cannot get to medication."]
+      - [coping, o, a46, "Lösenord skrivs på lappar vid tangentborden.", "Passwords are written on notes under the keyboards."]
+      - [shortcomings, i*, a46, "Lapparna är en säkerhetsrisk.", "The notes are a security risk."]
+      - [opportunities, h, a45 s6, "En gemensam inloggning för alla system.", "One login for all systems."]
+    missing:
+      - ["Materialet säger inte om sjukhusen redan planerar en gemensam inloggning.", "The material does not say whether the hospitals already plan a common login."]
+  supplies:
+    title: ["Tid går åt till att leta efter utrustning", "Time goes to searching for equipment"]
+    definition: ["Utrustning och material är för få, saknar fast plats eller göms undan.", "Equipment and supplies are too few, have no fixed place or are hidden."]
+    claims:
+      - [description, o, a34 g4, "Personal lägger tid på att leta efter utrustning och material.", "Staff spend time searching for equipment and supplies."]
+      - [causes, o, a34, "Tre våningar delar på en skanner utan utlåningslista.", "Three floors share one scanner without a sign-out sheet."]
+      - [causes, o, g4, "Förråden är ordnade olika på varje våning.", "The supply rooms are arranged differently on every floor."]
+      - [coping, o, a35, "Personal gömmer pumpar.", "Staff hide the pumps."]
+      - [shortcomings, i*, a35, "När folk gömmer saker blir bristen värre för andra.", "When people hide things the shortage gets worse for others."]
+      - [opportunities, h, a34, "Enkel spårning av delad utrustning.", "Simple tracking of shared equipment."]
+      - [opportunities, h, g4, "Samma ordning i alla förråd.", "The same layout in every supply room."]
+    missing:
+      - ["Materialet är tunt och bygger på få skribenter.", "The material is thin and rests on few writers."]
+  training:
+    title: ["Obligatoriska kurser på fritiden", "Mandatory courses in free time"]
+    definition: ["Obligatorisk utbildning görs på lediga dagar och ger lite nytt.", "Mandatory training is done on days off and teaches little."]
+    claims:
+      - [description, o, a39 a40, "Obligatoriska kurser görs på fritiden och upprepas år efter år.", "Mandatory courses are done in free time and repeated year after year."]
+      - [causes, o, a39, "Det finns ingen datortid under passet.", "There is no computer time during the shift."]
+      - [short_term, o, g3, "En ny sjuksköterska visste inte var akutvagnen stod trots två veckor av kurser.", "A new nurse did not know where the crash cart was despite two weeks of courses."]
+      - [coping, o, a40, "En skribent låter filmen gå under matlagningen.", "One writer plays the video while cooking."]
+      - [contradictions, o, a41, "En skribent får betald tid för kurserna.", "One writer gets paid time for the courses."]
+      - [opportunities, h, a39 a41, "Avsatt och betald tid för kurser.", "Set aside and paid time for courses."]
+    missing:
+      - ["Materialet är tunt och bygger på få skribenter.", "The material is thin and rests on few writers."]
+  incident:
+    title: ["Avvikelser rapporteras inte", "Incidents go unreported"]
+    definition: ["Rapporter tar lång tid och ger ingen återkoppling, så folk slutar skriva dem.", "Reports take long and give no feedback, so people stop filing them."]
+    claims:
+      - [description, o, a47 a48, "Rapporterna är krångliga, och folk slutar skriva dem.", "The reports are cumbersome, and people stop filing them."]
+      - [arises, o, a48, "Formuläret frågar efter uppgifter som redan finns på skärmen bredvid.", "The form asks for data that is already on the screen next to it."]
+      - [causes, o, a47 s12, "Den som rapporterar får inget riktigt svar.", "The person who reports gets no real answer."]
+      - [short_term, o, a47, "Små händelser rapporteras inte längre.", "Small incidents are no longer reported."]
+      - [opportunities, h, a48 s12, "Förifyllt formulär och svar på varje rapport.", "A prefilled form and an answer to every report."]
+    missing:
+      - ["Materialet säger inte vilka risker som blir okända när rapporter uteblir.", "The material does not say which risks stay unknown when reports are missing."]
+
+overall:
+  discover:
+    claims:
+      - [summary, o, double overtime, "Flest skribenter tar upp uppgifter som skrivs flera gånger och anteckningar som görs efter passets slut.", "Most writers bring up data that is written several times and notes that are done after the shift."]
+      - [summary, i, double overtime slow, "Problemen handlar om tid som går till system och papper i stället för till patienter.", "The problems are about time that goes to systems and paper instead of patients."]
+      - [summary, o, handover logins phone, "Några problem är ovanligare men rör patientsäkerheten, till exempel missad information och fördröjda läkemedel.", "Some problems are less common but concern patient safety, such as missed information and delayed medication."]
+      - [themes, i, double phone, "Nya verktyg läggs till utan att de gamla tas bort.", "New tools are added without removing the old ones."]
+      - [themes, o, phone logins supplies, "Folk hittar egna lösningar när de officiella inte fungerar, till exempel egna listor och lappar.", "People find their own solutions when the official ones fail, such as private lists and notes."]
+      - [links, i*, double slow overtime, "Dubbelarbete och långsamma system bidrar till att anteckningarna görs efter passet.", "Double work and slow systems contribute to notes being done after the shift."]
+      - [root_causes, i, double discharge, "System som inte utbyter information.", "Systems that do not exchange information."]
+      - [hard, i, overtime, "Anteckningar efter passet är svåra att lösa med bara teknik, eftersom antalet patienter också spelar in.", "Notes after the shift are hard to solve with technology alone, since the number of patients also matters."]
+      - [opportunities, h, double discharge, "Överföring mellan system så att en uppgift skrivs en gång.", "Transfer between systems so that data is written once."]
+      - [opportunities, h, handover phone, "Gemensamma listor för uppgifter till nästa pass och för vem som har jour.", "Shared lists for tasks to the next shift and for who is on call."]
+    answers:
+      - [yes, overtime double, "Anteckningar efter passets slut och uppgifter som skrivs flera gånger. Skribenter anger timmar, men ingen har mätt tiden.", "Notes after the shift and data that is written several times. Writers mention hours, but nobody has measured the time."]
+      - [yes, double phone handover schedule, "Surfplattor, säker chatt, mallar och självschemaläggning. Skribenterna säger att de inte räcker.", "Tablets, secure chat, templates and self-scheduling. The writers say that they are not enough."]
+      - ["no", "", "Materialet innehåller inga kostnader för arbetsgivaren. Det kräver uppgifter om löner och bemanning.", "The material holds no costs for the employer. That needs data on pay and staffing."]
+  validate:
+    claims:
+      - [summary, o, main, "Skribenterna beskriver att samma uppgifter skrivs på papper, i journalen och i flera formulär.", "The writers describe the same data being written on paper, in the record and in several forms."]
+      - [summary, i, main, "Orsaken är att system inte är kopplade och att nya formulär läggs till utan att gamla tas bort.", "The cause is that systems are not connected and that new forms are added without removing old ones."]
+      - [summary, o, main, "Det finns avdelningar där problemet är löst.", "There are wards where the problem is solved."]
+      - [links, i*, main overtime, "Dubbelarbetet kan bidra till att anteckningarna görs efter passet.", "The double work may contribute to notes being done after the shift."]
+      - [opportunities, h, main, "Direkt överföring av mätvärden till journalen.", "Direct transfer of vital signs to the record."]
+    answers:
+      - [partly, main, "Flera skribenter i olika diskussioner beskriver det. Hur vanligt det är bland alla sjuksköterskor går inte att säga.", "Several writers in different discussions describe it. How common it is among all nurses cannot be said."]
+      - [yes, main, "Fel siffror, mindre tid för patienter och i ett fall att någon lämnade arbetet vid sängen.", "Wrong numbers, less time for patients and in one case that someone left bedside work."]
+      - [yes, main, "Ja. Skribenter uppger att dubbelarbetet försvann när pappret togs bort.", "Yes. Writers say that the double work disappeared when paper was removed."]

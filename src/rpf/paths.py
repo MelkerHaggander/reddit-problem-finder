@@ -1,0 +1,46 @@
+"""Where the app keeps its files: one private folder on the user's own computer."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+HOME_ENV = "RPF_HOME"
+
+
+def home() -> Path:
+    override = os.environ.get(HOME_ENV)
+    if override:
+        base = Path(override).expanduser()
+    elif sys.platform == "win32":
+        local = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
+        base = Path(local) / "RedditProblemFinder"
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support" / "RedditProblemFinder"
+    else:
+        data = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share"
+        base = Path(data) / "reddit-problem-finder"
+    return private_dir(base)
+
+
+def private_dir(path: Path) -> Path:
+    """Create a folder that only the current user can open."""
+    path.mkdir(parents=True, exist_ok=True)
+    if os.name == "posix":
+        path.chmod(0o700)
+    return path
+
+
+def write_private(path: Path, text: str) -> None:
+    """Write a file with owner-only access from the first byte, replacing it in one step."""
+    private_dir(path.parent)
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
+def resource(name: str) -> Path:
+    return Path(__file__).parent / "resources" / name

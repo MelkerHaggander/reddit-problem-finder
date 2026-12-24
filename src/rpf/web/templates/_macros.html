@@ -1,0 +1,33 @@
+{# Small building blocks that several pages share. #}
+{% macro field(t, errors, name, label, need='', hint='', wide=true) %}
+<div class="field{{ ' bad' if errors.get(name) }}{{ '' if wide else ' half' }}">
+  <label for="{{ name }}">{{ label }}{% if need %} <span class="need">{{ need }}</span>{% endif %}</label>
+  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
+  {{ caller() }}
+  {{ error(t, errors, name) }}
+</div>
+{% endmacro %}
+
+{% macro error(t, errors, name) %}
+{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ t('error.' ~ errors[name]) }}</p>{% endif %}
+{% endmacro %}
+
+{% macro describe(errors, name, hint=false) %}
+{% if hint or errors.get(name) %}aria-describedby="{{ name ~ '-hint' if hint }}{{ ' ' ~ name ~ '-error' if errors.get(name) }}"{% endif %}{% if errors.get(name) %} aria-invalid="true"{% endif %}
+{% endmacro %}
+
+{% macro choices(name, options, chosen) %}
+<select id="{{ name }}" name="{{ name }}">
+  {% for value, label in options %}<option value="{{ value }}"{% if value == chosen|string %} selected{% endif %}>{{ label }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{# A thin bar from 0 to 100 with a rounded end. The number always stands beside it. #}
+{% macro bar(value, width=80, height=8) %}
+{% set size = (width * [[value, 0]|max, 100]|min / 100)|round(1) %}
+<svg class="bar" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" aria-hidden="true" focusable="false">
+  <rect class="track" width="{{ width }}" height="{{ height }}"/>
+  {% if size >= 4 %}<path d="M0 0H{{ (size - 4)|round(1) }}a4 4 0 0 1 4 4v{{ height - 8 }}a4 4 0 0 1 -4 4H0z"/>{% elif size > 0 %}<rect width="{{ size }}" height="{{ height }}"/>{% endif %}
+</svg>
+{% endmacro %}

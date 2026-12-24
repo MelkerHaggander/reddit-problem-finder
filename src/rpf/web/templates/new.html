@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ t('nav.new') }}{% endblock %}
+{% block main %}
+<h1>{{ t('new.title') }}</h1>
+{% if errors %}
+<div class="alert" role="alert">
+  <p>{{ t('form.errors') }}</p>
+  <ul>
+    {% for name, code in errors.items() %}<li><a href="#{{ name }}">{{ t('error.' ~ code) }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<form method="post" action="/demo" id="demo"></form>
+<form method="post" action="/analyses" class="new" data-draft data-errors="{{ '1' if errors else '' }}" novalidate>
+<div class="sheet">
+  <fieldset class="modes">
+    <legend class="hidden">{{ t('new.mode') }}</legend>
+    {% for mode in ('validate', 'discover') %}
+    <label>
+      <input type="radio" name="mode" value="{{ mode }}"{% if v.mode == mode %} checked{% endif %}>
+      <span><strong>{{ t('new.' ~ mode) }}</strong> {{ t('new.' ~ mode ~ '.hint') }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <div class="fields">
+    <div data-mode="validate">
+      {% call m.field(t, errors, 'problem', t('field.problem'), '', t('field.problem.hint')) %}
+      <textarea class="voice" id="problem" name="problem" rows="5" maxlength="4000" placeholder="{{ t('field.problem.example') }}" {{ m.describe(errors, 'problem', true) }}>{{ v.problem }}</textarea>
+      {% endcall %}
+    </div>
+
+    <div class="pair">
+      {% call m.field(t, errors, 'area', t('field.area'), t('field.area.need'), t('field.area.hint')) %}
+      <input id="area" name="area" value="{{ v.area }}" maxlength="300" {{ m.describe(errors, 'area', true) }}>
+      {% endcall %}
+      {% call m.field(t, errors, 'audience', t('field.audience'), t('need.recommended'), t('field.audience.hint')) %}
+      <input id="audience" name="audience" value="{{ v.audience }}" maxlength="300" {{ m.describe(errors, 'audience', true) }}>
+      {% endcall %}
+    </div>
+
+    <fieldset class="field{{ ' bad' if errors.get('start') or errors.get('end') }}">
+      <legend>{{ t('field.period') }}</legend>
+      <div class="row">
+        <label class="inline" for="start">{{ t('field.start') }}</label>
+        <input type="date" id="start" name="start" value="{{ v.start }}" {{ m.describe(errors, 'start') }}>
+        <label class="inline" for="end">{{ t('field.end') }}</label>
+        <input type="date" id="end" name="end" value="{{ v.end }}" {{ m.describe(errors, 'end') }}>
+      </div>
+      {{ m.error(t, errors, 'start') }}{{ m.error(t, errors, 'end') }}
+    </fieldset>
+
+    <div data-mode="validate">
+      {% call m.field(t, errors, 'questions', t('field.questions'), t('need.optional'), t('field.questions.hint')) %}
+      <textarea id="questions" name="questions" rows="3" maxlength="2000" {{ m.describe(errors, 'questions', true) }}>{{ v.questions }}</textarea>
+      {% endcall %}
+    </div>
+    <div data-mode="discover">
+      <div class="pair">
+        {% call m.field(t, errors, 'top_n', t('field.top_n'), '', t('field.top_n.hint')) %}
+        <input class="short" id="top_n" name="top_n" value="{{ v.top_n }}" inputmode="numeric" {{ m.describe(errors, 'top_n', true) }}>
+        {% endcall %}
+        {% call m.field(t, errors, 'focus', t('field.focus'), t('need.optional'), t('field.focus.hint')) %}
+        <input id="focus" name="focus" value="{{ v.focus }}" maxlength="300" {{ m.describe(errors, 'focus', true) }}>
+        {% endcall %}
+      </div>
+      <div class="pair">
+        {% call m.field(t, errors, 'exclude_topics', t('field.exclude_topics'), t('need.optional'), t('field.exclude_topics.hint')) %}
+        <input id="exclude_topics" name="exclude_topics" value="{{ v.exclude_topics }}" maxlength="500" {{ m.describe(errors, 'exclude_topics', true) }}>
+        {% endcall %}
+        {% call m.field(t, errors, 'purpose', t('field.purpose'), t('need.optional'), t('field.purpose.hint')) %}
+        <input id="purpose" name="purpose" value="{{ v.purpose }}" maxlength="300" {{ m.describe(errors, 'purpose', true) }}>
+        {% endcall %}
+      </div>
+    </div>
+
+    <fieldset class="field{{ ' bad' if errors.get('datasets') or errors.get('source') }}" id="datasets">
+      <legend>{{ t('field.source') }}</legend>
+      <p class="hint">{{ t('field.source.hint') }}</p>
+      <div class="options">
+        <label class="option"><input type="radio" name="source" value="files"{% if v.source != 'reddit' %} checked{% endif %}> {{ t('source.files') }}</label>
+        <div class="nested" data-source="files">
+          {% set ready = datasets|selectattr('status', 'equalto', 'ready')|list %}
+          {% for d in ready %}
+          <label class="option"><input type="checkbox" name="datasets" value="{{ d.id }}"{% if d.id in v.datasets %} checked{% endif %}>
+            <span>{{ d.name }} <span class="muted">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</span></span></label>
+          {% else %}
+          <p>{{ t('source.none') }}</p>
+          {% endfor %}
+          <p><a href="/data">{{ t('source.import') }}</a></p>
+        </div>
+        <label class="option"><input type="radio" name="source" value="reddit"{% if v.source == 'reddit' %} checked{% endif %}{% if not reddit.ready %} disabled{% endif %}> <span>{{ t('source.reddit') }}{% if not reddit.ready %} <span class="muted">{{ t('source.reddit.need') }} <a href="/settings#reddit">{{ t('source.reddit.link') }}</a></span>{% endif %}</span></label>
+      </div>
+      {{ m.error(t, errors, 'datasets') }}{{ m.error(t, errors, 'source') }}
+    </fieldset>
+
+    <details class="advanced"{% if errors.keys()|select('in', ('include_subs', 'exclude_subs', 'min_evidence', 'budget_usd', 'geo'))|list %} open{% endif %}>
+      <summary>{{ t('new.advanced') }}</summary>
+      <p class="hint">{{ t('new.advanced.hint') }}</p>
+      <div class="pair">
+        {% call m.field(t, errors, 'depth', t('field.depth'), '', t('field.depth.hint')) %}
+        {{ m.choices('depth', (('quick', t('depth.quick')), ('standard', t('depth.standard')), ('deep', t('depth.deep'))), v.depth) }}
+        {% endcall %}
+        {% call m.field(t, errors, 'budget_usd', t('field.budget_usd'), '', t('field.budget_usd.hint')) %}
+        <input class="short" id="budget_usd" name="budget_usd" value="{{ v.budget_usd }}" inputmode="decimal" {{ m.describe(errors, 'budget_usd', true) }}>
+        {% endcall %}
+      </div>
+      <div class="pair">
+        {% call m.field(t, errors, 'ranking', t('field.ranking'), '', t('field.ranking.hint')) %}
+        {{ m.choices('ranking', (('combined', t('ranking.combined')), ('frequency', t('ranking.frequency')), ('severity', t('ranking.severity'))), v.ranking) }}
+        {% endcall %}
+        {% call m.field(t, errors, 'min_evidence', t('field.min_evidence'), '', t('field.min_evidence.hint')) %}
+        <input class="short" id="min_evidence" name="min_evidence" value="{{ v.min_evidence }}" inputmode="numeric" {{ m.describe(errors, 'min_evidence', true) }}>
+        {% endcall %}
+      </div>
+      <div class="pair">
+        {% call m.field(t, errors, 'language', t('field.language'), '', t('field.language.hint')) %}
+        {{ m.choices('language', (('all', t('language.all')), ('en', t('language.en')), ('sv', t('language.sv'))), v.language) }}
+        {% endcall %}
+        {% call m.field(t, errors, 'content', t('field.content'), '', t('field.content.hint')) %}
+        {{ m.choices('content', (('both', t('content.both')), ('posts', t('content.posts')), ('comments', t('content.comments'))), v.content) }}
+        {% endcall %}
+      </div>
+      <div class="pair">
+        {% call m.field(t, errors, 'geo', t('field.geo'), '', t('field.geo.hint')) %}
+        <input id="geo" name="geo" value="{{ v.geo }}" maxlength="200" {{ m.describe(errors, 'geo', true) }}>
+        {% endcall %}
+        {% call m.field(t, errors, 'report_language', t('field.report_language'), '', t('field.report_language.hint')) %}
+        {{ m.choices('report_language', (('sv', t('language.sv')), ('en', t('language.en'))), v.report_language) }}
+        {% endcall %}
+      </div>
+      <fieldset class="field">
+        <legend>{{ t('field.sub_mode') }}</legend>
+        <label class="option"><input type="radio" name="sub_mode" value="auto"{% if v.sub_mode != 'manual' %} checked{% endif %}> {{ t('sub_mode.auto') }}</label>
+        <label class="option"><input type="radio" name="sub_mode" value="manual"{% if v.sub_mode == 'manual' %} checked{% endif %}> {{ t('sub_mode.manual') }}</label>
+      </fieldset>
+      <div class="pair">
+        {% call m.field(t, errors, 'include_subs', t('field.include_subs'), '', t('field.include_subs.hint')) %}
+        <input id="include_subs" name="include_subs" value="{{ v.include_subs }}" autocapitalize="none" spellcheck="false" {{ m.describe(errors, 'include_subs', true) }}>
+        {% endcall %}
+        {% call m.field(t, errors, 'exclude_subs', t('field.exclude_subs'), '', t('field.exclude_subs.hint')) %}
+        <input id="exclude_subs" name="exclude_subs" value="{{ v.exclude_subs }}" autocapitalize="none" spellcheck="false" {{ m.describe(errors, 'exclude_subs', true) }}>
+        {% endcall %}
+      </div>
+    </details>
+  </div>
+</div>
+
+<aside class="side" aria-label="{{ t('new.side') }}">
+  <div id="estimate">{% include "_estimate.html" %}</div>
+  {% if not has_key %}
+  <div class="todo" id="key">
+    <h2>{{ t('todo.key') }}</h2>
+    <p>{{ t('todo.key.text', provider=provider.name) }}</p>
+    <p><a class="button" href="/settings#ai">{{ t('todo.key.link') }}</a></p>
+  </div>
+  {% endif %}
+  {% if not has_consent %}
+  <div class="todo{{ ' bad' if errors.get('consent') }}">
+    <label class="option"><input type="checkbox" id="consent" name="consent" value="{{ provider.id }}"> <span>{{ t('todo.consent', provider=provider.name) }}</span></label>
+    <p class="hint">{{ provider.note }} {{ t('todo.consent.reddit') }}{% if provider.terms %} <a href="{{ provider.terms }}" rel="noreferrer" target="_blank">{{ t('todo.consent.terms') }}</a>{% endif %}</p>
+    {{ m.error(t, errors, 'consent') }}
+  </div>
+  {% endif %}
+  <button class="primary">{{ t('new.start') }}</button>
+  <p class="hint">{{ t('new.start.hint') }}</p>
+  <div class="demo">
+    {% if first_time %}
+    <h2>{{ t('demo.title') }}</h2>
+    <blockquote class="voice">{{ t('demo.before') }} <mark>{{ t('demo.marked') }}</mark></blockquote>
+    <p>{{ t('demo.text') }}</p>
+    {% endif %}
+    <button form="demo" class="secondary">{{ t('demo.start') }}</button>
+    <p class="hint">{{ t('demo.hint') }}</p>
+  </div>
+</aside>
+</form>
+{% endblock %}

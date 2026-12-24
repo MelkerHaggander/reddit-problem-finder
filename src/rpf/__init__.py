@@ -1,7 +1,3 @@
-"""Reddit Problem Finder V1.
+"""Reddit Problem Finder: find, validate and rank recurring problems in Reddit discussions."""
 
-Pipeline: ingest -> normalize -> filter cascade -> pain scoring + clustering
--> LLM synthesis on cluster representatives -> ranking -> report.
-"""
-
-__version__ = "0.1.0"
+__version__ = "1.0.0"

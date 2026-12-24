@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{% endblock %} - Reddit Problem Finder</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/app.css?v={{ version }}">
+  <script src="/static/app.js?v={{ version }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{ t('ui.skip') }}</a>
+<header class="top">
+  <a class="name" href="/">Reddit Problem Finder</a>
+  <nav aria-label="{{ t('ui.menu') }}">
+    {% for url, key in (('/', 'new'), ('/analyses', 'runs'), ('/data', 'data'), ('/settings', 'settings')) %}
+    {% set here = path == url or (url == '/analyses' and path.startswith('/analyses/')) %}
+    <a href="{{ url }}"{% if here %} aria-current="page"{% endif %}>{{ t('nav.' ~ key) }}{% if key == 'runs' and running %} <span class="running">{{ t('nav.running', n=running) }}</span>{% endif %}</a>
+    {% endfor %}
+  </nav>
+  <form method="post" action="/language">
+    <input type="hidden" name="back" value="{{ path }}">
+    <button class="plain" name="language" value="{{ 'en' if lang == 'sv' else 'sv' }}" lang="{{ 'en' if lang == 'sv' else 'sv' }}">{{ 'English' if lang == 'sv' else 'Svenska' }}</button>
+  </form>
+</header>
+<main id="main">
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

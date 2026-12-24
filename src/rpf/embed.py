@@ -1,78 +1,104 @@
-"""Shared embedding utility (filter level 3 + clustering).
+"""Local text vectors. Small non-generative models from fastembed that run on the processor.
 
-Local sentence-transformers = free (spec section 4). Embeddings for the
-candidate set are cached on disk (npy + id parquet) so the clustering step
-reuses what the semantic filter computed instead of re-embedding.
-
-Deviation flagged per spec rule 2: seed similarity uses plain numpy cosine
-instead of faiss — at V1 scale (<=200k candidates x ~20 seeds) a chunked
-matrix product is faster than building a faiss index, and it removes a
-Windows-fragile dependency. Swap in faiss if the seed set grows large.
+static:   one vector per word, averaged. About 100 times faster. Used to score every text.
+sentence: a small transformer. Used where meaning decides: grouping and the choice of evidence.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
+import hashlib
+import logging
+import re
+import threading
+from typing import Literal, Protocol
 
 import numpy as np
-import polars as pl
-import structlog
 
-log = structlog.get_logger()
+from rpf import paths
+
+log = logging.getLogger("rpf")
+Kind = Literal["static", "static-multi", "sentence", "sentence-multi"]
+
+MODELS: dict[str, tuple[str, int]] = {  # kind -> (model, download size in MB)
+    "static": ("minishlab/potion-base-8M", 30),
+    "static-multi": ("minishlab/potion-multilingual-128M", 512),
+    "sentence": ("BAAI/bge-small-en-v1.5", 67),
+    "sentence-multi": ("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", 220),
+}
 
 
-class Embedder:
-    def __init__(self, model_name: str, batch_size: int = 256):
-        self.model_name = model_name
-        self.batch_size = batch_size
-        self._model = None
+class Embedder(Protocol):
+    name: str
 
-    def _load(self):
-        if self._model is None:
-            try:
-                from sentence_transformers import SentenceTransformer
-            except ImportError as e:
-                raise ImportError(
-                    "sentence-transformers is required for the semantic filter and "
-                    "clustering. Install with: pip install -e .[ml]"
-                ) from e
-            log.info("loading_embedding_model", model=self.model_name)
-            self._model = SentenceTransformer(self.model_name)
-        return self._model
+    def embed(self, texts: list[str]) -> np.ndarray: ...
+
+
+def unit(vectors: np.ndarray) -> np.ndarray:
+    norms = np.linalg.norm(vectors, axis=1, keepdims=True)
+    return (vectors / np.clip(norms, 1e-9, None)).astype(np.float32)
+
+
+class ModelUnavailable(Exception):
+    """The model files could not be downloaded or opened."""
+
+
+class FastEmbedder:
+    def __init__(self, kind: Kind):
+        self.name = MODELS[kind][0]
+        self._batch = 256 if kind.startswith("static") else 32
+        try:
+            from fastembed import TextEmbedding
+
+            self._model = TextEmbedding(self.name, cache_dir=str(paths.private_dir(paths.home() / "models")))
+        except Exception as exc:
+            raise ModelUnavailable(f"{self.name}: {type(exc).__name__}: {exc}") from exc
 
     def embed(self, texts: list[str]) -> np.ndarray:
-        """Return L2-normalized float32 embeddings, shape (n, dim)."""
-        model = self._load()
-        emb = model.encode(
-            texts,
-            batch_size=self.batch_size,
-            show_progress_bar=len(texts) > 1000,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
+        if not texts:
+            return np.zeros((0, 1), dtype=np.float32)
+        # Empty strings make some tokenizers fail.
+        return unit(np.array(list(self._model.embed([t or " " for t in texts], batch_size=self._batch))))
+
+
+class HashEmbedder:
+    """Word overlap instead of meaning. The fallback when no model can be downloaded, and for tests."""
+
+    name = "word-overlap"
+    _SKIP = frozenset(
+        re.findall(
+            r"\w+",
+            "the a an and or to of in on for with is are was be it that this as at by from not no do i we they you "
+            "och att det en ett i på för med är som av den till inte har vi de",
         )
-        return np.asarray(emb, dtype=np.float32)
+    )
+
+    def __init__(self, size: int = 1024):
+        self.size = size
+
+    def embed(self, texts: list[str]) -> np.ndarray:
+        out = np.zeros((len(texts), self.size), dtype=np.float32)
+        for row, text in enumerate(texts):
+            for word in re.findall(r"\w+", text.lower()):
+                if word in self._SKIP or len(word) < 2:
+                    continue
+                for piece in {word, word[:5]}:
+                    digest = int.from_bytes(hashlib.blake2b(piece.encode(), digest_size=6).digest(), "big")
+                    out[row, digest % self.size] += 1.0 if digest >> 40 & 1 else -1.0
+        return unit(out)
 
 
-def save_embeddings(ids: list[str], emb: np.ndarray, npy_path: Path, ids_path: Path) -> None:
-    npy_path.parent.mkdir(parents=True, exist_ok=True)
-    np.save(npy_path, emb)
-    pl.DataFrame({"id": ids}).write_parquet(ids_path)
+_cache: dict[str, Embedder] = {}
+_lock = threading.Lock()
 
 
-def load_embeddings(npy_path: Path, ids_path: Path) -> tuple[list[str], np.ndarray] | None:
-    if not (npy_path.exists() and ids_path.exists()):
-        return None
-    ids = pl.read_parquet(ids_path).get_column("id").to_list()
-    emb = np.load(npy_path)
-    if len(ids) != emb.shape[0]:
-        return None
-    return ids, emb
+def get_embedder(kind: Kind) -> Embedder:
+    """The model for this use. Downloads it the first time. Raises ModelUnavailable."""
+    with _lock:
+        if kind not in _cache:
+            _cache[kind] = FastEmbedder(kind)
+        return _cache[kind]
 
 
-def max_cosine_vs_seeds(emb: np.ndarray, seed_emb: np.ndarray, chunk: int = 50_000) -> np.ndarray:
-    """Max cosine similarity of each row vs the seed set (all inputs normalized)."""
-    out = np.empty(emb.shape[0], dtype=np.float32)
-    for start in range(0, emb.shape[0], chunk):
-        block = emb[start : start + chunk]
-        out[start : start + chunk] = (block @ seed_emb.T).max(axis=1)
-    return out
+def use_embedder(kind: Kind, embedder: Embedder) -> None:
+    with _lock:
+        _cache[kind] = embedder

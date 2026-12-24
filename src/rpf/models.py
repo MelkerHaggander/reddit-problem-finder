@@ -1,0 +1,228 @@
+"""The shapes that pass between the steps: the user's request, the plan and the finished report."""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, date, datetime, timedelta
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+Lang = Literal["sv", "en"]
+Mode = Literal["validate", "discover"]
+Purpose = Literal["general", "business", "product", "understanding"]
+Ranking = Literal["combined", "frequency", "severity"]
+Kind = Literal["observation", "interpretation", "hypothesis"]
+
+SUB_NAME = re.compile(r"[A-Za-z0-9_]{2,40}")
+
+
+def clean_sub(name: str) -> str:
+    """Accept nursing, r/nursing, /r/nursing/ and a full address. Returns an empty string if it is no subreddit."""
+    name = name.strip()
+    match = re.search(r"(?:^|/)r/([A-Za-z0-9_]{2,40})", name)
+    name = match.group(1) if match else name
+    return name if SUB_NAME.fullmatch(name) else ""
+
+
+class AnalysisRequest(BaseModel):
+    """What the user fills in. Every field except the required one has a default that gives a full analysis."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    mode: Mode
+    problem: str = Field("", max_length=4000)
+    area: str = Field("", max_length=300)
+    audience: str = Field("", max_length=300)
+    questions: str = Field("", max_length=2000)
+    focus: str = Field("", max_length=300)
+    exclude_topics: str = Field("", max_length=500)
+    purpose: str = Field("", max_length=300)
+    top_n: int = Field(10, ge=1, le=30)
+    start: date
+    end: date
+    source: Literal["files", "reddit", "demo"] = "files"
+    datasets: list[str] = Field([], max_length=200)
+    language: Literal["all", "en", "sv"] = "all"
+    geo: str = Field("", max_length=200)
+    depth: Literal["quick", "standard", "deep"] = "standard"
+    sub_mode: Literal["auto", "manual"] = "auto"
+    include_subs: list[str] = Field([], max_length=200)
+    exclude_subs: list[str] = Field([], max_length=200)
+    ranking: Ranking = "combined"
+    min_evidence: int = Field(3, ge=1, le=100)
+    content: Literal["both", "posts", "comments"] = "both"
+    budget_usd: float = Field(2.0, gt=0, le=1000)
+    report_language: Lang = "sv"
+
+    @field_validator("include_subs", "exclude_subs")
+    @classmethod
+    def _subs(cls, value: list[str]) -> list[str]:
+        out = []
+        for name in value:
+            if name.strip():
+                if not (cleaned := clean_sub(name)):
+                    raise ValueError("bad_subreddit")
+                out.append(cleaned)
+        return out
+
+    @model_validator(mode="after")
+    def _complete(self) -> AnalysisRequest:
+        if self.mode == "validate" and len(self.problem) < 10:
+            raise ValueError("problem_missing")
+        if self.mode == "discover" and len(self.area) < 2:
+            raise ValueError("area_missing")
+        if self.start > self.end:
+            raise ValueError("period_reversed")
+        if self.sub_mode == "manual" and not self.include_subs:
+            raise ValueError("manual_without_subreddits")
+        return self
+
+    @property
+    def start_ts(self) -> int:
+        return int(datetime(self.start.year, self.start.month, self.start.day, tzinfo=UTC).timestamp())
+
+    @property
+    def end_ts(self) -> int:
+        """The last second of the last day."""
+        day = datetime(self.end.year, self.end.month, self.end.day, tzinfo=UTC) + timedelta(days=1)
+        return int(day.timestamp()) - 1
+
+    def subject(self) -> str:
+        return self.problem if self.mode == "validate" else self.area
+
+
+def default_period(today: date | None = None) -> tuple[date, date]:
+    """The last 12 months."""
+    end = today or datetime.now(UTC).date()
+    try:
+        start = end.replace(year=end.year - 1)
+    except ValueError:  # 29 February
+        start = end.replace(year=end.year - 1, day=28)
+    return start, end
+
+
+class PlannedSubreddit(BaseModel):
+    name: str
+    size: Literal["broad", "focused"]
+    why: str
+
+
+class Plan(BaseModel):
+    """How the analysis is carried out. Written by the strong model from the user's own words."""
+
+    title: str
+    interpretation: str
+    area: str
+    audience: str
+    purpose_profile: Purpose
+    topic_phrases: list[str]
+    problem_phrases: list[str]
+    search_queries: list[str]
+    subreddits: list[PlannedSubreddit]
+    questions: list[str]
+    exclude: list[str]
+
+
+class Claim(BaseModel):
+    """One sentence in the report with the evidence it rests on."""
+
+    text: str
+    kind: Kind = "observation"
+    # Ids of quotes in the same problem, or of problems in the overall part.
+    evidence: list[str] = []
+    support: Literal["supported", "partly", "unchecked"] = "unchecked"
+
+
+class Quote(BaseModel):
+    id: str
+    text: str
+    # The quote with the words around it. This is what the models saw when they wrote and checked the claims.
+    context: str = ""
+    summary: str = ""
+    sub: str
+    date: str
+    link: str = ""
+    indirect: bool = False
+    opposite: bool = False
+
+
+class SeverityPart(BaseModel):
+    dim: str
+    level: float | None = None
+    people: int = 0
+
+
+class ProblemReport(BaseModel):
+    id: str
+    rank: int | None = None
+    title: str
+    definition: str
+    kind: Literal["main", "core", "adjacent"] = "core"
+    description: list[Claim] = []
+    # Counts
+    mentions: int = 0
+    authors: int = 0
+    authors_known: bool = True
+    general: int = 0
+    discussions: int = 0
+    subreddits: list[dict[str, Any]] = []
+    share_of_read: float = 0.0
+    indirect_share: float = 0.0
+    opposite: int = 0
+    trend: dict[str, Any] = {}
+    # Scores, 0 to 100
+    frequency: float = 0.0
+    severity: float = 0.0
+    severity_known: float = 0.0
+    severity_parts: list[SeverityPart] = []
+    consequences_score: float = 0.0
+    spread: float = 0.0
+    evidence_factor: float = 1.0
+    score: float = 0.0
+    parts: dict[str, float] = {}
+    evidence_level: Literal["strong", "moderate", "weak", "insufficient"] = "insufficient"
+    emotions: list[dict[str, Any]] = []
+    sections: dict[str, list[Claim]] = {}
+    missing: list[str] = []
+    # Every quote that a claim cites, and a few more. Claims refer to them by id within the same problem.
+    quotes: list[Quote] = []
+    # Other discussions that mention the problem.
+    links: list[str] = []
+    deep: bool = False
+    deep_failed: bool = False
+
+
+class QaCheck(BaseModel):
+    id: str
+    ok: bool | None = None
+    values: dict[str, Any] = {}
+
+
+class Report(BaseModel):
+    """Everything that the page, the PDF, the Markdown and the JSON file show. The only source for all four."""
+
+    version: int = 1
+    id: str
+    created: str
+    app_version: str
+    demo: bool = False
+    complete: bool = True
+    language: Lang
+    title: str
+    request: dict[str, Any]
+    plan: Plan | None = None
+    notices: list[dict[str, Any]] = []
+    period: dict[str, Any] = {}
+    summary: list[Claim] = []
+    verdict: dict[str, Any] | None = None
+    answers: list[dict[str, Any]] = []
+    problems: list[ProblemReport] = []
+    adjacent: list[ProblemReport] = []
+    # Ranked problems below the number that the user asked for, and problems with too little evidence to rank.
+    more: list[dict[str, Any]] = []
+    weak: list[dict[str, Any]] = []
+    overall: dict[str, list[Claim]] = {}
+    method: dict[str, Any] = {}
+    qa: list[QaCheck] = []
+    usage: dict[str, Any] = {}
