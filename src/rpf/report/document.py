@@ -55,9 +55,10 @@ class Table:
     rows: list[list[str]]
     widths: list[int]
     right: set[int] = field(default_factory=set)
-    # Row number -> anchor that the first column links to.
+    # Row number -> anchor that the title in the second column links to.
     links: dict[int, str] = field(default_factory=dict)
-
+    # Row number -> anchor that leads to this row, for problems without a section of their own.
+    anchors: dict[int, str] = field(default_factory=dict)
     # Columns with values from 0 to 100 that can be drawn as bars.
     bars: set[int] = field(default_factory=set)
 
@@ -211,7 +212,7 @@ def _overview(report: Report, words: Words) -> Iterator[Block]:
         [6, 35, 10, 13, 10, 8, 12, 8],
         {0, 2, 3, 4, 5, 7},
         {i: p.id for i, p in enumerate(ranked)},
-        {4, 5},
+        bars={4, 5},
     )  # fmt: skip
     yield Para(t("report.numbers_are_computed"), "muted")
 
@@ -229,7 +230,7 @@ def _short_table(rows: list[dict], words: Words) -> Table:
         ],
         [31, 10, 13, 8, 38],
         {1, 2, 3},
-        {i: r["id"] for i, r in enumerate(rows)},
+        anchors={i: r["id"] for i, r in enumerate(rows)},
     )  # fmt: skip
 
 

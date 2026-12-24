@@ -1,0 +1,181 @@
+"""Frequency, severity, trend and order. Plain arithmetic with known answers."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+import yaml
+from scipy.stats import kendalltau, spearmanr
+
+from rpf.llm.simulated import SEVERITY
+from rpf.paths import resource
+from rpf.pipeline import rank as r
+
+
+def row(n=1, author="a", thread="t1", kind="problem", holder="self", severity=None, sub="s", created=0, **data):
+    known = {"consequence": None, "emotion": "neutral", "severity": severity or {}, **data}
+    return {
+        "id": n, "n": n, "kind": kind, "holder": holder, "explicit": 1, "author": author, "thread": thread,
+        "sub": sub, "created": created, "data": json.dumps(known),
+    }  # fmt: skip
+
+
+BASE = {"read": 100, "read_by_sub": {"s": 60, "z": 40}, "read_by_month": {}}
+
+
+def test_ten_mentions_by_one_person_are_one_person():
+    m = r.measure([row(n, "a", f"t{n}") for n in range(1, 11)], BASE)
+    assert (m["authors"], m["mentions"], m["discussions"]) == (1, 10, 10)
+    m = r.measure([row(n, f"a{n}", "t1") for n in range(1, 11)], BASE)
+    assert (m["authors"], m["mentions"], m["discussions"]) == (10, 10, 1)
+
+
+def test_unknown_authors_count_once_per_discussion():
+    m = r.measure([row(1, "", "t1"), row(2, "", "t1"), row(3, "", "t2")], BASE)
+    assert m["authors"] == 2 and not m["authors_known"]
+
+
+def test_hearsay_in_general_is_shown_but_not_counted():
+    m = r.measure([row(1, "a"), row(2, "b", holder="general"), row(3, "c", kind="opposite")], BASE)
+    assert (m["authors"], m["general"], m["opposite"], m["mentions"]) == (1, 1, 1, 2)
+
+
+def test_the_size_of_a_subreddit_is_taken_into_account():
+    m = r.measure([row(1, "a"), row(2, "b"), row(3, "c", sub="z"), row(4, "d", sub="z")], BASE)
+    assert [(s["name"], s["people"], s["per_100"]) for s in m["subreddits"]] == [("s", 2, 3.3), ("z", 2, 5.0)]
+
+
+def test_a_person_who_says_it_twice_counts_with_the_worst_level():
+    twice = r.measure([row(1, "a", severity={"time": 1}), row(2, "a", severity={"time": 3})], BASE)
+    once = r.measure([row(1, "a", severity={"time": 3})], BASE)
+    assert twice["severity"] == once["severity"]
+
+
+# Severity ----------------------------------------------------------------------------------------------------
+
+
+def judged():
+    rows = yaml.safe_load(resource("benchmark/severity.yaml").read_text(encoding="utf-8"))
+    return [
+        (s["judged"], [{SEVERITY[p[0]]: int(p[1]) for p in person.split()} for person in s["people"]]) for s in rows
+    ]
+
+
+def test_severity_agrees_with_the_hand_judged_examples():
+    scores = [r.severity(people)["score"] for _, people in judged()]
+    levels = [level for level, _ in judged()]
+    assert spearmanr(scores, levels)[0] > 0.95
+    assert kendalltau(scores, levels)[0] > 0.85
+    # The words were fitted on the same examples, so this only guards against changes by mistake.
+    word = {1: "low", 2: "low", 3: "moderate", 4: "high", 5: "very_high"}
+    assert sum(r.severity_word(s) == word[level] for s, level in zip(scores, levels, strict=True)) >= 24
+
+
+def test_an_angry_tone_is_not_severity():
+    angry = r.severity([{"frustration": 3}] * 10)["score"]
+    calm = r.severity([{"harm": 3, "recurrence": 2}] * 10)["score"]
+    assert angry < 40 < 60 < calm
+
+
+def test_missing_facts_are_marked_and_not_filled_in():
+    result = r.severity([{"time": 2}, {}])
+    parts = {p["dim"]: p for p in result["parts"]}
+    assert parts["time"] == {"dim": "time", "level": 2.0, "people": 1}
+    assert parts["money"] == {"dim": "money", "level": None, "people": 0}
+    assert result["known"] == round(1 / 9, 2)
+
+
+def test_one_loud_voice_among_many_weighs_less():
+    one = r.severity([{"harm": 3}] + [{"time": 1}] * 9)["score"]
+    many = r.severity([{"harm": 3}] * 5 + [{"time": 1}] * 5)["score"]
+    assert one < many
+
+
+# Frequency, spread and evidence ------------------------------------------------------------------------------
+
+
+def test_frequency_grows_slower_the_higher_it_is():
+    steps = [r.frequency(n, 30) for n in (0, 1, 3, 6, 15, 30)]
+    assert steps == sorted(steps) and steps[0] == 0 and steps[-1] == 100
+    assert steps[3] - steps[2] == pytest.approx(steps[5] - steps[4], abs=3)
+    # In a large material the most common problem sets the scale.
+    assert r.frequency(30, 300) < 100 == r.frequency(300, 300)
+
+
+@pytest.mark.parametrize(
+    ("people", "discussions", "level"),
+    [(2, 9, "insufficient"), (3, 1, "weak"), (5, 3, "moderate"), (10, 4, "moderate"), (10, 5, "strong")],
+)
+def test_evidence_needs_people_and_discussions(people, discussions, level):
+    assert r.evidence_level(people, discussions, 3) == level
+
+
+def test_little_evidence_cannot_top_the_list():
+    def item(number, people, severity):
+        return {
+            "id": number, "authors": people, "discussions": people, "subreddits": [{}], "severity": severity,
+            "consequences_score": 100,
+        }  # fmt: skip
+
+    items = [item(1, 2, 100), item(2, 12, 45), item(3, 4, 50)]
+    r.add_scores(items, "general", "combined", 3, 2)
+    ordered = sorted(items, key=r.order)
+    assert [i["id"] for i in ordered] == [2, 3, 1]
+    assert ordered[-1]["evidence_level"] == "insufficient"
+    # The score is the sum of its parts, so it can be explained.
+    assert all(i["score"] == pytest.approx(sum(i["parts"].values()), abs=0.1) for i in items)
+
+
+def test_the_purpose_changes_the_order():
+    common = {
+        "id": 1,
+        "authors": 30,
+        "discussions": 20,
+        "subreddits": [{}] * 3,
+        "severity": 40,
+        "consequences_score": 10,
+    }
+    grave = {"id": 2, "authors": 10, "discussions": 8, "subreddits": [{}], "severity": 75, "consequences_score": 70}
+    first = {}
+    for profile in r.PURPOSE_WEIGHTS:
+        items = [dict(common), dict(grave)]
+        r.add_scores(items, profile, "combined", 3, 3)
+        first[profile] = min(items, key=r.order)["id"]
+    assert first["business"] == 2 and first["understanding"] == 1
+    assert all(sum(w.values()) == pytest.approx(1) for w in r.PURPOSE_WEIGHTS.values())
+
+
+# Change over time --------------------------------------------------------------------------------------------
+
+
+MONTHS = [f"2026-{m:02d}" for m in range(1, 9)]
+
+
+def test_trend_compares_shares_and_not_counts():
+    # Three times as many texts from the later months, but the same share.
+    read = dict(zip(MONTHS, [40] * 4 + [120] * 4, strict=True))
+    same = r.trend({m: read[m] // 10 for m in MONTHS}, read)
+    assert same["status"] == "no_clear_change" and same["first"] == same["second"] == 0.1
+    assert r.trend(dict(zip(MONTHS, [1] * 4 + [30] * 4, strict=True)), read)["status"] == "rising"
+    assert r.trend(dict(zip(MONTHS, [12] * 4 + [3] * 4, strict=True)), read)["status"] == "falling"
+
+
+def test_trend_is_unknown_when_there_is_too_little():
+    read = dict.fromkeys(MONTHS, 40)
+    assert r.trend({"2026-01": 2, "2026-08": 5}, read)["status"] == "unknown"
+    assert r.trend({"2026-01": 20, "2026-02": 5}, {"2026-01": 40, "2026-02": 40})["status"] == "unknown"
+
+
+# The verdict of a validation ---------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("people", "against", "discussions", "code"),
+    [
+        (12, 2, 6, "supported"), (12, 5, 6, "mixed"), (12, 12, 6, "mixed"), (5, 0, 4, "some_support"),
+        (12, 0, 2, "some_support"), (2, 0, 2, "insufficient"), (0, 0, 0, "insufficient"), (1, 4, 4, "contradicted"),
+    ],
+)  # fmt: skip
+def test_verdict_follows_fixed_rules(people, against, discussions, code):
+    assert r.verdict({"authors": people, "opposite": against, "discussions": discussions}, 3) == code

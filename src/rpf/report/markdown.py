@@ -57,8 +57,13 @@ def _line(line: d.Line, owner: str) -> str:
 def _table(table: d.Table) -> str:
     rows = ["| " + " | ".join(escape(c) for c in table.columns) + " |"]
     rows.append("|" + "|".join("---:" if i in table.right else "---" for i in range(len(table.columns))) + "|")
-    for row in table.rows:
-        rows.append("| " + " | ".join(escape(cell) for cell in row) + " |")
+    for number, row in enumerate(table.rows):
+        cells = [escape(cell) for cell in row]
+        if target := table.links.get(number):
+            cells[1] = f"[{cells[1]}](#{target.lower()})"
+        if anchor := table.anchors.get(number):
+            cells[0] = f'<a id="{anchor.lower()}"></a>{cells[0]}'
+        rows.append("| " + " | ".join(cells) + " |")
     return "\n".join(rows)
 
 

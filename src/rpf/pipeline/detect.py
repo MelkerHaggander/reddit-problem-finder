@@ -186,7 +186,8 @@ def pick(job: Job, wanted: int, chunk: int, probe: bool = False) -> list[int]:
     """Choose the next texts to read and copy them, with their context, into the analysis."""
     if probe:
         pool = [r[0] for r in job.run.query("SELECT n FROM docs WHERE picked=0 ORDER BY n")]
-        numbers = sorted(random.Random(f"{job.run_id}{chunk}").sample(pool, min(wanted, len(pool))))
+        # A fixed seed: the same material and settings must give the same sample.
+        numbers = sorted(random.Random(chunk).sample(pool, min(wanted, len(pool))))
     else:
         numbers = _best(job, wanted)
     if not numbers:

@@ -177,7 +177,11 @@ class SimulatedAdapter:
         titles = self._titles()
         checks = []
         for problem in context["problems"]:
-            key = titles[problem["title"]]
+            key = titles.get(problem["title"])
+            if key is None:
+                # A group that was named after one of its sentences, since the grouping had failed.
+                checks.append({"problem": problem["id"], "wrong": []})
+                continue
             validate = key in answers()["facets"]
             wrong = [n for n, s in problem["statements"] if self._bucket(s, validate) != key]
             checks.append({"problem": problem["id"], "wrong": wrong})

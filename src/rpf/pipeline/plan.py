@@ -218,6 +218,7 @@ def _from_reddit(job: Job) -> list[dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     include = {s.lower() for s in request.include_subs}
     names = [*sorted(include), *(n for n in suggestions if n not in include)]
+    missing = []
     for index, name in enumerate(names):
         job.stop_if_cancelled()
         if name in exclude:
@@ -227,13 +228,15 @@ def _from_reddit(job: Job) -> list[dict[str, Any]]:
         planned = suggestions.get(name)
         if info is None:
             if name in include:
-                job.notice("subreddits_missing", names=[name])
+                missing.append(name)
             continue
         out[name] = {
             "name": info["name"], "chosen": False, "by_user": name in include,
             "size": planned.size if planned else None, "why": planned.why if planned else "",
             "members": info["members"], "sample": info["texts"], "posts_per_day": info["posts_per_day"],
         }  # fmt: skip
+    if missing:
+        job.notice("subreddits_missing", names=missing)
     if out:
         embedder = job.embedder()
         phrases = embedder.embed([*plan.topic_phrases, *plan.problem_phrases])

@@ -74,7 +74,7 @@ def severity(people: list[dict[str, int]]) -> dict[str, Any]:
     # Stretch the used range (about 15 to 85) to 0 to 100.
     score = min(max((total - 15) / 70 * 100, 0.0), 100.0)
     return {
-        "score": round(score, 1),
+        "score": round(float(score), 1),
         "known": round(len(level) / len(DIMENSIONS), 2),
         "parts": [
             {

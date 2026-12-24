@@ -191,20 +191,18 @@ def datasets(app: Db, lang: str) -> list[dict[str, Any]]:
             "percent": round(100 * stats.get("share", 0)),
             "problem": i18n.text(lang, f"import.{row['notice']}") if row["notice"] else "",
         }  # fmt: skip
+        left = {k: stats.get(k, 0) for k in ("removed", "bots", "empty", "skipped", "duplicates", "unreadable")}
+        entry["left_out"] = ", ".join(
+            i18n.text(lang, f"import.left.{k}", n=i18n.number(lang, v)) for k, v in left.items() if v
+        )
         if row["status"] == "ready":
             days = [datetime.fromtimestamp(stats[k]).strftime("%Y-%m-%d") for k in ("first", "last") if stats[k]]
-            left = {
-                k: stats.get(k, 0) for k in ("removed", "bots", "empty", "skipped", "duplicates", "unreadable")
-            }  # fmt: skip
             subs = list(stats["subs"])
             entry.update(
                 posts=i18n.count(lang, "posts", stats["posts"]),
                 comments=i18n.count(lang, "comments", stats["comments"]),
                 period=i18n.text(lang, "fact.period_text", start=days[0], end=days[-1]) if days else "",
                 subs=subs[:6], more_subs=max(stats["sub_count"] - 6, 0),
-                left_out=", ".join(
-                    i18n.text(lang, f"import.left.{k}", n=i18n.number(lang, v)) for k, v in left.items() if v
-                ),
             )  # fmt: skip
         out.append(entry)
     return out

@@ -301,7 +301,7 @@ class Writer(FPDF):
         head = Style(size=7.5, bold=True, color=MUTED)
         cell = Style(size=8.5)
 
-        def row(values: list[str], style: Style, target: str = "") -> None:
+        def row(values: list[str], style: Style, target: str = "", anchor: str = "") -> None:
             wrapped = []
             for i, value in enumerate(values):
                 look = replace(style, link=self.anchor(target), bold=True) if target and i == 1 else style
@@ -312,6 +312,8 @@ class Writer(FPDF):
                 self.add_page()
                 if style is not head:
                     row(table.columns, head)
+            if anchor:
+                self.place(anchor)
             top, x = self.y, LEFT
             for i, lines in enumerate(wrapped):
                 self.set_y(top)
@@ -331,7 +333,7 @@ class Writer(FPDF):
         self.room(24)
         row(table.columns, head)
         for number, values in enumerate(table.rows):
-            row(values, cell, table.links.get(number, ""))
+            row(values, cell, table.links.get(number, ""), table.anchors.get(number, ""))
         self.ln(2.5)
 
     def _bar(self, x: float, y: float, width: float, share: float) -> None:

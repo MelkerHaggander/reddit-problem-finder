@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import os
+
+# Small matrices do not gain from several threads, and test files can then run side by side.
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+
 import pytest
 
 from rpf.db import APP_SCHEMA, Db

@@ -13,8 +13,8 @@ from typing import Any, Literal
 import numpy as np
 from pydantic import BaseModel
 from scipy.cluster.hierarchy import fcluster, linkage
-from scipy.spatial.distance import pdist
 
+from rpf.db import Db
 from rpf.embed import Embedder, unit
 from rpf.llm.gateway import BadOutput
 from rpf.llm.providers import rough_tokens
@@ -59,28 +59,23 @@ def cluster(vectors: np.ndarray, threshold: float = THRESHOLD) -> np.ndarray:
     if n < 2:
         return np.zeros(n, dtype=int)
     if n <= MAX_LINKAGE:
-        distances = np.clip(pdist(vectors.astype(np.float32), "cosine"), 0, None)
-        return fcluster(linkage(distances, "average"), threshold, "distance") - 1
-    # The distance table grows with the square of n. Join near copies first, then cluster their centres.
-    leaders: list[int] = []
-    member = np.zeros(n, dtype=int)
-    for i in range(n):
-        if leaders:
-            closeness = vectors[leaders] @ vectors[i]
-            best = int(closeness.argmax())
-            if 1 - closeness[best] <= 0.4 * threshold:
-                member[i] = best
-                continue
-        member[i] = len(leaders)
-        leaders.append(i)
-    centres = unit(np.array([vectors[member == k].mean(0) for k in range(len(leaders))]))
-    if len(leaders) > 3 * MAX_LINKAGE:
-        return member
-    return cluster_large(centres, threshold)[member]
+        return _linked(vectors, threshold)
+    # The table of distances grows with the square of n. Group one part at a time and then join the groups.
+    numbers = np.zeros(n, dtype=int)
+    centres: list[np.ndarray] = []
+    for start in range(0, n, MAX_LINKAGE):
+        part = vectors[start : start + MAX_LINKAGE]
+        own = cluster(part, threshold)
+        numbers[start : start + MAX_LINKAGE] = own + len(centres)
+        centres += [part[own == k].mean(0) for k in range(own.max() + 1)]
+    return _linked(np.array(centres), threshold)[numbers] if len(centres) <= MAX_LINKAGE else numbers
 
 
-def cluster_large(centres: np.ndarray, threshold: float) -> np.ndarray:
-    distances = np.clip(pdist(centres.astype(np.float32), "cosine"), 0, None)
+def _linked(vectors: np.ndarray, threshold: float) -> np.ndarray:
+    """The product of two group centres is the mean likeness of their members, so centres keep their length."""
+    likeness = vectors.astype(np.float32) @ vectors.T.astype(np.float32)
+    distances = np.clip(1 - likeness[np.triu_indices(len(vectors), 1)], 0, None)
+    del likeness
     return fcluster(linkage(distances, "average"), threshold, "distance") - 1
 
 
@@ -106,6 +101,7 @@ def _start(job: Job) -> tuple[list[Any], np.ndarray, list[dict[str, Any]]]:
     run = job.run
     run.execute("DELETE FROM problems")
     run.execute("UPDATE mentions SET problem=NULL")
+    _number_mentions(run)
     rows = run.query(
         "SELECT m.id, m.kind, m.statement, m.fit, d.author, d.thread FROM mentions m JOIN docs d ON d.n=m.n "
         "WHERE m.fit<>'off' AND m.dropped IS NULL ORDER BY m.id"
@@ -114,6 +110,17 @@ def _start(job: Job) -> tuple[list[Any], np.ndarray, list[dict[str, Any]]]:
     embedder = job.embedder("sentence")
     vectors = embedder.embed([r["statement"] for r in rows])
     return rows, vectors, _local_groups(embedder, rows, vectors)
+
+
+def _number_mentions(run: Db) -> None:
+    """Number the mentions by text. They were stored in the order the model happened to answer, and an analysis
+    that is run again must send the same questions and end in the same ranking."""
+    with run.tx() as con:
+        con.execute("CREATE TEMP TABLE places AS SELECT id, ROW_NUMBER() OVER (ORDER BY n, id) place FROM mentions")
+        con.execute("CREATE UNIQUE INDEX temp.places_id ON places(id)")
+        con.execute("UPDATE mentions SET id=-(SELECT place FROM places WHERE places.id=mentions.id)")
+        con.execute("UPDATE mentions SET id=-id")
+        con.execute("DROP TABLE places")
 
 
 def _local_groups(embedder: Embedder, rows: list[Any], vectors: np.ndarray) -> list[dict[str, Any]]:
@@ -188,14 +195,14 @@ def _consolidate(job: Job, groups: list[dict[str, Any]], known: list[dict[str, A
     queue = deque(groups)
     tries: dict[str, int] = {}
     limit = job.request_limit("strong")
-    halving = 1
+    most = 400
     while queue:
         job.stop_if_cancelled()
         system = prompts.group_system(job.request, job.plan, known)
         room = limit - rough_tokens(system) - 400 - 2500
         part: list[dict[str, Any]] = []
         used = 0
-        while queue and len(part) < 400 // halving:
+        while queue and len(part) < most:
             # The answer needs about 30 tokens for every group: its id and a share of title and definition.
             size = rough_tokens(prompts.group_user([queue[0]])) + 30
             if part and used + size > room:
@@ -226,7 +233,7 @@ def _consolidate(job: Job, groups: list[dict[str, Any]], known: list[dict[str, A
         except BadOutput as exc:
             log.warning("Grouping answer not usable (%s), %d groups", exc.kind, len(part))
             if len(part) > 8:
-                halving *= 2
+                most = len(part) // 2
                 queue.extendleft(reversed(part))
                 continue
             for item in part:

@@ -351,7 +351,8 @@ class Engine:
         own = job.run.get("api_dataset")
         if own and not job.app.one("SELECT 1 FROM datasets WHERE id=?", (own,)):
             job.run.execute(
-                "DELETE FROM kv WHERE key LIKE 'api!_%' ESCAPE '!' OR key IN ('scored','reading','mention_tally')"
+                "DELETE FROM kv WHERE key LIKE 'api!_%' ESCAPE '!' "
+                "OR key IN ('scored','reading','mention_tally','grouping','overall')"
             )
             for table in ("mentions", "problems", "docs"):
                 job.run.execute(f"DELETE FROM {table}")
