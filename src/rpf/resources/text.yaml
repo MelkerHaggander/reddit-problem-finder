@@ -241,7 +241,7 @@ notice.deep_failed: ["Djupanalysen misslyckades för minst ett problem. Antal oc
 notice.overall_failed: ["De övergripande slutsatserna kunde inte skapas.", "The overall conclusions could not be written."]
 notice.unread: ["{texts} kunde inte läsas av modellen.", "{texts} could not be read by the model."]
 notice.partial: ["Analysen stannade i steget \"{step}\". Problemen är grupperade lokalt utan AI-kontroll.", "The analysis stopped in the step \"{step}\". The problems are grouped locally without an AI check."]
-notice.api_cap: ["Reddits API ger högst cirka 1000 inlägg per lista och sökning. Äldre inlägg kan därför saknas.", "Reddit's API returns at most about 1000 posts per list and search. Older posts can therefore be missing."]
+notice.api_cap: ["De nyaste inläggen hämtas först. Reddits listor tar slut efter cirka 1000 inlägg, och en snabb analys hämtar färre. Äldre inlägg kan därför saknas.", "The newest posts are fetched first. Reddit's lists end after about 1000 posts, and a quick analysis fetches fewer. Older posts can therefore be missing."]
 
 # Quality checks ----------------------------------------------------------------------------------------------
 check.name: [Kontroll, Check]

@@ -252,5 +252,6 @@ def _from_reddit(job: Job) -> list[dict[str, Any]]:
         key=lambda e: (not e["by_user"], -e.get("relevance", 0) - 0.02 * min(e["posts_per_day"], 5)),
     )
     for entry in ranked[:room]:
-        entry["chosen"] = entry["by_user"] or entry.get("relevance", 0) > 0.05
+        # The planning model knows what its suggestions are for. A search hit has only its texts to speak for it.
+        entry["chosen"] = entry["by_user"] or entry.get("relevance", 0) > (0 if entry["why"] else 0.05)
     return ranked

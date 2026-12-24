@@ -90,7 +90,7 @@ class Engine:
         keys: KeyStore | None = None,
         adapters: Callable[[Settings, KeyStore], Callable[[str], Adapter]] = adapter_factory,
         embedder: Embedder | None = None,
-        reddit: Callable[[str, str], Any] | None = None,
+        reddit: Callable[[str, str, threading.Event], Any] | None = None,
         sleep: Callable[[float], None] | None = None,
     ):
         self.app = app
@@ -248,7 +248,10 @@ class Engine:
         )
         reddit = None
         if request.source == "reddit":
-            reddit = self._connect(cancel)
+            try:
+                reddit = self._connect(cancel)
+            except Paused as stop:
+                return "paused", {"code": stop.reason, "step": "", **stop.details}
         # The demo has so few words that it needs no language model on disk. That keeps it instant and offline.
         job = Job(
             self.app, run_id, request, settings, gateway, cancel, HashEmbedder() if demo else self._embedder, reddit
@@ -261,10 +264,10 @@ class Engine:
 
     def _connect(self, cancel: threading.Event) -> Any:
         client_id, secret = self.keys.get(REDDIT_ID), self.keys.get(REDDIT_SECRET)
-        if self._reddit:
-            return self._reddit(client_id or "", secret or "")
         if not client_id or not secret:
             raise Paused("no_reddit_key")
+        if self._reddit:
+            return self._reddit(client_id, secret, cancel)
         from rpf.sources.reddit_api import RedditReader
 
         return RedditReader(client_id, secret, cancel)
@@ -347,7 +350,9 @@ class Engine:
         """Fetched data may have been deleted while an analysis was paused. Then it has to be fetched again."""
         own = job.run.get("api_dataset")
         if own and not job.app.one("SELECT 1 FROM datasets WHERE id=?", (own,)):
-            job.run.execute("DELETE FROM kv WHERE key IN ('api_dataset','api_done','scored','reading','mention_tally')")
+            job.run.execute(
+                "DELETE FROM kv WHERE key LIKE 'api!_%' ESCAPE '!' OR key IN ('scored','reading','mention_tally')"
+            )
             for table in ("mentions", "problems", "docs"):
                 job.run.execute(f"DELETE FROM {table}")
             job.run.execute("DELETE FROM steps WHERE name NOT IN ('plan','subreddits')")

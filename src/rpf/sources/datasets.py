@@ -99,6 +99,10 @@ class DatasetWriter:
         if len(self._rows) >= BATCH:
             self.flush()
 
+    def add_all(self, records: Iterable[dict[str, Any]]) -> None:
+        for record in records:
+            self.add(record)
+
     def flush(self) -> None:
         if not self._rows:
             return
@@ -138,6 +142,23 @@ def update_dataset(app: Db, dataset_id: str, status: str, stats: dict[str, Any],
         "UPDATE datasets SET status=?, stats=?, notice=? WHERE id=?",
         (status, json.dumps(stats, ensure_ascii=False), notice, dataset_id),
     )
+
+
+def describe(db: Db) -> dict[str, Any]:
+    """The same numbers as an import gives, counted from what is stored."""
+    stats = ImportStats()
+    for row in db.query(
+        "SELECT sub, kind, COUNT(*) n, MIN(NULLIF(created,0)) first, MAX(created) last FROM docs GROUP BY 1, 2"
+    ):
+        stats.subs[row["sub"]] += row["n"]
+        if row["kind"] == POST:
+            stats.posts += row["n"]
+        else:
+            stats.comments += row["n"]
+        if row["first"]:
+            stats.first = min(stats.first or row["first"], row["first"])
+            stats.last = max(stats.last, row["last"])
+    return stats.as_dict()
 
 
 def import_files(
