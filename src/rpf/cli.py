@@ -11,7 +11,7 @@ import socket
 import threading
 import time
 import webbrowser
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Annotated, Any
@@ -278,6 +278,118 @@ def _follow(engine: Any, run_id: str, lang: str) -> dict[str, Any]:
         if not state["active"]:
             return state
         time.sleep(0.3)
+
+
+# Measuring and checking ----------------------------------------------------------------------------------------
+
+
+@cli.command()
+def benchmark(
+    provider: Annotated[str, typer.Option(help="Measure this provider instead of the one in the settings.")] = "",
+    bulk: Annotated[str, typer.Option(help="Id of the model that reads the texts.")] = "",
+    strong: Annotated[str, typer.Option(help="Id of the model that groups the problems.")] = "",
+    budget: Annotated[float, typer.Option(help="Highest cost in USD.")] = 1.0,
+    only: Annotated[list[str] | None, typer.Option(help="Only this set of texts. Can be repeated.")] = None,
+    yes: Annotated[bool, typer.Option("--yes", help="Start without asking.")] = False,
+) -> None:
+    """Measure how well AI models find and group problems, on made-up texts with known answers. Costs a little."""
+    from rpf import benchmark as bench
+    from rpf.engine import adapter_factory
+    from rpf.llm.gateway import Paused
+    from rpf.settings import KeyStore
+    from rpf.web.views import usd
+
+    with alone() as app:
+        t = i18n.translator(lang := language(app))
+
+        def refuse(code: str, name: str, names: Iterable[str]) -> typer.Exit:
+            say(t(f"benchmark.{code}", name=name, names=", ".join(names)), error=True)
+            return typer.Exit(1)
+
+        settings = load_settings(app)
+        providers = settings.registry().providers
+        if provider and provider not in providers:
+            raise refuse("unknown_provider", provider, providers)
+        wanted = {"provider": provider, "bulk_model": bulk, "strong_model": strong}
+        settings = settings.model_copy(update={k: v for k, v in wanted.items() if v})
+        reader, thinker = settings.model_ref("bulk"), settings.model_ref("strong")
+        for name in filter(None, (bulk, strong)):
+            if name not in reader.provider.models:
+                raise refuse("unknown_model", name, reader.provider.models)
+        try:
+            chosen = bench.pick_domains(only or [])
+        except KeyError as exc:
+            raise refuse("unknown_domain", exc.args[0], [d.name for d in bench.domains()]) from None
+        say(
+            t(
+                "benchmark.intro", provider=reader.provider.name, bulk=reader.model.name, strong=thinker.model.name,
+                texts=sum(len(d.items) for d in chosen), budget=usd(lang, budget),
+                cost=usd(lang, bench.expected_cost(app, settings, chosen)),
+            )
+        )  # fmt: skip
+        if not yes and not typer.confirm(t("benchmark.go")):
+            raise typer.Exit(1)
+        try:
+            result = bench.run(
+                app, settings, adapter_factory(settings, KeyStore()), budget, chosen,
+                told=lambda domain: say(t("benchmark.reading", name=domain.name)),
+            )  # fmt: skip
+        except Paused as stop:
+            details = {k: v for k, v in stop.details.items() if v is not None}
+            title, text = (i18n.text(lang, f"pause.{stop.reason}.{p}", **details) for p in ("title", "text"))
+            say(t("benchmark.stopped", title=title, text=text), error=True)
+            raise typer.Exit(2) from None
+        same = [r for r in bench.earlier() if r["domains"] == result["domains"]]
+        latest = {(r["bulk"], r["strong"]): r for r in same}
+        latest.pop((result["bulk"], result["strong"]))
+        say("\n" + _side_by_side([result, *list(latest.values())[-3:]], lang))
+        say(f"\n{t('benchmark.note')}\n{t('benchmark.saved', path=paths.home() / 'benchmarks')}")
+
+
+def _side_by_side(results: list[dict[str, Any]], lang: str) -> str:
+    """One column per measurement, the new one first."""
+    from rpf.web.views import usd
+
+    t = i18n.translator(lang)
+
+    def show(name: str, result: dict[str, Any]) -> str:
+        if name == "models":
+            return f"{result['bulk']} + {result['strong']}"
+        if name == "reading_cost":
+            return usd(lang, 1000 * result[name] / result["texts"])
+        value = result[name]
+        if name == "cost":
+            return usd(lang, value)
+        if value is None:
+            return "?"
+        return f"{value} s" if name == "seconds" else i18n.percent(lang, value)
+
+    names = (
+        "models", "recall", "recall_direct", "recall_indirect", "precision", "opposite_found", "quotes_verbatim",
+        "grouping_f1", "grouping_precision", "grouping_recall", "severity_found", "severity_same_level",
+        "severity_within_one", "cost", "reading_cost", "seconds",
+    )  # fmt: skip
+    rows = [[t(f"benchmark.{name}"), *(show(name, r) for r in results)] for name in names]
+    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
+    return "\n".join("   ".join(cell.ljust(w) for cell, w in zip(row, widths, strict=True)).rstrip() for row in rows)
+
+
+@cli.command()
+def doctor(
+    download: Annotated[bool, typer.Option(help="Download the local sentence models now, about 290 MB.")] = False,
+) -> None:
+    """Check the installation, the keys and the local models. Costs nothing."""
+    from rpf.doctor import checks
+    from rpf.settings import KeyStore
+
+    with open_db() as app:
+        t = i18n.translator(lang := language(app))
+        wrong = False
+        for state, text in checks(app, load_settings(app), KeyStore(), lang, download):
+            say(f"{t(f'doctor.{state}'):<5} {text}")
+            wrong = wrong or state == "bad"
+    if wrong:
+        raise typer.Exit(1)
 
 
 if __name__ == "__main__":

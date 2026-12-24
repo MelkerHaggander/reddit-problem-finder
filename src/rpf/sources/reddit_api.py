@@ -148,6 +148,11 @@ class RedditReader:
             requestor_kwargs={"cancel": self.cancel, "session": session},
         )
 
+    def check_key(self) -> None:
+        """Sign in without reading anything. Raises Paused with the reason when Reddit says no."""
+        with _asking():
+            self.reddit.auth.scopes()
+
     def search_subreddits(self, queries: Iterable[str]) -> list[str]:
         """Where people write about these things, best first. Finds small subreddits through their posts."""
         hits: Counter[str] = Counter()

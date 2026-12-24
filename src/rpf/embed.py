@@ -43,13 +43,17 @@ class ModelUnavailable(Exception):
 
 
 class FastEmbedder:
-    def __init__(self, kind: Kind):
+    def __init__(self, kind: Kind, download: bool = True):
         self.name = MODELS[kind][0]
         self._batch = 256 if kind.startswith("static") else 32
         try:
             from fastembed import TextEmbedding
+            from loguru import logger
 
-            self._model = TextEmbedding(self.name, cache_dir=str(paths.private_dir(paths.home() / "models")))
+            # It writes its own lines about downloads to the terminal. Failures are reported below instead.
+            logger.disable("fastembed")
+            folder = str(paths.private_dir(paths.home() / "models"))
+            self._model = TextEmbedding(self.name, cache_dir=folder, local_files_only=not download)
         except Exception as exc:
             raise ModelUnavailable(f"{self.name}: {type(exc).__name__}: {exc}") from exc
 
@@ -99,6 +103,12 @@ def get_embedder(kind: Kind) -> Embedder:
         return _cache[kind]
 
 
-def use_embedder(kind: Kind, embedder: Embedder) -> None:
+def is_downloaded(kind: Kind) -> bool:
+    """Whether the model can be opened without the internet."""
+    try:
+        embedder = FastEmbedder(kind, download=False)
+    except ModelUnavailable:
+        return False
     with _lock:
-        _cache[kind] = embedder
+        _cache.setdefault(kind, embedder)
+    return True
