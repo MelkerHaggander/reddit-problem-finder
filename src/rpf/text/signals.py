@@ -18,7 +18,13 @@ from rpf.embed import Embedder
 from rpf.paths import resource
 
 GROUPS = ("obstacle", "burden", "workaround", "absence", "self", "calm", "distant")
-PASSAGE_WORDS = 70
+# Long texts are judged on their best passage of about this many words. 30 and 70 gave a worse order.
+PASSAGE_WORDS = 45
+# When a text is too long to send whole, its most problem-like parts of about this many words are sent.
+PART_WORDS = 20
+LEFT_OUT = "\n[...]\n"
+# Longer than any post on Reddit can be.
+MAX_CHARS = 40_000
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]*\n?")
 
 
@@ -91,6 +97,7 @@ class ProblemModel:
         target = np.array([c.problem for c in cases])
         words = np.array([features(t) for t in texts])
         self.words = Ridge(words, target, np.full(words.shape[1], 1.0))
+        self.embedder = embedder
         self.meaning: Ridge | None = None
         if embedder is not None:
             vectors = embedder.embed(texts)
@@ -111,34 +118,56 @@ class ProblemModel:
         if len(text.split()) <= PASSAGE_WORDS * 1.3:
             row = features(text)
             return text, row, float(self.words(np.array([row]))[0])
-        passages = [f"{title}\n{part}" if title else part for part in _windows(body)]
+        passages = [f"{title}\n{part}" if title else part for part in _passages(body, PASSAGE_WORDS, overlap=True)]
         rows = np.array([features(p) for p in passages])
         scores = self.words(rows)
         best = int(scores.argmax())
         return passages[best], rows[best].tolist(), float(scores[best])
 
+    def shorten(self, text: str, room: int) -> str:
+        """The beginning of a long text and the parts of the rest that look most like a problem, in their own order."""
+        if len(text) <= room:
+            return text
+        head = text[: room // 2].rsplit(" ", 1)[0]
+        parts = _passages(text[len(head) :], PART_WORDS)
+        rows = np.array([features(p) for p in parts])
+        scores = self.by_meaning(self.embedder.embed(parts), rows) if self.embedder else self.words(rows)
+        chosen: list[int] = []
+        left = room - len(head)
+        for i in np.argsort(-scores, kind="stable").tolist():
+            if len(parts[i]) + len(LEFT_OUT) <= left:
+                chosen.append(i)
+                left -= len(parts[i]) + len(LEFT_OUT)
+        out, following = head, 0
+        for i in sorted(chosen):
+            out += (" " if i == following else LEFT_OUT) + parts[i]
+            following = i + 1
+        return out if following == len(parts) else out + LEFT_OUT.rstrip()
 
-def _windows(body: str) -> list[str]:
-    """Overlapping passages of whole sentences, about PASSAGE_WORDS words each. At most 40."""
-    sentences = [s.strip() for s in _SENTENCE.findall(body[:20000]) if s.strip()]
-    counts = [len(s.split()) for s in sentences]
+
+def _passages(text: str, words: int, overlap: bool = False) -> list[str]:
+    """Passages of whole sentences, about `words` words each. Longer sentences are cut.
+
+    With overlap, each passage starts about half a passage after the one before, so nothing is cut in all of them.
+    """
+    pieces: list[list[str]] = []
+    for sentence in _SENTENCE.findall(text[:MAX_CHARS]):
+        found = sentence.split()
+        pieces += [found[i : i + words] for i in range(0, len(found), words)]
     out, start = [], 0
-    while start < len(sentences) and len(out) < 40:
-        end, words = start, 0
-        while end < len(sentences) and (words == 0 or words + counts[end] <= PASSAGE_WORDS):
-            words += counts[end]
+    while start < len(pieces):
+        end, size = start, 0
+        while end < len(pieces) and (end == start or size + len(pieces[end]) <= words):
+            size += len(pieces[end])
             end += 1
-        piece = " ".join(" ".join(sentences[start:end]).split()[: PASSAGE_WORDS * 2])
-        out.append(piece)
-        if end >= len(sentences):
+        out.append(" ".join(word for piece in pieces[start:end] for word in piece))
+        if end == len(pieces):
             break
-        # Step half a passage forward, so nothing is cut in the middle in every window.
-        step, moved = start, 0
-        while step < end and moved < PASSAGE_WORDS / 2:
-            moved += counts[step]
-            step += 1
-        start = max(step, start + 1)
-    return out or [body[:1000]]
+        moved = 0
+        while start < end and (not overlap or moved < words / 2):
+            moved += len(pieces[start])
+            start += 1
+    return out or [text[:1000]]
 
 
 def topic_score(vectors: np.ndarray, phrases: np.ndarray) -> np.ndarray:
@@ -151,6 +180,29 @@ def topic_score(vectors: np.ndarray, phrases: np.ndarray) -> np.ndarray:
     return np.sort(sims, axis=1)[:, -2:].mean(1)
 
 
-def standard(values: np.ndarray) -> np.ndarray:
-    spread = values.std()
-    return (values - values.mean()) / (spread if spread > 1e-9 else 1.0)
+class Standard:
+    """Puts values on a common scale: how many standard deviations from what is normal in `usual`."""
+
+    def __init__(self, usual: np.ndarray):
+        self.mean = usual.mean(0)
+        self.spread = np.where((spread := usual.std(0)) > 1e-9, spread, 1.0)
+
+    def __call__(self, values: np.ndarray) -> np.ndarray:
+        return (values - self.mean) / self.spread
+
+
+class ReadingOrder:
+    """One score from three signals: problem by meaning, topic by meaning and topic by words (the columns).
+
+    `usual` holds the same signals for texts drawn at random. Texts that were already chosen for their words would
+    give a wrong picture of what is normal, and the words too little weight.
+    """
+
+    def __init__(self, usual: np.ndarray, topic_weight: float):
+        self.weight = topic_weight
+        self.parts = Standard(usual)
+        self.topic = Standard(self.parts(usual)[:, 1:].sum(1))
+
+    def __call__(self, signals: np.ndarray) -> np.ndarray:
+        parts = self.parts(signals)
+        return (1 - self.weight) * parts[:, 0] + self.weight * self.topic(parts[:, 1:].sum(1))

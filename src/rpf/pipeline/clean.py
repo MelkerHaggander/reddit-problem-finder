@@ -189,7 +189,7 @@ def filter_texts(job: Job) -> None:
                     keep.append((
                         row["id"], dataset_id, row["kind"], row["sub"], row["author"], row["created"], row["post_id"],
                         row["parent_id"], row["xpost"] or row["post_id"],
-                        clean.content_hash(text) if words >= 8 else None, round(prior, 4),
+                        clean.content_hash(text) if words >= 8 else None, round(about, 4), round(prior, 4),
                     ))  # fmt: skip
                 added = _insert(job, keep)
                 counts["kept"] += added
@@ -203,8 +203,8 @@ def _insert(job: Job, rows: list[tuple[Any, ...]]) -> int:
     with job.run.tx() as con:
         start = con.total_changes
         con.executemany(
-            "INSERT OR IGNORE INTO docs(id,dataset,kind,sub,author,created,post_id,parent_id,thread,hash,prior) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO docs(id,dataset,kind,sub,author,created,post_id,parent_id,thread,hash,topic,prior) "
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
             rows,
         )
         return con.total_changes - start

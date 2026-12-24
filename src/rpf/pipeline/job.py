@@ -19,6 +19,7 @@ from rpf.llm.registry import Role
 from rpf.models import AnalysisRequest, Plan
 from rpf.settings import Settings
 from rpf.sources.datasets import open_dataset
+from rpf.text.signals import ProblemModel
 
 log = logging.getLogger("rpf")
 A = TypeVar("A")
@@ -51,6 +52,7 @@ class Job:
         self.run = Db(run_dir(run_id) / "run.db", RUN_SCHEMA)
         self.step = ""
         self._embedder = embedder
+        self._problems: ProblemModel | None = None
         self._datasets: dict[str, Db] = {}
         self._shown = 0.0
 
@@ -130,6 +132,12 @@ class Job:
             self.notice("no_sentence_model")
             self._embedder = HashEmbedder()
             return self._embedder
+
+    def problem_model(self) -> ProblemModel:
+        """The free model that tells problems from other texts. Made once, since it reads its examples first."""
+        if self._problems is None:
+            self._problems = ProblemModel(self.embedder())
+        return self._problems
 
     def in_parallel(self, work: Callable[[A], B], items: Iterable[A]) -> Iterator[tuple[A, B]]:
         """Run calls side by side and yield results as they finish.

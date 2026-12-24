@@ -16,7 +16,8 @@ from rpf.text.signals import features, topic_score
 
 # How many subreddits the planning model is shown, and how many sample titles for each.
 SHOWN_SUBS, SAMPLE_TITLES = 80, 3
-SAMPLE_TEXTS = 40
+# Texts per subreddit that its content is judged on. With many subreddits there are fewer from each.
+SAMPLE_TEXTS, SAMPLE_TEXTS_MIN, SAMPLE_TOTAL = 40, 10, 800
 API_SUBS = {"quick": 6, "standard": 12, "deep": 20}
 
 
@@ -151,7 +152,9 @@ def _from_data(job: Job) -> list[dict[str, Any]]:
             wanted = set(available)
             job.notice("subreddits_unsure")
     wanted = (wanted & set(available)) - exclude
-    measured = _measure(job, [available[name]["name"] for name in wanted])
+    # The largest first. Beyond that number the content of a subreddit is not judged, only read.
+    largest = sorted(wanted, key=lambda n: (-available[n]["docs"], n))[: SAMPLE_TOTAL // SAMPLE_TEXTS_MIN]
+    measured = _measure(job, [available[name]["name"] for name in largest])
     out = []
     for name, sub in available.items():
         entry = {k: v for k, v in sub.items() if k != "titles"}
@@ -177,10 +180,11 @@ def _measure(job: Job, names: list[str]) -> dict[str, dict[str, Any]]:
     phrases = embedder.embed([*plan.topic_phrases, *plan.problem_phrases])
     # What the topic is compared with: unrelated everyday sentences give the zero level for this model.
     zero = float(topic_score(embedder.embed(_UNRELATED), phrases).mean())
+    each = max(SAMPLE_TEXTS_MIN, min(SAMPLE_TEXTS, SAMPLE_TOTAL // max(len(names), 1)))
     out = {}
     for index, name in enumerate(names):
         job.stop_if_cancelled()
-        texts = [tidy(f"{t['title']}\n{t['body']}")[:500] for t in _samples(job, name, SAMPLE_TEXTS)]
+        texts = [tidy(f"{t['title']}\n{t['body']}")[:500] for t in _samples(job, name, each)]
         texts = [t for t in texts if t]
         if texts:
             closeness = topic_score(embedder.embed(texts), phrases)

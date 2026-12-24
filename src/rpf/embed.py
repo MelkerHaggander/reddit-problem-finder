@@ -1,7 +1,7 @@
 """Local text vectors. Small non-generative models from fastembed that run on the processor.
 
-static:   one vector per word, averaged. About 100 times faster. Used to score every text.
-sentence: a small transformer. Used where meaning decides: grouping and the choice of evidence.
+sentence:       English only. Used for grouping, since statements are always in English, and for English material.
+sentence-multi: about 50 languages. Used to order material in other languages.
 """
 
 from __future__ import annotations
@@ -17,14 +17,14 @@ import numpy as np
 from rpf import paths
 
 log = logging.getLogger("rpf")
-Kind = Literal["static", "static-multi", "sentence", "sentence-multi"]
+Kind = Literal["sentence", "sentence-multi"]
 
-MODELS: dict[str, tuple[str, int]] = {  # kind -> (model, download size in MB)
-    "static": ("minishlab/potion-base-8M", 30),
-    "static-multi": ("minishlab/potion-multilingual-128M", 512),
+MODELS: dict[Kind, tuple[str, int]] = {  # kind -> (model, download size in MB)
     "sentence": ("BAAI/bge-small-en-v1.5", 67),
     "sentence-multi": ("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", 220),
 }
+# Larger batches and more parallel callers were slower on four cores.
+BATCH = 32
 
 
 class Embedder(Protocol):
@@ -45,7 +45,6 @@ class ModelUnavailable(Exception):
 class FastEmbedder:
     def __init__(self, kind: Kind, download: bool = True):
         self.name = MODELS[kind][0]
-        self._batch = 256 if kind.startswith("static") else 32
         try:
             from fastembed import TextEmbedding
             from loguru import logger
@@ -61,7 +60,7 @@ class FastEmbedder:
         if not texts:
             return np.zeros((0, 1), dtype=np.float32)
         # Empty strings make some tokenizers fail.
-        return unit(np.array(list(self._model.embed([t or " " for t in texts], batch_size=self._batch))))
+        return unit(np.array(list(self._model.embed([t or " " for t in texts], batch_size=BATCH))))
 
 
 class HashEmbedder:

@@ -63,8 +63,7 @@ def _key(settings: Settings, keys: KeyStore, t: Callable[..., str]) -> tuple[Sta
 
 
 def _sentence_models(t: Callable[..., str], download: bool) -> Iterator[tuple[State, str]]:
-    for kind in ("sentence", "sentence-multi"):
-        name, size = MODELS[kind]
+    for kind, (name, size) in MODELS.items():
         if not is_downloaded(kind):
             if not download:
                 yield "note", t("doctor.model.later", use=t(f"doctor.use.{kind}"), size=size)

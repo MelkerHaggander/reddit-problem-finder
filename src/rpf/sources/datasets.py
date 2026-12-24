@@ -195,5 +195,6 @@ def import_files(
 
 
 def delete_dataset(app: Db, dataset_id: str) -> None:
-    app.execute("DELETE FROM datasets WHERE id=?", (dataset_id,))
+    # The file first. If that fails, the list still shows it and it can be tried again.
     delete_db_file(dataset_path(dataset_id))
+    app.execute("DELETE FROM datasets WHERE id=?", (dataset_id,))

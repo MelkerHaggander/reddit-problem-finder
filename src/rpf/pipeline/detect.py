@@ -6,10 +6,11 @@ problems turn up. A random sample of the unread texts shows what the order may h
 
 from __future__ import annotations
 
+import hashlib
+import heapq
 import json
 import logging
 import math
-import random
 import re
 from collections import Counter
 from dataclasses import dataclass
@@ -24,18 +25,23 @@ from rpf.pipeline import prompts
 from rpf.pipeline.clean import TOPIC_WEIGHT
 from rpf.pipeline.job import Job
 from rpf.text import clean
-from rpf.text.signals import ProblemModel, standard, topic_score
+from rpf.text.signals import ReadingOrder, topic_score
 
 log = logging.getLogger("rpf")
 
-# Texts the model reads at most, texts scored by meaning first, and the size of the random check.
+# Texts the model reads at most, and the size of the random check.
 DEPTH = {
-    "quick": {"read": 400, "scored": 4000, "probe": 40},
-    "standard": {"read": 2000, "scored": 15000, "probe": 80},
-    "deep": {"read": 8000, "scored": 40000, "probe": 150},
+    "quick": {"read": 400, "probe": 40},
+    "standard": {"read": 2000, "probe": 80},
+    "deep": {"read": 8000, "probe": 150},
 }
+# Texts compared by meaning for each one that can be read. More took longer without a better order.
+SCORED_PER_READ = 4
+# Texts drawn at random to learn what is normal in the material.
+USUAL = 300
 TEXTS_PER_CALL = 20
-TEXT_CHARS = 1800
+# Longer texts are sent as their beginning and their most problem-like parts.
+TEXT_CHARS = 4000
 CHUNK = 200
 # Reading limits that keep one long discussion or one very active writer from filling the list.
 PER_THREAD, PER_AUTHOR = 25, 5
@@ -87,60 +93,79 @@ class Extraction(BaseModel):
 
 def score_texts(job: Job) -> None:
     """Compare the most promising texts with the plan by meaning. Local and free."""
-    limit = DEPTH[job.request.depth]["scored"]
-    rows = job.run.query("SELECT n, id, dataset, post_id, kind FROM docs ORDER BY prior DESC, n LIMIT ?", (limit,))
+    limit = DEPTH[job.request.depth]["read"] * SCORED_PER_READ
+    fields = "SELECT n, id, dataset, post_id, kind, topic FROM docs"
+    rows = job.run.query(f"{fields} ORDER BY prior DESC, n LIMIT ?", (limit,))
     if not rows:
         return
-    embedder = job.embedder()
-    model = ProblemModel(embedder)
-    plan = job.plan
-    phrases = embedder.embed([*plan.problem_phrases, job.request.subject()[:500], *plan.topic_phrases])
-    # When one problem is investigated, only wordings of that problem count. Otherwise the whole area does.
-    if job.request.mode == "validate":
-        phrases = phrases[: len(plan.problem_phrases) + 1]
-    signal = np.zeros(len(rows), dtype=np.float32)
-    about = np.zeros(len(rows), dtype=np.float32)
-    titles: dict[str, float] = {}
+    judge = Judge(job)
+    drawn = draw(job, USUAL, seed=0)
+    usual = job.run.query(f"{fields} WHERE n IN ({','.join('?' * len(drawn))})", drawn)
+    order = ReadingOrder(judge(usual), TOPIC_WEIGHT[job.request.mode])
     step = 256
     for start in range(0, len(rows), step):
         job.stop_if_cancelled()
         part = rows[start : start + step]
-        texts, words = [], []
-        for row, doc in zip(part, _load(job, part), strict=True):
-            title, body = clean.tidy(doc["title"]), clean.tidy(doc["body"])
-            passage, found, _ = model.best_passage(title, body)
-            texts.append(passage)
-            words.append(found)
-            if row["kind"] == 1:
-                titles.setdefault(row["post_id"], math.nan)
-        vectors = embedder.embed(texts)
-        signal[start : start + step] = model.by_meaning(vectors, np.array(words))
-        about[start : start + step] = topic_score(vectors, phrases)
-        _score_titles(job, part, titles, embedder, phrases)
-        for offset, row in enumerate(part):
-            if row["kind"] == 1 and not math.isnan(titles[row["post_id"]]):
-                about[start + offset] = max(about[start + offset], titles[row["post_id"]])
+        scores = order(judge(part))
+        job.run.many(
+            "UPDATE docs SET score=? WHERE n=?", [(float(s), r["n"]) for s, r in zip(scores, part, strict=True)]
+        )
         job.progress(0.3 * (start + step) / len(rows))
-    weight = TOPIC_WEIGHT[job.request.mode]
-    total = (1 - weight) * standard(signal) + weight * standard(about)
-    job.run.many("UPDATE docs SET score=? WHERE n=?", [(float(s), r["n"]) for s, r in zip(total, rows, strict=True)])
     job.count(scored=len(rows))
 
 
-def _score_titles(job: Job, part: list[Any], titles: dict[str, float], embedder: Any, phrases: np.ndarray) -> None:
-    """The title of the discussion tells what a short comment is about. One vector per discussion."""
-    new: dict[str, str] = {}
-    for row in part:
-        post = row["post_id"]
-        if row["kind"] == 1 and post not in new and math.isnan(titles[post]):
-            found = job.dataset(row["dataset"]).one("SELECT title FROM docs WHERE id=?", (post,))
-            if found and found["title"]:
-                new[post] = clean.tidy(found["title"])
-            else:
-                titles[post] = -1.0
-    if new:
-        scores = topic_score(embedder.embed(list(new.values())), phrases)
-        titles.update({post: float(s) for post, s in zip(new, scores, strict=True)})
+def draw(job: Job, wanted: int, seed: int, unread: bool = False) -> list[int]:
+    """Numbers of texts drawn at random. The same material and settings always give the same texts."""
+    where = "picked=0 AND n > ?" if unread else "n > ?"
+    pages = job.run.pages(f"SELECT n FROM docs WHERE {where} ORDER BY n", (), "n")
+
+    def lot(n: int) -> bytes:
+        return hashlib.blake2b(f"{seed}/{n}".encode(), digest_size=8).digest()
+
+    return sorted(heapq.nsmallest(wanted, (row["n"] for page in pages for row in page), key=lot))
+
+
+class Judge:
+    """Three signals for each text: problem by meaning, topic by meaning, topic by words."""
+
+    def __init__(self, job: Job):
+        self.job, self.embedder, self.model = job, job.embedder(), job.problem_model()
+        plan = job.plan
+        phrases = [*plan.problem_phrases, job.request.subject()[:500]]
+        # When one problem is investigated, only wordings of that problem count. Otherwise the whole area does.
+        if job.request.mode == "discover":
+            phrases += plan.topic_phrases
+        self.phrases = self.embedder.embed(phrases)
+        self.titles: dict[str, float] = {}
+
+    def __call__(self, rows: list[Any]) -> np.ndarray:
+        best = [
+            self.model.best_passage(clean.tidy(doc["title"]), clean.tidy(doc["body"])) for doc in _load(self.job, rows)
+        ]
+        vectors = self.embedder.embed([passage for passage, _, _ in best])
+        signal = self.model.by_meaning(vectors, np.array([words for _, words, _ in best]))
+        about = topic_score(vectors, self.phrases)
+        # The title of the discussion tells what a short comment is about.
+        self._learn_titles(rows)
+        for i, row in enumerate(rows):
+            if row["kind"] == 1:
+                about[i] = max(about[i], self.titles[row["post_id"]])
+        return np.c_[signal, about, [row["topic"] for row in rows]]
+
+    def _learn_titles(self, rows: list[Any]) -> None:
+        """One vector per discussion, however many comments it has."""
+        new: dict[str, str] = {}
+        for row in rows:
+            post = row["post_id"]
+            if row["kind"] == 1 and post not in self.titles and post not in new:
+                found = self.job.dataset(row["dataset"]).one("SELECT title FROM docs WHERE id=?", (post,))
+                if found and found["title"]:
+                    new[post] = clean.tidy(found["title"])
+                else:
+                    self.titles[post] = -1.0
+        if new:
+            scores = topic_score(self.embedder.embed(list(new.values())), self.phrases)
+            self.titles.update({post: float(s) for post, s in zip(new, scores, strict=True)})
 
 
 def _load(job: Job, rows: list[Any]) -> list[Any]:
@@ -184,17 +209,12 @@ def answer_tokens(texts: int) -> int:
 
 def pick(job: Job, wanted: int, chunk: int, probe: bool = False) -> list[int]:
     """Choose the next texts to read and copy them, with their context, into the analysis."""
-    if probe:
-        pool = [r[0] for r in job.run.query("SELECT n FROM docs WHERE picked=0 ORDER BY n")]
-        # A fixed seed: the same material and settings must give the same sample.
-        numbers = sorted(random.Random(chunk).sample(pool, min(wanted, len(pool))))
-    else:
-        numbers = _best(job, wanted)
+    numbers = draw(job, wanted, seed=chunk, unread=True) if probe else _best(job, wanted)
     if not numbers:
         return []
     marks = ",".join("?" * len(numbers))
     rows = job.run.query(f"SELECT n, id, dataset, kind, post_id FROM docs WHERE n IN ({marks})", numbers)
-    model = ProblemModel()
+    model = job.problem_model()
     updates = []
     for row, doc in zip(rows, _load(job, rows), strict=True):
         title, body = clean.tidy(doc["title"]), clean.tidy(doc["body"])
@@ -208,7 +228,8 @@ def pick(job: Job, wanted: int, chunk: int, probe: bool = False) -> list[int]:
                 parent = db.one("SELECT body FROM docs WHERE id=?", (doc["parent_id"],))
                 if parent:
                     context["answers"] = clean.tidy(parent["body"])[:220].replace("\n", " ")
-        updates.append((chunk, int(probe), title, _shorten(model, title, body), json.dumps(context), row["n"]))
+        body = model.shorten(body, TEXT_CHARS)
+        updates.append((chunk, int(probe), title, body, json.dumps(context), row["n"]))
     job.run.many("UPDATE docs SET picked=?, probe=?, title=?, body=?, context=? WHERE n=?", updates)
     return numbers
 
@@ -239,19 +260,6 @@ def _best(job: Job, wanted: int) -> list[int]:
         if len(first) >= wanted:
             break
     return first + later[: wanted - len(first)]
-
-
-def _shorten(model: ProblemModel, title: str, body: str) -> str:
-    """Send no more of a long text than needed: its beginning and the passage that looks most like a problem."""
-    if len(body) <= TEXT_CHARS:
-        return body
-    head = body[: TEXT_CHARS // 2].rsplit(" ", 1)[0]
-    rest = body[len(head) :].strip()
-    passage = model.best_passage("", rest[:20000])[0]
-    if len(passage) < TEXT_CHARS // 3:
-        start = rest.find(passage[:40])
-        passage = rest[max(start, 0) : max(start, 0) + TEXT_CHARS // 2].rsplit(" ", 1)[0]
-    return f"{head}\n[...]\n{passage[: TEXT_CHARS // 2]}"
 
 
 def _batches(job: Job, room: Room) -> list[list[dict[str, Any]]]:

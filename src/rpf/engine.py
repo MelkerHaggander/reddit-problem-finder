@@ -204,8 +204,13 @@ class Engine:
         limit = time.time() - 86400 * load_settings(self.app).api_cache_days
         busy = {r[0] for r in self.app.query("SELECT id FROM runs WHERE status IN ('running','queued')")}
         for row in self.app.query("SELECT id, name FROM datasets WHERE kind='api' AND created<?", (limit,)):
-            if row["name"] not in busy:
+            if row["name"] in busy:
+                continue
+            try:
                 delete_dataset(self.app, row["id"])
+            except OSError:
+                # Windows refuses while the file is open. It stays on the list and is tried again next time.
+                log.exception("Could not delete fetched data %s", row["id"])
 
     # Work --------------------------------------------------------------------------------------------------
 
@@ -233,9 +238,10 @@ class Engine:
             with self._lock:
                 self._set(run_id, status, notice)
                 self._current = None
+                if status == "done":
+                    # Before anyone is told: when an analysis is reported as done, borrowed texts are gone.
+                    self.purge()
                 self._lock.notify_all()
-            if status == "done":
-                self.purge()
 
     def _execute(self, run_id: str, cancel: threading.Event) -> tuple[str, dict[str, Any] | None]:
         request = self.request(run_id)

@@ -272,6 +272,25 @@ def test_fetched_texts_are_only_borrowed(engine):
     assert not list((private_folder() / "datasets").glob("*.db"))
 
 
+def test_a_locked_file_is_deleted_later(engine, monkeypatch):
+    settings = load_settings(engine.app)
+    settings.api_cache_days = 0
+    save_settings(engine.app, settings)
+
+    def locked(*_):
+        raise PermissionError("in use")
+
+    run_id = engine.create(request_from_reddit())
+    with monkeypatch.context() as patch:
+        patch.setattr("rpf.sources.datasets.delete_db_file", locked)
+        engine.start(run_id)
+        assert engine.wait(run_id, 60) == "done"
+    assert engine.app.value("SELECT COUNT(*) FROM datasets") == 1
+    engine.purge()
+    assert engine.app.value("SELECT COUNT(*) FROM datasets") == 0
+    assert not list((private_folder() / "datasets").glob("*.db"))
+
+
 def test_deleted_texts_are_not_used(engine):
     """A text that disappears between reading and grouping must not end up in the report."""
     victim = next(p for p in engine.site.posts if "Clocked out at 19:30" in json.dumps(p["data"]))
