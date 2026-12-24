@@ -110,14 +110,14 @@ def document(report: Report) -> Iterator[Block]:
     yield Heading(4, t("report.know_first"))
     yield Bullets(words.know_first())
 
+    yield from _overview(report, words)
+
     if report.answers:
-        yield Heading(3, t("report.answers"))
+        yield Heading(2, t("report.answers"), "answers")
         for answer in report.answers:
             yield Heading(4, answer["question"])
             text = answer["text"] or t("report.no_answer")
             yield Lines([Line(text, t(f"report.answered.{answer['answered']}"), answer["evidence"])])
-
-    yield from _overview(report, words)
 
     main = [p for p in report.problems if p.kind == "main"]
     core = [p for p in report.problems if p.kind != "main"]

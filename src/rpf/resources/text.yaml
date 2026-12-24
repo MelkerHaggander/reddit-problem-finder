@@ -101,6 +101,12 @@ report.score_factor: ["Bidragen är nedräknade med {factor} eftersom underlaget
 report.severity_reason: ["Motivering", "Reason"]
 report.know_first: ["Viktigast att veta", "Most important to know"]
 report.contents: ["Innehåll", "Contents"]
+report.quote_n: ["Citat {n}", "Quote {n}"]
+report.sort: [Sortera, Sort]
+report.as_table: [Visa som tabell, Show as a table]
+report.month: [Månad, Month]
+report.share: [Andel, Share]
+report.trend_few: [för få texter, too few texts]
 report.definition: ["Avgränsning", "Definition"]
 
 # Counts with their noun, as singular|plural ------------------------------------------------------------------

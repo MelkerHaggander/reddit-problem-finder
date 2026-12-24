@@ -57,8 +57,8 @@ def read_request(form: Mapping[str, Any], base: dict[str, Any]) -> tuple[Analysi
     """Returns the request (None if something is wrong), the values as typed, and field -> error code."""
     values = dict(base)
     for name in AnalysisRequest.model_fields:
-        if name == "datasets":
-            values[name] = [str(v) for v in form.getlist(name)] if hasattr(form, "getlist") else form.get(name, [])
+        if name == "datasets" and hasattr(form, "getlist"):
+            values[name] = [str(v) for v in form.getlist(name)]
         elif name in form:
             values[name] = str(form[name]).strip()
     data = dict(values)

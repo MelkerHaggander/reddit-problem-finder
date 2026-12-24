@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.runs') }}{% endblock %}
+{% block main %}
+<h1>{{ t('nav.runs') }}</h1>
+{% if not runs %}
+<p>{{ t('runs.empty') }}</p>
+<p><a class="button primary" href="/">{{ t('nav.new') }}</a></p>
+{% else %}
+<div class="scroll" tabindex="0" role="region" aria-label="{{ t('nav.runs') }}">
+<table class="list">
+  <thead><tr>
+    <th>{{ t('runs.title') }}</th><th>{{ t('runs.type') }}</th><th>{{ t('runs.created') }}</th>
+    <th>{{ t('runs.status') }}</th><th class="num">{{ t('runs.cost') }}</th><th><span class="hidden">{{ t('runs.delete') }}</span></th>
+  </tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr>
+    <td class="main"><a href="/analyses/{{ r.id }}">{{ r.title }}</a>{% if r.demo %} <span class="tag">{{ t('runs.demo') }}</span>{% endif %}</td>
+    <td>{{ t('report.mode_' ~ r.mode) }}</td>
+    <td class="nowrap">{{ r.created }}</td>
+    <td><span class="state {{ r.status }}">{{ t('status.' ~ r.status) }}</span></td>
+    <td class="num nowrap">{{ r.cost }}</td>
+    <td>
+      <details class="confirm">
+        <summary>{{ t('runs.delete') }}<span class="hidden"> {{ r.title }}</span></summary>
+        <form method="post" action="/analyses/{{ r.id }}/delete">
+          <p>{{ t('runs.delete_text') }}</p>
+          <button class="danger">{{ t('runs.delete_yes') }}</button>
+        </form>
+      </details>
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<section class="narrow">
+  <h2>{{ t('runs.spent') }}</h2>
+  <p>{{ t('runs.spent_text', total=spent.total, month=spent.month) }}</p>
+  <p class="hint">{{ t('runs.spent_note') }}</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -91,7 +91,7 @@ def _step_detail(step: str, counts: dict[str, Any], lang: str) -> str:
 
 def notice(raw: dict[str, Any] | None, status: str, lang: str) -> dict[str, Any] | None:
     """Why an analysis stopped, in words, and what the user can do about it."""
-    if status in ("cancelled", "interrupted"):
+    if status in ("new", "cancelled", "interrupted"):
         raw = {"code": status}
     if not raw:
         return None
@@ -113,7 +113,8 @@ def notice(raw: dict[str, Any] | None, status: str, lang: str) -> dict[str, Any]
             values[name] = usd(lang, float(values[name]))
     if "texts" in values:
         values["texts"] = i18n.count(lang, "texts", int(values["texts"]))
-    values.setdefault("step", "")
+    for name in ("step", "provider", "model", "message", "error"):
+        values.setdefault(name, "")
     title, body = (f"pause.{key}.{part}" for part in ("title", "text"))
     if not i18n.has(title):
         title, body = "pause.other.title", "pause.other.text"
@@ -236,7 +237,10 @@ def providers(app: Db, settings: Settings, keys: KeyStore, lang: str) -> list[di
 
 def _model_label(provider: Provider, model_id: str, lang: str) -> str:
     model = provider.models[model_id]
-    prices = {k: i18n.number(lang, v, 2) for k, v in (("price_in", model.price_in), ("price_out", model.price_out))}
+    prices = {
+        k: i18n.number(lang, v, 0 if v == int(v) else 2)
+        for k, v in (("price_in", model.price_in), ("price_out", model.price_out))
+    }
     return i18n.text(lang, "settings.model_price", name=model.name, **prices)
 
 

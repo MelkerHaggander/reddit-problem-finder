@@ -22,12 +22,12 @@ from starlette.datastructures import FormData, Headers, MutableHeaders
 from starlette.requests import ClientDisconnect
 
 from rpf import __version__, i18n
-from rpf.engine import ACTIVE, Engine, adapter_factory, missing_for
+from rpf.engine import Engine, adapter_factory, missing_for
 from rpf.importer import Importer, incoming
 from rpf.llm.gateway import Paused
 from rpf.llm.providers import ProviderError
 from rpf.models import Report, clean_sub
-from rpf.pipeline.job import run_dir
+from rpf.paths import home, log_file
 from rpf.report.document import OVERALL, SECTIONS
 from rpf.report.words import Words, split_quote
 from rpf.settings import REDDIT_ID, REDDIT_SECRET, Settings, load_settings, local_secret, save_settings
@@ -138,6 +138,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         loader=FileSystemLoader(HERE / "templates"), autoescape=True, undefined=StrictUndefined,
         trim_blocks=True, lstrip_blocks=True,
     )  # fmt: skip
+    templates.filters["plain"] = lambda value: f"{value:g}" if isinstance(value, float) else value
     templates.globals.update(version=__version__, split_quote=split_quote, SECTIONS=SECTIONS, OVERALL=OVERALL)
 
     # Helpers -----------------------------------------------------------------------------------------------
@@ -175,11 +176,18 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
 
     # New analysis ------------------------------------------------------------------------------------------
 
+    def price(settings: Settings, values: dict[str, Any], lang: str) -> dict[str, Any] | None:
+        # The subject is not needed for the price, and is often still empty when the first price is shown.
+        filled = {"problem": "The price of an analysis", "area": "Any area"}
+        wanted, _, _ = forms.read_request(filled, {**values, "include_subs": "", "sub_mode": "auto"})
+        return views.cost_estimate(db, settings, wanted, lang) if wanted else None
+
     def form_page(request: Request, values: dict[str, Any], errors: dict[str, str], status: int = 200) -> HTMLResponse:
         settings = load_settings(db)
         ref = settings.model_ref("bulk")
         return page(
             request, "new.html", status, v=values, errors=errors, datasets=views.datasets(db, language(request)),
+            cost=price(settings, values, language(request)),
             provider={"id": ref.provider_id, "name": ref.provider.name, "terms": ref.provider.terms_url,
                       "note": ref.provider.data_note.get(language(request), "")},
             has_key=bool(keys.get(ref.provider_id))
@@ -221,13 +229,8 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     @app.post("/estimate", response_class=HTMLResponse)
     def estimate(request: Request, form: Form) -> Response:
         settings = load_settings(db)
-        base = forms.defaults(db, settings, language(request))
-        # The subject is not needed for the price, and is often still empty when the first price is shown.
-        filled = {"problem": "Price of a normal analysis", "area": "Any area"}
-        fields = {**{k: form[k] for k in form}, **{k: v for k, v in filled.items() if not form.get(k)}}
-        wanted, _, _ = forms.read_request(_Fields(fields, form.getlist("datasets")), base)
-        cost = views.cost_estimate(db, settings, wanted, language(request)) if wanted else None
-        return page(request, "_estimate.html", cost=cost)
+        _, values, _ = forms.read_request(form, forms.defaults(db, settings, language(request)))
+        return page(request, "_estimate.html", cost=price(settings, values, language(request)))
 
     @app.post("/demo")
     def demo(request: Request, form: Form) -> Response:
@@ -384,7 +387,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         return page(
             request, "settings.html", status, s=settings, errors=errors, saved=saved, tested=tested,
             providers=views.providers(db, settings, keys, lang), reddit=views.reddit_state(settings, keys),
-            checked=settings.registry().checked, folder=str(run_dir("x").parent.parent),
+            checked=settings.registry().checked, folder=str(home()),
         )  # fmt: skip
 
     def refuse(request: Request, settings: Settings, field: str, code: str) -> HTMLResponse:
@@ -510,23 +513,6 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     return app
 
 
-class _Fields(dict):
-    """A form with some fields filled in, that still knows its list field."""
-
-    def __init__(self, fields: dict[str, Any], chosen: list[Any]):
-        super().__init__(fields)
-        self._chosen = chosen
-
-    def getlist(self, _: str) -> list[Any]:
-        return self._chosen
-
-
-def log_file() -> Path:
-    from rpf import paths
-
-    return paths.home() / "logs" / "app.log"
-
-
 def _pdf(report: Report) -> bytes:
     from rpf.report.pdf import pdf
 
@@ -551,6 +537,3 @@ def file_name(report: Report, kind: str) -> str:
     title = re.sub(r"[^\w -]", "", report.title).strip()[:80] or "report"
     mark = "DEMO " if report.demo else ""
     return f"{mark}{title} {report.created[:10]}.{kind}"
-
-
-__all__ = ["ACTIVE", "create_app"]

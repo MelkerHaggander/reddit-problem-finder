@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 HOME_ENV = "RPF_HOME"
@@ -30,6 +32,33 @@ def private_dir(path: Path) -> Path:
     if os.name == "posix":
         path.chmod(0o700)
     return path
+
+
+@contextmanager
+def only_one() -> Iterator[bool]:
+    """False when another process already uses the folder.
+
+    An analysis that is marked as running when the app starts must have been cut off. That only holds with one
+    process at a time. The system lets go of the lock when the process ends, however it ends.
+    """
+    with (home() / "app.lock").open("a+") as fh:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            yield False
+        else:
+            yield True
+
+
+def log_file() -> Path:
+    return private_dir(home() / "logs") / "app.log"
 
 
 def write_private(path: Path, text: str) -> None:

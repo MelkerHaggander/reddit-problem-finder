@@ -1,0 +1,19 @@
+{% import "_macros.html" as m %}
+<ol class="steps">
+  {% for s in run.steps %}
+  <li class="{{ 'stopped-at' if s.state == 'stopped' else s.state }}"{% if s.state == 'now' %} aria-current="step"{% endif %}>
+    <span class="step">{{ s.label }}</span>
+    {% if s.state != 'waiting' %}<span class="hidden">{{ t('progress.' ~ s.state) }}</span>{% endif %}
+    {% if s.state == 'now' and run.percent is not none %}<progress max="100" value="{{ run.percent }}" aria-label="{{ s.label }}">{{ run.percent }} %</progress>{% endif %}
+    {% if s.detail %}<span class="detail">{{ s.detail }}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+<dl class="spent">
+  <div>
+    <dt>{{ t('progress.cost') }}</dt>
+    <dd>{{ run.cost }} {{ m.bar(run.budget_share, 96) }} <span class="muted">{{ t('progress.of_budget', budget=run.budget) }}</span></dd>
+  </div>
+  <div><dt>{{ t('progress.calls') }}</dt><dd>{{ run.usage.calls }}{% if run.usage.cached_calls != '0' %} <span class="muted">{{ t('progress.reused', n=run.usage.cached_calls) }}</span>{% endif %}</dd></div>
+  <div><dt>{{ t('progress.tokens') }}</dt><dd>{{ t('progress.in_out', tokens_in=run.usage.tokens_in, tokens_out=run.usage.tokens_out) }}</dd></div>
+</dl>

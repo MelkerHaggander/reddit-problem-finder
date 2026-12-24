@@ -33,7 +33,8 @@
     </div>
 
     <div class="pair">
-      {% call m.field(t, errors, 'area', t('field.area'), t('field.area.need'), t('field.area.hint')) %}
+      {% set need %}<span data-mode="validate">{{ t('need.optional') }}</span>{% endset %}
+      {% call m.field(t, errors, 'area', t('field.area'), need, t('field.area.hint')) %}
       <input id="area" name="area" value="{{ v.area }}" maxlength="300" {{ m.describe(errors, 'area', true) }}>
       {% endcall %}
       {% call m.field(t, errors, 'audience', t('field.audience'), t('need.recommended'), t('field.audience.hint')) %}
@@ -76,22 +77,22 @@
       </div>
     </div>
 
-    <fieldset class="field{{ ' bad' if errors.get('datasets') or errors.get('source') }}" id="datasets">
+    <fieldset class="field{{ ' bad' if errors.get('datasets') or errors.get('source') }}" id="source">
       <legend>{{ t('field.source') }}</legend>
       <p class="hint">{{ t('field.source.hint') }}</p>
       <div class="options">
         <label class="option"><input type="radio" name="source" value="files"{% if v.source != 'reddit' %} checked{% endif %}> {{ t('source.files') }}</label>
-        <div class="nested" data-source="files">
+        <div class="nested" id="datasets">
           {% set ready = datasets|selectattr('status', 'equalto', 'ready')|list %}
           {% for d in ready %}
           <label class="option"><input type="checkbox" name="datasets" value="{{ d.id }}"{% if d.id in v.datasets %} checked{% endif %}>
-            <span>{{ d.name }} <span class="muted">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</span></span></label>
+            <span>{{ d.name }} <span class="hint line">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</span></span></label>
           {% else %}
           <p>{{ t('source.none') }}</p>
           {% endfor %}
           <p><a href="/data">{{ t('source.import') }}</a></p>
         </div>
-        <label class="option"><input type="radio" name="source" value="reddit"{% if v.source == 'reddit' %} checked{% endif %}{% if not reddit.ready %} disabled{% endif %}> <span>{{ t('source.reddit') }}{% if not reddit.ready %} <span class="muted">{{ t('source.reddit.need') }} <a href="/settings#reddit">{{ t('source.reddit.link') }}</a></span>{% endif %}</span></label>
+        <label class="option"><input type="radio" name="source" value="reddit"{% if v.source == 'reddit' %} checked{% endif %}{% if not reddit.ready %} disabled{% endif %}> <span>{{ t('source.reddit') }}{% if not reddit.ready %} <span class="hint line">{{ t('source.reddit.need') }} <a href="/settings#reddit">{{ t('source.reddit.link') }}</a></span>{% endif %}</span></label>
       </div>
       {{ m.error(t, errors, 'datasets') }}{{ m.error(t, errors, 'source') }}
     </fieldset>
@@ -104,7 +105,7 @@
         {{ m.choices('depth', (('quick', t('depth.quick')), ('standard', t('depth.standard')), ('deep', t('depth.deep'))), v.depth) }}
         {% endcall %}
         {% call m.field(t, errors, 'budget_usd', t('field.budget_usd'), '', t('field.budget_usd.hint')) %}
-        <input class="short" id="budget_usd" name="budget_usd" value="{{ v.budget_usd }}" inputmode="decimal" {{ m.describe(errors, 'budget_usd', true) }}>
+        <input class="short" id="budget_usd" name="budget_usd" value="{{ v.budget_usd|plain }}" inputmode="decimal" {{ m.describe(errors, 'budget_usd', true) }}>
         {% endcall %}
       </div>
       <div class="pair">
@@ -148,7 +149,7 @@
   </div>
 </div>
 
-<aside class="side" aria-label="{{ t('new.side') }}">
+<aside class="side{{ ' ready' if has_key and has_consent and not first_time }}" aria-label="{{ t('new.side') }}">
   <div id="estimate">{% include "_estimate.html" %}</div>
   {% if not has_key %}
   <div class="todo" id="key">
@@ -172,7 +173,9 @@
     <blockquote class="voice">{{ t('demo.before') }} <mark>{{ t('demo.marked') }}</mark></blockquote>
     <p>{{ t('demo.text') }}</p>
     {% endif %}
-    <button form="demo" class="secondary">{{ t('demo.start') }}</button>
+    {% for mode in ('validate', 'discover') %}
+    <button form="demo" class="secondary" name="mode" value="{{ mode }}" data-mode="{{ mode }}">{{ t('demo.start') }}</button>
+    {% endfor %}
     <p class="hint">{{ t('demo.hint') }}</p>
   </div>
 </aside>

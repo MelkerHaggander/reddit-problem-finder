@@ -8,6 +8,7 @@
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/app.css?v={{ version }}">
   <script src="/static/app.js?v={{ version }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
 <body>
 <a class="skip" href="#main">{{ t('ui.skip') }}</a>

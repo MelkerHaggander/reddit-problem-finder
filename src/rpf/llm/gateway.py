@@ -330,7 +330,7 @@ class Gateway:
                 (key, self.run_id, time.time(), reply.text, json.dumps(usage)),
             )
             return answer
-        raise Paused("server", model=ref.model.name)
+        raise Paused("server", provider=ref.provider.name, model=ref.model.name)
 
     def _handle(self, error: ProviderError, attempt: int, ref: ModelRef) -> None:
         """Sleep and return when the call is worth repeating, otherwise raise."""
