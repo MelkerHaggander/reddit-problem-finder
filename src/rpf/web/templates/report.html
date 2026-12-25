@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block title %}{{ r.title }}{% endblock %}
+
+{% macro name(p) %}{{ p.rank ~ '. ' ~ p.title if p.rank else p.title }}{% endmacro %}
+
+{# Statements with their mark and numbered references. `owner` is the problem whose quotes they point to. #}
+{% macro claims(items, owner='') %}
+<ul class="claims">
+  {% for c in items %}
+  <li{% if owner %} data-cites="{{ c.evidence|join(' ') }}"{% endif %}><span class="said">{{ c.text }}</span>{% if w.mark(c) %} <span class="tag">{{ w.mark(c) }}</span>{% endif %}
+    {% for e in c.evidence %}<a class="ref" href="#{{ owner ~ '-' ~ e if owner else e }}" aria-label="{{ w.t('report.quote_n', n=e) if owner else w.t('report.problem') ~ ' ' ~ e }}">{{ e }}</a>{% endfor %}</li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro bullets(items) %}
+<ul class="plain-list">{% for line in items %}<li>{{ line }}</li>{% endfor %}</ul>
+{% endmacro %}
+
+{# Share of the read texts per month, as columns with one number at the highest. #}
+{% macro trend(points) %}
+{% set slot = [28, 560 / points|length]|min %}
+{% set wide = [slot - 6, 20]|min %}
+{% set known = points|map(attribute=1)|select('number')|list %}
+{% set top = known|max or 1 %}
+{% set best = points|map(attribute=1)|list %}
+{% set full = slot * points|length %}
+<figure class="trend">
+  <figcaption>{{ w.t('report.trend_chart') }}</figcaption>
+  <svg width="{{ full|round(1) }}" height="96" viewBox="0 0 {{ full|round(1) }} 96" role="img" aria-label="{{ w.t('report.trend_chart') }}">
+    {% set ns = namespace(marked=false) %}
+    {% for month, share in points %}
+    {% set x = loop.index0 * slot + (slot - wide) / 2 %}
+    {% set tall = 56 * (share or 0) / top %}
+    <g data-tip="{{ month }}: {{ w.share(share) if share is not none else w.t('report.trend_few') }}">
+      <rect class="hit" x="{{ (loop.index0 * slot)|round(1) }}" y="0" width="{{ slot|round(1) }}" height="76"/>
+      {% if tall >= 4 %}<path d="M{{ x|round(1) }} 76v-{{ (tall - 4)|round(1) }}a4 4 0 0 1 4 -4h{{ (wide - 8)|round(1) }}a4 4 0 0 1 4 4v{{ (tall - 4)|round(1) }}z"/>
+      {% elif tall > 0 %}<rect class="low" x="{{ x|round(1) }}" y="{{ (76 - tall)|round(1) }}" width="{{ wide|round(1) }}" height="{{ tall|round(1) }}"/>{% endif %}
+      {% if share == top and not ns.marked %}{% set ns.marked = true %}
+      <text x="{{ [[x + wide / 2, 18]|max, full - 18]|min|round(1) }}" y="{{ (70 - tall)|round(1) }}" text-anchor="middle">{{ w.share(share) }}</text>{% endif %}
+    </g>
+    {% endfor %}
+    <line x1="0" x2="{{ full|round(1) }}" y1="76.5" y2="76.5"/>
+    <text x="0" y="92">{{ points[0][0] }}</text>
+    <text x="{{ full|round(1) }}" y="92" text-anchor="end">{{ points[-1][0] }}</text>
+  </svg>
+  <details><summary>{{ w.t('report.as_table') }}</summary>
+    <table class="small"><thead><tr><th>{{ w.t('report.month') }}</th><th class="num">{{ w.t('report.share') }}</th></tr></thead>
+    <tbody>{% for month, share in points %}<tr><td>{{ month }}</td><td class="num">{{ w.share(share) if share is not none else w.t('report.trend_few') }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+</figure>
+{% endmacro %}
+
+{% macro problem(p) %}
+<section class="problem" id="{{ p.id }}" data-problem>
+  <div class="text">
+    <h3>{{ name(p) }}</h3>
+    <p class="lead">{{ p.definition }}</p>
+    <dl class="facts">
+      <dt>{{ w.t('report.frequency') }}</dt>
+      <dd>{{ m.bar(p.frequency) }} {{ w.n(p.frequency) }}. {{ w.frequency_line(p) }}
+        <span class="line muted">{{ w.frequency_details(p)|join(' ') }}</span></dd>
+      <dt>{{ w.t('report.severity') }}</dt>
+      <dd>{{ m.bar(p.severity) }} {{ w.n(p.severity) }}. {{ w.severity(p.severity) }}.
+        <span class="line muted">{{ w.severity_reason(p) }}</span></dd>
+      <dt>{{ w.t('report.evidence') }}</dt><dd>{{ w.t('evidence.' ~ p.evidence_level) }}</dd>
+      <dt>{{ w.t('report.emotions') }}</dt><dd>{{ w.emotions(p) }}</dd>
+      <dt>{{ w.t('report.trend') }}</dt>
+      <dd>{{ w.trend(p) }}{% set points = w.trend_points(p) %}{% if points %}{{ trend(points) }}{% endif %}</dd>
+      <dt>{{ w.t('report.score') }}</dt>
+      <dd>{{ w.n(p.score, 1) }}
+        <details><summary>{{ w.t('report.how_scored') }}</summary>
+          {% set columns = w.t('report.score_columns').split('|') %}
+          <table class="small">
+            <thead><tr><th>{{ columns[0] }}</th><th>{{ columns[1] }}</th><th class="num">{{ columns[2] }}</th><th class="num">{{ columns[3] }}</th></tr></thead>
+            <tbody>{% for label, value, weight, points in w.score_rows(p) %}<tr><td>{{ label }}</td><td>{{ m.bar(value) }} {{ w.n(value) }}</td><td class="num">{{ w.share(weight) }}</td><td class="num">{{ w.n(points, 1) }}</td></tr>{% endfor %}</tbody>
+          </table>
+          {% if w.score_note(p) %}<p class="hint">{{ w.score_note(p) }}</p>{% endif %}
+        </details></dd>
+    </dl>
+    {% if p.description %}<h4>{{ w.t('report.section.description') }}</h4>{{ claims(p.description, p.id) }}{% endif %}
+    {% for section in SECTIONS if p.sections.get(section) %}
+    <h4>{{ w.t('report.section.' ~ section) }}</h4>{{ claims(p.sections[section], p.id) }}
+    {% endfor %}
+    {% if w.uncertainties(p) %}<h4>{{ w.t('report.missing') }}</h4>{{ bullets(w.uncertainties(p)) }}{% endif %}
+  </div>
+  {% if p.quotes or p.links %}
+  <aside class="margin" aria-label="{{ w.t('report.quotes') }}: {{ p.title }}" tabindex="0">
+    <h4>{{ w.t('report.quotes') }}</h4>
+    <ol>
+      {% for q in p.quotes %}
+      {% set before, marked, after = split_quote(q) %}
+      <li id="{{ p.id }}-{{ q.id }}" value="{{ q.id }}" tabindex="-1" data-quote="{{ q.id }}">
+        <blockquote lang="">{{ before }}<mark>{{ marked }}</mark>{{ after }}</blockquote>
+        <p>{% if q.link %}<a href="{{ q.link }}" rel="noreferrer noopener" target="_blank">{% endif %}{{ w.t('report.source_line', sub=q.sub, date=q.date) if q.date else 'r/' ~ q.sub }}{% if q.link %}</a>{% endif %}{% if q.indirect %} <span class="tag">{{ w.t('report.indirect') }}</span>{% endif %}{% if q.opposite %} <span class="tag">{{ w.t('report.opposite') }}</span>{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if p.links %}
+    <details><summary>{{ w.t('report.more_links') }}</summary>
+      <ul>{% for url in p.links %}<li><a href="{{ url }}" rel="noreferrer noopener" target="_blank">{{ url|replace('https://www.reddit.com/', '') }}</a></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </aside>
+  {% endif %}
+</section>
+{% endmacro %}
+
+{% macro short_table(rows) %}
+<div class="scroll" tabindex="0" role="region" aria-label="{{ w.t('report.problems') }}">
+<table class="list">
+  <thead><tr><th>{{ w.t('report.problem') }}</th><th class="num">{{ w.t('report.people') }}</th><th class="num">{{ w.t('report.discussions') }}</th><th class="num">{{ w.t('report.severity') }}</th><th>{{ w.t('report.quotes') }}</th></tr></thead>
+  <tbody>{% for p in rows %}<tr id="{{ p.id }}"><td class="main">{{ p.rank ~ '. ' if p.rank }}{{ p.title }}</td><td class="num">{{ w.n(p.authors) }}</td><td class="num">{{ w.n(p.discussions) }}</td><td class="num">{{ w.n(p.severity) }}</td>
+    <td class="voice">{% if p.quote.link %}<a href="{{ p.quote.link }}" rel="noreferrer noopener" target="_blank">{{ p.quote.text }}</a>{% else %}{{ p.quote.text }}{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% block main %}
+{% set main = r.problems|selectattr('kind', 'equalto', 'main')|list %}
+{% set core = r.problems|rejectattr('kind', 'equalto', 'main')|list %}
+{% set ranked = core or main %}
+{% set overall = OVERALL|select('in', r.overall)|list %}
+<article class="report" lang="{{ r.language }}">
+<nav class="index" aria-label="{{ w.t('report.contents') }}">
+  <ol>
+    <li><a href="#summary">{{ w.t('report.summary') }}</a></li>
+    {% if ranked %}<li><a href="#overview">{{ w.t('report.table') }}</a></li>{% endif %}
+    {% if r.answers %}<li><a href="#answers">{{ w.t('report.answers') }}</a></li>{% endif %}
+    {% if main %}<li><a href="#problems">{{ w.t('report.main_problem') }}</a></li>{% endif %}
+    {% if core %}<li><a href="#{{ 'facets' if main else 'problems' }}">{{ w.t('report.facets' if main else 'report.problems') }}</a>
+      <ol>{% for p in core %}<li><a href="#{{ p.id }}">{{ name(p) }}</a></li>{% endfor %}</ol></li>{% endif %}
+    {% if r.adjacent %}<li><a href="#adjacent">{{ w.t('report.adjacent') }}</a>
+      <ol>{% for p in r.adjacent %}<li><a href="#{{ p.id }}">{{ name(p) }}</a></li>{% endfor %}</ol></li>{% endif %}
+    {% if r.more %}<li><a href="#more">{{ w.t('report.more') }}</a></li>{% endif %}
+    {% if r.weak %}<li><a href="#weak">{{ w.t('report.weak') }}</a></li>{% endif %}
+    {% if overall %}<li><a href="#overall">{{ w.t('report.overall') }}</a></li>{% endif %}
+    <li><a href="#method">{{ w.t('report.method') }}</a></li>
+    <li><a href="#limits">{{ w.t('report.limits') }}</a></li>
+    <li><a href="#checks">{{ w.t('report.checks') }}</a></li>
+  </ol>
+</nav>
+<div class="body">
+  <header>
+    {% for line in w.banners() %}<p class="banner">{{ line }}</p>{% endfor %}
+    <h1>{{ r.title }}</h1>
+    <p class="muted">{{ w.kind() }}. {{ w.t('report.created', date=r.created) }}.</p>
+    <div class="row tools" lang="{{ lang }}">
+      <a class="button primary" href="/analyses/{{ run.id }}/report.pdf">{{ t('report.get_pdf') }}</a>
+      <a class="button" href="/analyses/{{ run.id }}/report.md">{{ t('report.get_md') }}</a>
+      <a class="button" href="/analyses/{{ run.id }}/report.json">{{ t('report.get_json') }}</a>
+      <a href="/?from={{ run.id }}">{{ t('report.again') }}</a>
+    </div>
+    {% include "_state.html" %}
+  </header>
+
+  <section id="summary">
+    <h2>{{ w.t('report.summary') }}</h2>
+    {% set verdict = w.verdict() %}
+    {% if verdict %}
+    <div class="verdict">
+      <h3>{{ verdict.headline }}.</h3>
+      <p>{{ verdict.text }} {{ verdict.note }}</p>
+      <p class="hint">{{ verdict.rule }}</p>
+    </div>
+    {% endif %}
+    {% if not r.problems or r.problems|selectattr('evidence_level', 'equalto', 'insufficient')|list|length == r.problems|length %}<p class="strong">{{ w.t('report.no_problems') }}</p>{% endif %}
+    {% if r.summary %}<h3 class="minor">{{ w.t('report.main_results') }}</h3>{{ claims(r.summary) }}{% endif %}
+    <h3 class="minor">{{ w.t('report.know_first') }}</h3>{{ bullets(w.know_first()) }}
+    <h3 class="minor">{{ w.t('fact.assignment') }}</h3>
+    <dl class="facts">{% for label, value in w.facts() %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+  </section>
+
+  {% if ranked %}
+  <section id="overview" class="full">
+    <h2>{{ w.t('report.table') }}</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ w.t('report.table') }}">
+    <table class="list" data-sort data-sort-hint="{{ w.t('report.sort') }}">
+      <thead><tr>{% for column in ('rank', 'problem', 'people', 'discussions', 'frequency', 'severity', 'evidence', 'score') %}<th{% if column in ('rank', 'people', 'discussions', 'score') %} class="num"{% endif %}{% if column == 'rank' %} aria-sort="ascending"{% endif %}>{{ w.t('report.' ~ column) }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for p in ranked %}
+      <tr>
+        <td class="num" data-value="{{ p.rank or 0 }}">{{ p.rank or '' }}</td>
+        <td class="main"><a href="#{{ p.id }}">{{ p.title }}</a></td>
+        <td class="num" data-value="{{ p.authors }}">{{ w.n(p.authors) }}</td>
+        <td class="num" data-value="{{ p.discussions }}">{{ w.n(p.discussions) }}</td>
+        <td class="nowrap" data-value="{{ p.frequency }}">{{ m.bar(p.frequency, 64) }} {{ w.n(p.frequency) }}</td>
+        <td class="nowrap" data-value="{{ p.severity }}">{{ m.bar(p.severity, 64) }} {{ w.n(p.severity) }}</td>
+        <td data-value="{{ ('insufficient', 'weak', 'moderate', 'strong').index(p.evidence_level) }}">{{ w.t('evidence.' ~ p.evidence_level) }}</td>
+        <td class="num" data-value="{{ p.score }}">{{ w.n(p.score, 1) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="hint">{{ w.t('report.numbers_are_computed') }}</p>
+  </section>
+  {% endif %}
+
+  {% if r.answers %}
+  <section id="answers">
+    <h2>{{ w.t('report.answers') }}</h2>
+    {% for a in r.answers %}
+    <h3 class="minor">{{ a.question }}</h3>
+    <ul class="claims"><li><span class="said">{{ a.text or w.t('report.no_answer') }}</span> <span class="tag">{{ w.t('report.answered.' ~ a.answered) }}</span>
+      {% for e in a.evidence %}<a class="ref" href="#{{ e }}" aria-label="{{ w.t('report.problem') }} {{ e }}">{{ e }}</a>{% endfor %}</li></ul>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  {% if r.problems %}
+  <section id="problems" class="full">
+    <h2>{{ w.t('report.main_problem' if main else 'report.problems') }}</h2>
+    <p class="hint">{{ w.t('report.kinds_intro') }} {{ w.t('report.quotes_intro') }}</p>
+    {% for p in (main or core) %}{{ problem(p) }}{% endfor %}
+  </section>
+  {% if main and core %}
+  <section id="facets" class="full"><h2>{{ w.t('report.facets') }}</h2>{% for p in core %}{{ problem(p) }}{% endfor %}</section>
+  {% endif %}
+  {% endif %}
+  {% if r.adjacent %}
+  <section id="adjacent" class="full"><h2>{{ w.t('report.adjacent') }}</h2>{% for p in r.adjacent %}{{ problem(p) }}{% endfor %}</section>
+  {% endif %}
+  {% if r.more %}<section id="more" class="full"><h2>{{ w.t('report.more') }}</h2>{{ short_table(r.more) }}</section>{% endif %}
+  {% if r.weak %}
+  <section id="weak" class="full"><h2>{{ w.t('report.weak') }}</h2>
+    <p class="hint">{{ w.t('report.weak_intro', minimum=w.count('people', r.method.min_evidence)) }}</p>{{ short_table(r.weak) }}</section>
+  {% endif %}
+
+  {% if overall %}
+  <section id="overall">
+    <h2>{{ w.t('report.overall') }}</h2>
+    {% for section in overall if r.overall[section] %}<h3 class="minor">{{ w.t('report.' ~ section) }}</h3>{{ claims(r.overall[section]) }}{% endfor %}
+  </section>
+  {% endif %}
+
+  <section id="method" class="full">
+    <h2>{{ w.t('report.method') }}</h2>
+    {% for heading, sentences in w.method() %}
+    <h3 class="minor">{{ heading }}</h3>
+    <p>{{ sentences|join(' ') }}</p>
+    {% if loop.first %}
+    {% set columns, rows = w.subreddits() %}
+    {% if rows %}
+    <div class="scroll" tabindex="0" role="region" aria-label="{{ w.t('report.subreddits') }}">
+    <table class="list"><thead><tr>{% for c in columns %}<th{% if loop.index0 > 1 %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in rows %}<tr>{% for cell in row %}<td{% if loop.index0 > 1 %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    </div>
+    {% endif %}
+    {% if w.not_chosen() %}<p class="hint">{{ w.not_chosen() }}</p>{% endif %}
+    {% endif %}
+    {% endfor %}
+  </section>
+
+  <section id="limits"><h2>{{ w.t('report.limits') }}</h2>{{ bullets(w.limits()) }}</section>
+
+  <section id="checks">
+    <h2>{{ w.t('report.checks') }}</h2>
+    <dl class="checks">
+      {% for ok, label, line in w.checks() %}
+      <dt>{{ label }} <span class="tag {{ 'good' if ok else 'info' if ok is none else 'fail' }}">{{ w.t('check.ok' if ok else 'check.info' if ok is none else 'check.failed') }}</span></dt>
+      <dd>{{ line }}</dd>
+      {% endfor %}
+    </dl>
+    {% if w.usage() %}<h3 class="minor">{{ w.t('report.usage') }}</h3><p>{{ w.usage()|join(' ') }}</p>{% endif %}
+  </section>
+</div>
+</article>
+{% endblock %}

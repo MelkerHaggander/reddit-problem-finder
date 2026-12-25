@@ -1,0 +1,33 @@
+# Word signals for the local pre-filter, in English and Swedish. They only order texts before a language
+# model reads them. A text without any of these words is never discarded for that reason.
+# Each group is one regular expression: the alternatives are joined with |. Write them in lower case, since the text is
+# put in lower case first.
+
+obstacle:
+  - "problems?|issues?|trouble|struggl\\w*|frustrat\\w*|annoy\\w*|hate|broken|breaks?|crash\\w*|fail(?:s|ed|ing|ure)?|errors?|bugs?"
+  - "slow|stuck|confus\\w*|nightmare|impossible|can'?t|cannot|won'?t|doesn'?t work|didn'?t work|not working|unable"
+  - "tired of|sick of|fed up|exhaust\\w*|burn(?:ed|t)? ?out|stress\\w*|worst|terrible|awful|useless|ridiculous|waste|wast(?:ed|ing)"
+  - "lost|los(?:e|es|ing)|missing|missed|delay\\w*|late|wrong|refus\\w*|afraid|terrified|worried|scared|fined|unpaid|locked out|kill(?:s|ing) my|destroying"
+  - "problem\\w*|krångl\\w*|strul\\w*|frustrer\\w*|irriter\\w*|hatar|trasig\\w*|krasch\\w*|långsam\\w*|fastna\\w*|förvirr\\w*|mardröm|omöjlig\\w*"
+  - "går inte|funkar inte|fungerar inte|trött på|less på|slutkörd|stressa\\w*|värst|hemsk\\w*|värdelös\\w*|orimlig\\w*|slöseri|försvinn\\w*|saknas|försen\\w*"
+  - "vägra\\w*|rädd|orolig\\w*|vågar inte|hinner inte|orkar inte|klarar inte|avslag|låg nere|ligger nere|ont|missat|arga?"
+burden:
+  - "every (?:single )?(?:day|week|month|shift|time|night|morning|evening|patient|year)|again|always|constantly|all the time|keeps?|still"
+  - "\\d+ (?:hours?|minutes?|times|days|weeks|months|clicks)|(?:half|an) hour|hours|for (?:months|years|weeks)|(?:second|third|fourth|fifth) time"
+  - "varje (?:dag|gång|pass|vecka|månad|kväll|morgon|natt)|igen|alltid|hela tiden|jämt|ständigt|fortfarande|numera"
+  - "\\d+ (?:timmar|minuter|gånger|dagar|veckor|månader|klick)|timmar|i (?:veckor|månader|flera år)|(?:andra|tredje|fjärde|femte|sjätte|sjunde) \\w+"
+workaround:
+  - "by hand|manual(?:ly)?|work ?around|end(?:ed|s)? up|have to|had to|has to|must|instead|spreadsheet|retype|copy|sticky notes?|gave up|given up|i stopped|i(?:'ve| have) learned"
+  - "för hand|manuellt|måste|tvung\\w*|i stället|istället|på papper|börja om|gett upp|har slutat|slutade"
+absence:
+  - "nobody|no one|never|nothing|nowhere|no way|there(?:'s| is| are) no|without|not (?:paid|allowed)|don'?t have"
+  - "ingen|inget|inga|aldrig|ingenting|ingenstans|utan"
+self:
+  - "i|i'm|i've|i'd|me|my|mine|we|we're|we've|our|us"
+  - "jag|mig|min|mitt|mina|vi|oss|vår|vårt|våra"
+calm:
+  - "thanks?|love|great|amazing|happy|excited|congrat\\w*|fantastic|perfect|recommend|curious|favou?rite|any tips|what do you use|which .{0,20} do you|works? (?:great|well|like a charm)|no (?:problems?|issues?|complaints)"
+  - "tack|älskar|underbar\\w*|glad|grattis|fantastisk\\w*|perfekt|nyfiken|tipsa|rekommendera|inspiration|fungerar (?:bra|utmärkt|jättebra)|funkar bra|aldrig haft problem"
+distant:
+  - "if you could|would you|imagine|hypothetical\\w*|suppose|if .{0,30} would|article|study|documentary|blog post|heard (?:on|that)|apparently|read (?:an?|that)|they say|on average"
+  - "om ni fick|tänk er|hypotetiskt|artikel|inslag|tydligen|läste att|hörde att|på nyheterna"

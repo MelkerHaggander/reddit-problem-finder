@@ -1,0 +1,211 @@
+# SYNTHETIC TEST CASES, written for this project. Nothing here comes from Reddit or from real people.
+# Written and labelled by an AI assistant. No independent person has checked the labels.
+# Format: label key: text.  P0 = problem in plain words, P1 = problem only shown indirectly.
+# Q neutral question, J joke, H hypothetical, T hearsay, C opposite experience, X other.
+# The word lists in signals.yaml were written after these cases by the same author, so results on them are
+# optimistic. The two domains marked "split: blind" were written after the word lists were frozen.
+
+[freelance] area: invoicing and bookkeeping | audience: freelancers and sole traders | split: open
+P0 latepay: My biggest client pays 60 days late every single time and I end up covering my rent with a credit card.
+P1 latepay: Invoice sent in September. It is December. They like all my posts on LinkedIn though.
+P1 latepay: I now ask for half up front. Learned that one the expensive way.
+P0 receipts: I waste an entire Sunday every month typing receipts into a spreadsheet, there has to be a better way.
+P1 receipts: There is a shoebox. We do not talk about the shoebox until March.
+P1 receipts: Found a taxi receipt from 2023 in my winter coat, that is roughly how my system works.
+P0 vat: I'm so confused by VAT for clients in other countries, I got fined last year because I charged it wrong.
+P1 vat: Three accountants, three different answers about the reverse charge thing.
+P1 vat: I just add it and hope for the best at this point.
+P0 tools: The accounting software keeps losing the bank connection and I have to import everything by hand.
+P1 tools: Paid for the pro plan to get one button. The button exports a PDF you then have to retype.
+P0 quotes: I spend hours writing quotes and most of them never get an answer.
+P1 quotes: Wrote a six page proposal on Friday night. Got back one word: thanks.
+P1 insurance: Put off the liability insurance for two years because every form asks for a job title that isn't mine.
+Q: How do you number your invoices? By year or just running? Curious what is common.
+Q: Which bank do you use for your business account and what does it cost?
+Q: Does anyone know if the tax office is open between the holidays?
+C: Switched to automatic reminders in spring and I have not chased a single invoice since. No problems at all.
+C: My accountant handles VAT for 40 a month. Best money I spend, zero stress.
+J: I would like to thank my printer for its emotional support during tax season.
+J: Can't stop, won't stop, buying notebooks for my business.
+H: If invoices could pay themselves, would we all just move to the beach?
+H: Suppose you had to pick only one client for life. Who would it be?
+T: Read an article that says small firms wait 50 days for payment on average. Interesting read.
+T: My cousin's friend apparently had some trouble with a payment app. No idea what happened.
+X: Happy Friday everyone. Closed a nice project today and going out for pizza.
+X: Hate to say it but that new logo looks fantastic. Can't recommend the designer enough.
+X: We are launching our invoicing app! Use code START and sign up now for a limited time offer.
+X: Finished repainting the home office. Green wall, brass lamp, very happy with it.
+
+[teachers] area: skolans administration och undervisning | audience: lärare | split: open
+P0 platform: Lärplattformen kraschar varje gång alla skall lägga upp betyg och då får jag sitta på kvällen.
+P1 platform: Betygen är inlagda. Klockan är 23.40. Systemet vaknade till liv efter Rapport.
+P1 platform: Föräldrarna loggar in, ser ingenting, ringer mig. Jag loggar in, ser ingenting, ringer ingen.
+P0 docs: Det är orimligt mycket dokumentation, jag hinner inte planera lektionerna längre.
+P1 docs: Skrev åtgärdsprogram i fyra timmar i dag. Eleven det gäller hann gå hem innan jag var klar.
+P1 docs: Min lektionsplanering sker numera på bussen.
+P0 subs: Vi får aldrig in vikarier så vi täcker upp för varandra och tappar all planeringstid.
+P1 subs: Tre klasser i matsalen i dag igen. Vi såg en film om kaniner.
+P0 noise: Jag klarar inte ljudnivån i klassrummet, jag har huvudvärk varje dag efter jobbet.
+P1 noise: Har börjat köra hem utan radio.
+P0 parents: Föräldrar mailar sent på kvällen och blir arga om jag inte svarar direkt.
+P1 parents: Elva mail innan första lektionen. Nio av dem handlade om samma mössa.
+Q: Vilken bok läser ni med årskurs 5 i vår? Letar inspiration.
+Q: Hur många undervisningstimmar har ni i veckan? Bara nyfiken på hur det ser ut.
+C: Vi fick en administratör i höstas som tar all frånvaro. Fungerar utmärkt, jag har mina kvällar tillbaka.
+C: Nya plattformen är faktiskt riktigt bra, aldrig haft problem med den.
+J: Mitt barn sa att jag låter som en lärare hemma. Han fick kvarsittning.
+H: Om ni fick bestämma helt fritt, hur lång skulle en lektion vara?
+T: Såg ett inslag på nyheterna om lärarbristen. Tydligen är det värst i norr.
+X: Glad sommar alla kollegor! Nu blir det sjön i åtta veckor.
+X: Eleverna satte upp en musikal och den var helt fantastisk.
+
+[landlords] area: managing rental property | audience: small landlords | split: open
+P0 repairs: Every plumber I call is booked for weeks and my tenant has been without hot water since Monday.
+P1 repairs: I now know more about toilet valves than any adult should. Nobody would come out for less than 300.
+P1 repairs: The handyman said Tuesday. He did not say which Tuesday.
+P0 deposits: Deposit disputes are killing me, I lost in arbitration because my photos had no dates.
+P1 deposits: Turns out a phone full of blurry kitchen pictures is worth exactly nothing to an adjudicator.
+P0 screening: Tenant screening is slow and expensive, and I still ended up with somebody who stopped paying after two months.
+P1 screening: Lovely references. All three from the same phone number, as I found out later.
+P1 screening: Eight months of empty promises and a hole in the bathroom door.
+P0 rules: The rules change every year and I'm terrified of missing something and getting fined.
+P1 rules: Got the new certificate in June. In August it was the wrong certificate.
+P0 books: Tracking rent, repairs and tax for four flats in one spreadsheet is a nightmare and I keep making errors.
+P1 books: My wife asked what we earned on the flat last year. I opened the laptop, closed the laptop.
+P1 books: End of the tax year, which means three evenings with bank statements and a ruler.
+Q: What colour do you paint rentals? I was thinking a warm white.
+Q: How often do you inspect? Every six months here, wondering what others do.
+Q: Is there a standard length for a lease where you live?
+C: Moved everything to a letting agent. Rent arrives on the first, I haven't thought about it since.
+C: Twelve years, same tenants, never an issue. They even planted roses.
+J: Tenant asked if the ghost pays rent. I said only on Halloween.
+J: The struggle is real, says my tenant's cat, on a heated floor.
+H: If you had unlimited money, would you buy one big block or lots of small houses?
+T: Heard on the radio that some landlords can't sell their flats. Must be awful for them.
+X: Just picked up the keys to our second place! So excited, wish us luck.
+X: Painful to watch that match last night. Anyway, what a goal.
+X: The new bakery on the corner is great, tenants love it.
+
+[truckers] area: work conditions on the road | audience: truck drivers | split: open
+P0 parking: There is nowhere to park after 5 pm, I end up on an off ramp every week and get woken up by the police.
+P1 parking: Three full lots and eleven minutes left on my clock. Slept behind a furniture store.
+P1 parking: You plan the whole day around a rectangle of asphalt.
+P0 waiting: Sat at the dock for six hours again without pay, this happens all the time at that warehouse.
+P1 waiting: Appointment at 8. Door at 14. They were very sorry, all of them, at the vending machine.
+P1 waiting: I have read four novels at the same receiver this year.
+P0 eld: The logging device keeps disconnecting and then I get violations that I have to dispute by hand.
+P1 eld: According to my tablet I drove from Ohio to Ohio at 900 miles an hour. Explaining that took the afternoon.
+P0 food: I can't find a decent meal on the road, my blood pressure is through the roof.
+P1 food: Dinner was a gas station egg. I did not ask questions and neither did the egg.
+P1 health: Doctor says walk more. I live in a cab.
+P0 pay: They cut my detention pay again and nobody in the office will explain why.
+P1 pay: My paycheck is a mystery novel and the last page is missing.
+Q: What tire brand do you run on your drives? Looking at options for spring.
+Q: How long did your endorsement take to come through?
+C: Reserved parking through the app every night this month, worked like a charm.
+C: New carrier pays detention from minute one. No complaints, honestly.
+J: My truck's name is Regret. We go everywhere together.
+H: Would you haul to the moon if the per mile was right?
+T: Some documentary said driverless trucks will fix everything by 2030. We'll see.
+X: Sunrise over the desert this morning. That's the post.
+X: Got my million mile pin today, wife baked a cake shaped like a trailer.
+X: Broken in my new boots finally and they feel perfect.
+
+[relatives] area: hjälp till äldre anhöriga | audience: anhöriga | split: open
+P0 contacts: Varje gång jag ringer kommunen får jag börja om från början med en ny handläggare, det är så frustrerande.
+P1 contacts: Sjunde handläggaren sedan i våras. Hon var trevlig. Det var de andra också.
+P1 contacts: Jag har en pärm. Den har fått en egen hylla.
+P0 homecare: Hemtjänsten kommer aldrig på den tid de lovat och mamma vågar inte duscha själv.
+P1 homecare: Mamma äter frukost klockan elva numera. Det var inte hennes idé.
+P1 homecare: Fjorton olika personer med nyckel till pappas lägenhet på en månad, jag räknade i pärmen.
+P0 meds: Vi har ingen koll på pappas mediciner, apoteket och vårdcentralen säger olika saker.
+P1 meds: Dosetten stämmer när jag åker. När jag kommer tillbaka stämmer den inte.
+P0 forms: Blanketterna är omöjliga att förstå och vi fick avslag för att en ruta var tom.
+P1 forms: Ansökan kom tillbaka. En ruta. Vi börjar om.
+P1 worry: Jag sover med telefonen i handen.
+P1 job: Chefen har slutat fråga varför jag går klockan två.
+Q: Finns det någon trevlig dagverksamhet i Uppsala som ni kan tipsa om?
+Q: Vilken sorts rollator har era föräldrar? Vi skall köpa en i veckan.
+C: Vi har samma två från hemtjänsten varje vecka och de är underbara. Fungerar jättebra.
+C: Fick hjälp av en anhörigkonsulent som ordnade allt på en eftermiddag. Så skönt.
+J: Mormor har fler vänner på Facebook än jag. Det gör ont.
+H: Om ni fick rita ett eget äldreboende, hur skulle det se ut?
+T: Läste att väntetiden till boende är lång i många kommuner.
+X: Pappa fyllde 90 i dag! Tårta och dragspel hela eftermiddagen.
+X: Solen skiner och vi grillar på mammas balkong.
+
+[devops] area: building and releasing software | audience: software developers | split: open
+P0 flaky: Our test suite fails randomly and we lose hours every week rerunning the pipeline.
+P1 flaky: Rerun. Rerun. Green. Ship it, nobody touch anything.
+P1 flaky: There is a button that says retry and I think it is the most used feature of our product.
+P0 docs: Nobody documents anything here so I can't set up the project without asking five people.
+P1 docs: The setup guide says to ask Dave. Dave left in 2022.
+P0 builds: Builds take 40 minutes and it kills my focus every time.
+P1 builds: I have learned to juggle since we moved to the new build system. Actual balls.
+P1 builds: Pushed a typo fix before lunch. It is in production now, it's getting dark outside.
+P0 alerts: On call is destroying my sleep, most of the alerts are false alarms and nobody has time to fix them.
+P1 alerts: Paged at 2, 3 and 4. All three were the same disk that is supposed to be full.
+P1 access: Day nine at the new job. I have a badge, a mug and no repository.
+P0 meetings: I'm stuck in meetings all day and only get to write code in the evening.
+Q: Tabs or spaces in your team? Genuinely curious what you settled on.
+Q: What do you use for feature flags? Comparing a few options.
+C: We split the pipeline last quarter, builds are down to four minutes and everyone is happy.
+C: Zero pages in three months since we cleaned up the alert rules. It just works.
+J: There are 10 kinds of people. The other kind is also in this meeting.
+H: If you could delete one tool from the world, which would it be?
+T: Some blog post claims that big companies deploy a thousand times a day. Sure.
+X: First pull request merged today! The team even sent a cake emoji.
+X: That bug in the game was the funniest thing I have seen all week, no way it was intended.
+X: New keyboard day. Brown switches, wooden case, very smooth.
+
+[restaurants] area: working in a restaurant kitchen | audience: restaurant staff | split: blind
+P0 noshow: Two cooks called in sick and the owner expects me to run the line alone on a Saturday, this is the fourth weekend.
+P1 noshow: New dishwasher lasted until the second rack.
+P1 noshow: I trained nine people this summer. I still know one of their names.
+P0 orders: The delivery apps send orders straight to the printer during rush and we have no button to pause them.
+P1 orders: Printer started at seven and I think it is still going.
+P1 orders: Forty tickets, one fryer, and a tablet that sings.
+P0 heat: It gets to 45 degrees behind the grill in July and the extraction fan has been out since May.
+P1 heat: One of the guys sat down in the walk-in and didn't want to come out.
+P0 tips: Our tips get pooled by the manager and the numbers never add up, when I asked about it my hours got cut.
+P1 tips: The jar was full at close. The envelope wasn't.
+P1 schedule: Found my own name on the board for Sunday while I was untying my apron on Saturday.
+P0 stock: We run out of basics every weekend since ordering is done on a paper list that somebody always loses.
+P1 stock: Eighty-six the lemons. Eighty-six the butter. Eighty-six my will to live.
+Q: Which knife roll do you carry? Mine is falling apart after ten years.
+Q: Do you wear clogs or sneakers on the line?
+Q: How big is your prep team for a 60 seat place?
+C: New owner put a cap on delivery orders and the rush is fun again.
+C: We went to a fixed four day week and nobody has quit since.
+J: My love language is a sharpie and masking tape.
+H: Say you win the lottery tomorrow, do you finish the shift?
+T: There was a piece in the paper about restaurants closing downtown.
+X: Family meal was chicken curry today and it was unreal.
+X: First time a guest sent a beer back to the kitchen for us. Made my night.
+X: Got the job! Start on Monday at the place I have wanted for years.
+
+[students] area: studentliv, boende och ekonomi | audience: studenter | split: blind
+P0 housing: Har stått i bostadskö i tre år och det kortaste alternativet jag får är en korridor fyra mil bort.
+P1 housing: Fjärde flytten på två terminer. Kartongerna får stå kvar den här gången.
+P1 housing: Bor hos en kompis kompis. Han vet inte om det än.
+P0 csn: Studiemedlet kommer den 25:e men hyran dras den sista och det går aldrig ihop över sommaren.
+P1 csn: Havregryn fungerar till det mesta har jag märkt.
+P1 csn: Säljer min cykel på fredag. Behövde den ändå inte i december.
+P0 group: Grupparbetet blev bara jag, de andra två svarar inte i chatten och inlämningen är i morgon.
+P1 group: Vi är fyra i gruppen. Dokumentet har en redigerare.
+P0 exam: Tentan låg på samma tid som omtentan i en annan kurs och ingen på institutionen tar ansvar för det.
+P1 exam: Fick veta tentasalen kvart över åtta. Tentan började åtta.
+P1 commute: Tåget och jag har olika uppfattning om vad 07.12 betyder.
+P0 portal: Kursportalen byter plats på allt inför varje termin så jag missar inlämningar.
+P1 portal: Schemat finns på tre ställen och de är inte överens.
+Q: Vilken dator köpte ni inför första terminen?
+Q: Är biblioteket öppet i helgen?
+Q: Hur lång är er pendling? Skall välja mellan två orter.
+C: Fick rum via kåren på två veckor, smidigare än jag trodde.
+C: Vår handledare svarar samma dag, varje gång. Bästa kursen hittills.
+J: Min tallrik diskar sig själv, säger min korridorkompis om min tallrik.
+H: Vad skulle du plugga om lön inte spelade någon roll?
+T: Det stod i tidningen att fler söker till sjuksköterska i år.
+X: Klarade tentan! Nu blir det pizza och en lång promenad.
+X: Vinterljuset över ån i morse, vilken syn.
+X: Vår spelning i lördags blev slutsåld, tack alla som kom.

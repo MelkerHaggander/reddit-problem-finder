@@ -1,42 +1,46 @@
-# Runs the whole pipeline on made-up posts when the pipeline changes, and by hand under Actions > End to end.
-# No LLM is called, so it costs nothing and needs no API key.
+# Installs the tool as a user does, runs a whole analysis of the made-up example and tries the real sentence models.
+# The language model is simulated, so it costs nothing and needs no API key. The report is saved with the run.
 name: End to end
 
 on:
   push:
     paths:
       - ".github/workflows/end-to-end.yml"
-      - "config/**"
       - "pyproject.toml"
       - "src/**"
-      - "tests/test_e2e.py"
-      - "tools/**"
+      - "tests/test_embed.py"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  pipeline:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+  example:
+    name: Example on ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu, windows, macos]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - name: Install the CPU version of PyTorch, then the rest
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev,lang,ml]"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install ".[dev]"
+      - run: rpf analyze --demo --out example
       - uses: actions/cache@v5
         with:
-          path: ~/.cache/huggingface
-          key: embedding-model
-      - run: python -m pytest -q tests/test_e2e.py
-      - run: python tools/example_report.py example-report.md
-      - run: cat example-report.md
+          path: test-home/models
+          key: sentence-models-${{ hashFiles('src/rpf/embed.py') }}
+          enableCrossOsArchive: true
+      - run: python -m pytest -q tests/test_embed.py
+        env:
+          RPF_TEST_MODELS: test-home
       - uses: actions/upload-artifact@v7
         with:
-          name: example-report
-          path: example-report.md
+          name: example-report-${{ matrix.system }}
+          path: example

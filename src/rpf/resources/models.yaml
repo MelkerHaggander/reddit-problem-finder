@@ -1,0 +1,139 @@
+# Providers and models the app knows. Prices are USD per 1 million tokens.
+# Read from the sources named below on the date in `checked`. Prices and terms change:
+# check the provider's own page before a large analysis. Models can be added in the settings page.
+#
+# role: bulk = reads many short texts cheaply, strong = plan, grouping and deep analysis.
+# limits: requests and tokens per minute (rpm, tpm) and per day (rpd, tpd). Omitted = not limited by the app.
+checked: "2026-12-24"
+
+providers:
+  anthropic:
+    name: Anthropic (Claude)
+    kind: anthropic
+    key_env: ANTHROPIC_API_KEY
+    key_url: https://platform.claude.com/settings/keys
+    terms_url: https://www.anthropic.com/legal/commercial-terms
+    price_url: https://platform.claude.com/docs/en/about-claude/pricing
+    trains: "no"
+    data_note:
+      sv: Innehåll från API-kunder används inte för träning enligt villkoren. Raderas normalt inom 30 dagar.
+      en: Content from API customers is not used for training under the terms. Normally deleted within 30 days.
+    bulk: claude-haiku-5-5
+    strong: claude-opus-5-6
+    models:
+      claude-haiku-5-5: {name: Claude Haiku 5.5, in: 0.10, out: 0.50, cached: 0.01, context: 1000000, max_out: 128000, long_above: 100000, long_in: 0.50, long_out: 2.50}
+      claude-sonnet-5-6: {name: Claude Sonnet 5.6, in: 2.00, out: 10.00, cached: 0.10, context: 1000000, max_out: 128000, refusal_fallback: true}
+      claude-opus-5-6: {name: Claude Opus 5.6, in: 4.00, out: 20.00, cached: 0.20, context: 1000000, max_out: 128000, refusal_fallback: true}
+
+  openai:
+    name: OpenAI
+    kind: openai
+    base_url: https://api.openai.com/v1
+    key_env: OPENAI_API_KEY
+    key_url: https://platform.openai.com/api-keys
+    terms_url: https://developers.openai.com/api/docs/guides/your-data
+    price_url: https://developers.openai.com/api/docs/pricing
+    check_path: /models
+    trains: "no"
+    data_note:
+      sv: API-data används inte för träning som standard. Loggar mot missbruk kan sparas i upp till 30 dagar.
+      en: API data is not used for training by default. Abuse logs may be kept for up to 30 days.
+    token_param: max_completion_tokens
+    bulk: gpt-6-luna
+    strong: gpt-6.1-terra
+    models:
+      gpt-6-luna: {name: GPT-6 Luna, in: 0.10, out: 0.50, cached: 0.01, context: 1050000, max_out: 128000}
+      gpt-6.1-terra: {name: GPT-6.1 Terra, in: 1.00, out: 5.00, context: 1050000, max_out: 128000}
+      gpt-6.2-sol: {name: GPT-6.2 Sol, in: 2.00, out: 10.00, context: 1050000, max_out: 128000}
+
+  groq:
+    name: Groq
+    kind: openai
+    base_url: https://api.groq.com/openai/v1
+    key_env: GROQ_API_KEY
+    key_url: https://console.groq.com/keys
+    terms_url: https://console.groq.com/docs/your-data
+    price_url: https://console.groq.com/docs/models
+    check_path: /models
+    trains: unknown
+    free_start: true
+    data_note:
+      sv: Har en gratisnivå med låga gränser. Groq uppger att anropsdata inte sparas som standard. Vi hittade inget tydligt besked om träning. Data behandlas i USA.
+      en: Has a free tier with low limits. Groq says inference data is not kept by default. We found no clear statement about training. Data is processed in the US.
+    token_param: max_completion_tokens
+    # Limits for the free tier. Raise them in the settings if you have a paid plan.
+    limits: {rpm: 10, rpd: 100, tpm: 8000, tpd: 200000}
+    bulk: openai/gpt-oss-20b
+    strong: openai/gpt-oss-120b
+    models:
+      openai/gpt-oss-20b: {name: gpt-oss 20B, in: 0.17, out: 0.36, context: 131072, max_out: 65536}
+      openai/gpt-oss-120b: {name: gpt-oss 120B, in: 0.33, out: 0.71, cached: 0.17, context: 131072, max_out: 65536}
+      qwen/qwen3.8-27b: {name: Qwen3.8 27B, in: 0.80, out: 4.00, context: 131072, max_out: 65536}
+
+  ovhcloud:
+    name: OVHcloud AI Endpoints
+    kind: openai
+    base_url: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+    key_env: OVH_AI_ENDPOINTS_ACCESS_TOKEN
+    key_url: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-getting-started
+    terms_url: https://docs.ovhcloud.com/en/guides/public-cloud/ai-machine-learning/ai-endpoints-capabilities
+    price_url: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models
+    trains: "no"
+    data_note:
+      sv: Körs i EU. OVHcloud uppger att data inte sparas och inte används för träning.
+      en: Hosted in the EU. OVHcloud says data is not stored and not used for training.
+    token_param: max_tokens
+    limits: {rpm: 400}
+    bulk: gpt-oss-120b
+    strong: DeepSeek-V4.1-Flash-1017
+    models:
+      gpt-oss-20b: {name: gpt-oss 20B, in: 0.05, out: 0.18, context: 131072, max_out: 65536}
+      gpt-oss-120b: {name: gpt-oss 120B, in: 0.09, out: 0.47, context: 131072, max_out: 131072}
+      Mistral-Small-3.2-24B-Instruct-2506: {name: Mistral Small 3.2, in: 0.10, out: 0.31, context: 131072, max_out: 131072, effort: false}
+      DeepSeek-V4.1-Flash-1017: {name: DeepSeek V4.1 Flash, in: 0.31, out: 1.25, context: 1048576, max_out: 262144}
+
+  gemini:
+    name: Google Gemini
+    kind: openai
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    key_env: GEMINI_API_KEY
+    key_url: https://aistudio.google.com/api-keys
+    terms_url: https://aistudio.google.com/docs/pricing
+    price_url: https://aistudio.google.com/docs/pricing
+    check_path: /models
+    trains: free_tier
+    data_note:
+      sv: "Varning: på gratisnivån används innehållet för att förbättra Googles produkter. Använd betald nivå."
+      en: "Warning: on the free tier the content is used to improve Google products. Use the paid tier."
+    token_param: max_tokens
+    bulk: gemini-3.5-flash-lite
+    strong: gemini-3.8-flash
+    models:
+      gemini-3.5-flash-lite: {name: Gemini 3.5 Flash-Lite, in: 0.30, out: 2.50, context: 1048576, max_out: 65536}
+      # 0.75/3.75 until 2026-12-31, then the price below.
+      gemini-3.8-flash: {name: Gemini 3.8 Flash, in: 1.50, out: 7.50, context: 1048576, max_out: 65536}
+
+  openrouter:
+    name: OpenRouter
+    kind: openai
+    base_url: https://openrouter.ai/api/v1
+    key_env: OPENROUTER_API_KEY
+    key_url: https://openrouter.ai/settings/keys
+    terms_url: https://openrouter.ai/docs/guides/routing/provider-selection
+    price_url: https://openrouter.ai/models
+    check_path: /key
+    trains: depends
+    data_note:
+      sv: Förmedlar till andra leverantörer. Verktyget begär alltid leverantörer som inte samlar in data (data_collection deny).
+      en: Forwards to other providers. The app always asks for providers that do not collect data (data_collection deny).
+    token_param: max_tokens
+    # max_price makes the listed price a ceiling, so the budget check stays valid.
+    openrouter_routing: true
+    bulk: openai/gpt-6-luna
+    strong: openai/gpt-6.1-terra
+    models:
+      openai/gpt-6-luna: {name: GPT-6 Luna, in: 0.10, out: 0.50, context: 1050000, max_out: 128000}
+      anthropic/claude-haiku-5.5: {name: Claude Haiku 5.5, in: 0.10, out: 0.50, context: 1000000, max_out: 128000, long_above: 100000, long_in: 0.50, long_out: 2.50}
+      deepseek/deepseek-v4.1-flash-1214: {name: DeepSeek V4.1 Flash, in: 0.25, out: 1.10, context: 1048576, max_out: 65536}
+      openai/gpt-6.1-terra: {name: GPT-6.1 Terra, in: 1.00, out: 5.00, context: 1050000, max_out: 128000}
+      anthropic/claude-sonnet-5.6: {name: Claude Sonnet 5.6, in: 2.00, out: 10.00, context: 1000000, max_out: 128000}

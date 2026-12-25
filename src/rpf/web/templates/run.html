@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ run.title }}{% endblock %}
+{% block head %}
+{% if run.active %}<noscript><meta http-equiv="refresh" content="5"></noscript>{% endif %}
+{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1>{{ run.title }}</h1>
+  <p class="muted">{{ t('report.mode_' ~ run.mode) }}. {{ run.period }}.{% if run.demo %} {{ t('run.demo') }}{% endif %}</p>
+  {% include "_state.html" %}
+  {% if run.active %}
+  <p class="hidden" role="status" data-say></p>
+  <div data-poll="/analyses/{{ run.id }}/progress" data-lost="{{ t('ui.lost') }}">{% include "_progress.html" %}</div>
+  <form method="post" action="/analyses/{{ run.id }}/stop" class="row">
+    <button class="secondary">{{ t('run.stop') }}</button>
+    <span class="hint">{{ t('run.leave') }}</span>
+  </form>
+  {% else %}
+  {% if run.status == 'done' %}<p class="warn">{{ t('run.no_report') }}</p>{% endif %}
+  {% include "_progress.html" %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+<h2>{{ t('estimate.title') }}</h2>
+{% if not cost %}
+<p class="hint">{{ t('estimate.unknown') }}</p>
+{% elif cost.none %}
+<p class="sum">{{ t('estimate.no_texts') }}</p>
+<p class="hint">{{ t('estimate.no_texts_hint') }}</p>
+{% else %}
+<p class="sum">{{ t('estimate.about', cost=cost.cost) }}</p>
+<p>{{ t('estimate.range', low=cost.low, high=cost.high) }} {{ t('estimate.budget', budget=cost.budget) }}</p>
+{% if not cost.fits %}<p class="warn">{{ t('estimate.tight') }}</p>{% endif %}
+{% if cost.days > 1 %}<p class="warn">{{ t('estimate.days', n=cost.days) }}</p>{% endif %}
+<details>
+  <summary>{{ t('estimate.details') }}</summary>
+  <p>{{ t('estimate.reads', texts=cost.texts, models=cost.models|join(', ')) }}</p>
+  <table class="small">
+    <thead><tr><th>{{ t('estimate.step') }}</th><th class="num">{{ t('estimate.calls') }}</th><th class="num">{{ t('estimate.cost') }}</th></tr></thead>
+    <tbody>
+    {% for s in cost.steps %}
+    <tr><td>{{ s.label }}</td><td class="num">{{ s.calls }}</td><td class="num">{{ s.cost }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">{{ t('estimate.measured' if cost.measured else 'estimate.guess') }} {{ t('estimate.free_app') }}</p>
+</details>
+{% endif %}

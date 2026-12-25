@@ -1,0 +1,39 @@
+# SYNTHETIC. Judged problems for checking the severity formula. Written and judged by the AI assistant that also
+# wrote the formula, before its weights were set. No independent person has checked the judgements, so this shows
+# that the formula agrees with one judge, not that it is right. To test your own judgement, change the numbers
+# after "judged" and run: python benchmarks/quality.py severity
+#
+# judged: overall severity for the people affected, 1 (nuisance) to 5 (very serious), decided from the text alone.
+# people: what each person states. t time, m money, p productivity, h harm, g goal, f frustration, r recurrence,
+#         d duration, n no solution. 1 to 3.
+
+- {judged: 1, text: The office printer jams about once a month and someone has to open the lid., people: [t1 r1 f1, t1 r1, r2 f2]}
+- {judged: 1, text: The break room coffee is bad and people complain loudly about it., people: [f3, f3 r3, f2 r3, f3]}
+- {judged: 1, text: An app uses a colour that some users find ugly., people: [f2, f1, f2]}
+- {judged: 1, text: A newsletter arrives twice every week., people: [t1 r2 f1, r2, f1]}
+- {judged: 2, text: Meeting rooms are double booked every week and people lose ten minutes finding another., people: [t1 r2 f2, t1 r2, p1 r2 f1]}
+- {judged: 2, text: Receipts must be photographed one by one and it takes an hour a month., people: [t2 r2 f1, t2 r2 f2, t1 r2]}
+- {judged: 2, text: Password resets every 30 days make people lose access for a few minutes., people: [t1 r2 f2, t1 p1 r2, r2 f1 n1, f2]}
+- {judged: 2, text: Parking near work is full so people walk ten minutes extra each day., people: [t1 r3 f1, t1 r3, r3 f2]}
+- {judged: 2, text: The booking site logs users out so forms have to be filled in again., people: [t1 r2 f3, t2 f2, t1 r2 f2]}
+- {judged: 3, text: Staff type the same data into two systems every shift for about an hour., people: [t2 r3 f2, t2 r3, t2 p1 r3 d2, t2 r3 f1]}
+- {judged: 3, text: Clients pay a month late as a rule and freelancers have to chase them., people: [m2 r3 f2, m2 t1 r2, m2 r3, t2 m1 f1]}
+- {judged: 3, text: Every quote takes three hours and most give no job., people: [t3 m1 r2, t2 m2 r2 f2, t3 r2]}
+- {judged: 3, text: The schedule changes with two days of notice so people cannot plan their free time., people: [h1 r3 f2, h2 r3, r3 d2 f2, h1 r2]}
+- {judged: 3, text: Supplies are missing on every shift and staff search for twenty minutes., people: [t2 p2 r3, t1 p2 r3 f2, p2 r3 n2]}
+- {judged: 3, text: The learning platform goes down on deadline days and assignments come in late., people: [g1 r2 f2, g2 r2, t1 g1 f3]}
+- {judged: 3, text: Teachers get mail from parents late at night and feel they must answer., people: [h2 r3 f1, h1 t2 r3, h2 r2]}
+- {judged: 3, text: Tenants wait three weeks for a repair of a broken stove., people: [h1 m1 n2, t2 f2 n2, m2 f2]}
+- {judged: 4, text: People stay one to two hours unpaid after each shift to finish notes and have done so for years., people: [t3 m2 r3 d3, t3 r3 h2, t3 m2 r3 f2, t2 r3 d3]}
+- {judged: 4, text: Drivers cannot find a safe place to sleep and are woken by the police several nights a week., people: [h2 r3 n3, h2 r3 f2, h3 r3 n2]}
+- {judged: 4, text: On call staff are woken three times a night by false alarms and make mistakes the next day., people: [h2 p2 r3 f2, h3 r3, h2 p2 r3 n2]}
+- {judged: 4, text: Deposits are lost since the rules for proof are unknown and a month of rent is gone., people: [m3 f2, m3 n2, m3 f3]}
+- {judged: 4, text: Relatives must leave work early every day because home care does not come., people: [m2 h2 r3 t3, g2 h2 r3, t3 r3 n2 h2]}
+- {judged: 4, text: A student loses housing twice in a year and has to pause a course., people: [h2 g2 m2, g3 h2, m2 h2 n2]}
+- {judged: 4, text: Wrong values reach the record because the same number is copied by hand and treatment is delayed., people: [h2 t2 r2, h3 r1, h2 r3 t2]}
+- {judged: 5, text: Nurses quit the profession after years of overload and lost sleep., people: [g3 h3 d3, g3 h3 r3 f3, h3 d3 r3, g3 m2]}
+- {judged: 5, text: Patients get the wrong medicine because lists differ between units., people: [h3 r2, h3 n2, h3 r2 f2]}
+- {judged: 5, text: Late payments force small firms to close and owners lose their savings., people: [m3 g3, m3 h2 g3, m3 g3 d3 n2]}
+- {judged: 5, text: Workers collapse from heat because there is no cooling and no breaks., people: [h3 r2 n3, h3 p3, h3 r3 n2]}
+- {judged: 4, text: Machines stop for a whole day every month and the crew works weekends to catch up., people: [p3 t3 r2, p3 m2 r2, t3 h1 r2 f1]}
+- {judged: 2, text: Reports have to be exported to a spreadsheet each Friday and fixed by hand for half an hour., people: [t2 r2, t1 r2 f1, t2 r2 p1]}

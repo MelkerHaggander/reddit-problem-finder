@@ -1,148 +1,147 @@
-# Reddit Problem Finder (Generalized)
+# Reddit Problem Finder
 
-[![Tests](https://github.com/MelkerHaggander/reddit-problem-finder-generalized/actions/workflows/tests.yml/badge.svg)](https://github.com/MelkerHaggander/reddit-problem-finder-generalized/actions/workflows/tests.yml)
+[![Tests](https://github.com/MelkerHaggander/reddit-problem-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/MelkerHaggander/reddit-problem-finder/actions/workflows/tests.yml)
 
-Identifies the most painful, recurring problems expressed in a set of
-subreddits — a discovery and prioritization tool producing a ranked problem
-list with evidence (quotes, frequency, severity, segment, root cause).
+[Läs på svenska](README.sv.md)
 
-**Industry-agnostic:** the pipeline is not tied to any domain. Point it at the
-subreddits for *any* niche — B2B software, a hobby, a profession, a consumer
-category — and it runs the same way. You configure *what* to analyze; the
-method is identical everywhere.
+Describe what you want to know. The tool reads Reddit discussions, finds the problems people describe, counts how many people have them, judges how serious they are, and writes a report where every claim has a source.
 
-**Output is a qualified hypothesis ranking, not proof of market demand.**
-Forum users are not the whole market; engagement is a pain proxy, not a
-measurement; willingness to pay requires separate validation.
+It is free, open source and runs on your own computer. You pay only for the AI model you connect, and you set the limit.
 
-## Pipeline (funnel principle)
+![The report page with ranked problems](docs/images/report.png)
 
-```
-config -> ingest (zstd bulk dumps) -> normalize + pseudonymize -> filter cascade
-(structural -> lexicon -> semantic) -> pain scoring -> clustering (UMAP+HDBSCAN)
--> LLM synthesis ON CLUSTER REPRESENTATIVES -> ranking -> report.md + problems.json
-```
+*The report page, here with the demo. Its texts are made up.*
 
-The LLM never reads raw data — only a few hundred cluster summaries. That is
-what keeps a run within the (default $5) budget cap.
+| You ask | You get |
+|---|---|
+| **Find problems.** "The ten most common and serious administrative problems among nurses in the past year." | A ranked list with evidence, causes, consequences and existing solutions |
+| **Investigate one problem.** "Nurses have to document the same information twice." | A verdict: supported, mixed, spoken against, or not enough evidence |
 
-Look at an [example report](docs/example-report.md). The posts in it are made up. The filtering, the clusters, the
-scores and the order come from a real run.
+It also finds problems that people do not call problems, such as "stayed an hour late again to finish the charting".
 
-## Setup
+## Before you start: the material
 
-```powershell
-python -m venv .venv ; .venv\Scripts\Activate.ps1   # optional but recommended
-pip install -e ".[dev,lang]"      # core + tests + language detection
-pip install -e ".[ml]"            # embeddings + clustering (torch, ~large)
-pip install -e ".[llm]"           # provider SDKs (only configured provider used)
-```
+**The tool does not download anything from Reddit on its own.** Reddit has closed its open API for new users, and what remains closes in March 2027. You either import files that you have the right to use, or connect your own approved API access. See [Getting Reddit material](docs/reddit-access.md).
 
-## Targeting an industry
+You can try everything without material, key or cost: the demo uses made-up texts.
 
-Everything domain-specific lives in `config/`. To analyze a new niche, edit
-`config/config.yaml`:
+## Install
 
-- **`industry`** — a free-text label for the run (appears in the report only).
-- **`subreddits`** — the communities to analyze.
-- **`data_dir`** — where this run's dumps and outputs live (use a distinct
-  directory per industry to keep runs separate, e.g. `data_saas`, `data_diy`).
-- **`config/seeds.yaml`** — ships with *industry-agnostic* problem seeds that
-  capture the universal shape of a painful, software-solvable problem. They work
-  as-is for any domain; optionally add a few seeds phrased in your niche's own
-  words for sharper level-3 precision.
-- **`config/lexicon.yaml`** — generic problem-signal patterns; industry-agnostic,
-  rarely needs changes.
+You need Windows, macOS or Linux, about 1 GB of disk space and 4 GB of memory. First install [uv](https://docs.astral.sh/uv/), which also fetches Python if you lack it.
 
-`config/config.example.yaml` is the fully annotated template.
-
-API key for synthesis (default provider Gemini): set `GEMINI_API_KEY`.
-(OpenAI: `OPENAI_API_KEY`, Anthropic: `ANTHROPIC_API_KEY`.)
-
-## Getting data (step 1 input — required, never fabricated)
-
-Place ndjson dumps in `<data_dir>/raw/dumps/` (the default config uses
-`data/raw/dumps/`). Recognized names:
-
-- per subreddit: `<subreddit>_submissions.zst`, `<subreddit>_comments.zst`
-  — from the [Arctic Shift download tool](https://arctic-shift.photon-reddit.com/download-tool)
-  or per-subreddit Pushshift dumps via Academic Torrents
-- monthly: `RS_YYYY-MM.zst` / `RC_YYYY-MM.zst` (filtered on subreddit while streaming)
-
-If no dumps match the configured subreddits the pipeline stops with an error.
-Coverage is community-driven (no SLA) — verify your subreddits and window exist.
-
-## Running
+Windows, in PowerShell:
 
 ```powershell
-rpf run-all                  # entire pipeline
-rpf status                   # manifest: per-step rows + LLM cost
-# or step by step:
-rpf init ; rpf ingest ; rpf normalize ; rpf filter-structural
-rpf filter-lexicon ; rpf filter-semantic ; rpf score ; rpf cluster
-rpf synthesize ; rpf rank ; rpf report
-# ad-hoc exploration over stage parquet files:
-rpf sql "SELECT subreddit, count(*) FROM canonical GROUP BY 1"
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-**Dry run (no cost):** set `RPF_KILL_SWITCH=1` — all external LLM calls are
-blocked; synthesis writes clearly marked `[DRY RUN]` placeholders so steps
-6–7 can be exercised.
+macOS and Linux:
 
-**Budget:** `llm.budget_cap_usd` is a hard cap. Tokens are counted *before*
-every call; a call that would exceed the cap is blocked, partial results are
-saved, and the run aborts. ⚠ Model prices in config were verified 2026-06-10
-— re-verify before running, the market moves monthly.
-
-**Resilience & resume:** transient provider errors (429 / 5xx / network) are
-retried with exponential backoff (`llm.api_max_retries`). If synthesis still
-aborts (budget cap or fatal error), completed clusters are saved — just re-run
-`rpf synthesize` to resume; already-done clusters are skipped, not paid for
-again.
-
-**Calibrating per industry:** after the first run, read the logged similarity
-distribution and adjust `semantic.keep_threshold` — lower keeps more (more
-clusters, higher LLM cost), higher gives a tighter, more problem-specific set.
-Candidate embeddings are cached, so re-tuning the threshold is seconds.
-
-**Speed lever:** for an all-English corpus set `structural.detect_language:
-false` to skip language detection (the slowest level-1 step on millions of rows).
-
-## GDPR
-
-- Authors are hashed (SHA-256 + secret salt) at normalize time; **no plaintext
-  author exists in any pipeline output** — enforced by `tests/test_pseudonymization.py`.
-- Salt: env `RPF_AUTHOR_SALT`, else auto-generated to `data/secrets/author_salt.txt`
-  (gitignored). Keep it secret and stable across runs.
-- Quotes are scrubbed of `u/...` mentions and e-mails before reaching reports.
-- "Who" is self-disclosed context only — never inferred demographics.
-- Document a legitimate-interest assessment (LIA) before production use; this
-  is not legal advice.
-
-## Tests
-
-```powershell
-python -m pytest -q                      # unit tests (fast, no network)
-python -m pytest tests/test_e2e.py -q   # e2e smoke (downloads embedding model)
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-GitHub runs the unit tests on every push. It also runs the end-to-end test when the pipeline changes.
+Open a new terminal window and install the tool:
 
-## Deviations from the build spec (flagged per rule 2)
+```bash
+uv tool install --python 3.13 "reddit-problem-finder @ https://github.com/MelkerHaggander/reddit-problem-finder/archive/refs/heads/main.zip"
+```
 
-| Spec said | Built | Why |
-|---|---|---|
-| `hdbscan` package | `sklearn.cluster.HDBSCAN` | same algorithm, reliable wheels on Windows/Py3.13 |
-| `faiss-cpu` for seed matching | numpy cosine (chunked) | seed set is tiny; faiss is overkill + fragile on Windows |
-| Batch API (-50%) | synchronous calls | isolated in `llm/client.py`; add batch there without touching pipeline. Budget estimates err expensive. |
-| Bot filter in structural (level 1) | in `normalize.py` | bot names are plaintext authors, which only exist before hashing |
+Start it. Your browser opens.
 
-## Roadmap (later)
+```bash
+rpf
+```
 
-Real-time monitoring, scheduling, web UI, willingness-to-pay measurement,
-multi-industry parallel runs, PRAW/fresh-data complement.
+Update later:
 
-## License
+```bash
+uv tool upgrade --reinstall reddit-problem-finder
+```
 
-[MIT](LICENSE). The files in `.specify/` come from [Spec Kit](https://github.com/github/spec-kit) and keep their own
-license.
+uv can answer *Nothing to upgrade* even when it has fetched newer code.
+
+Without uv: Python 3.11 to 3.14 (at most 3.13 on a Mac with an Intel processor), a virtual environment, and `pip install` with the same text in quotation marks.
+
+## First analysis
+
+1. **Try the demo.** It shows the whole flow in a few seconds.
+2. **Add a key** on the page *Settings*. The recommended provider is Anthropic. The key is saved in your computer's key store.
+3. **Import material** on the page *Material*. JSON, JSON Lines and CSV work, also packed as `.zst` or `.gz`.
+4. **Describe your question.** Only the question and the period are needed. The expected cost is shown before you start.
+5. **Follow the progress.** You can stop and resume at any time without paying twice.
+6. **Read the report** in the browser, or download it as PDF, Markdown or JSON.
+
+With Anthropic you can sign in instead of making a key. Run this once, then tick *Use my sign-in* in the settings:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+The first real analysis downloads a small model that compares sentences (35 MB, and 135 MB more for other languages than English). It runs on your computer and does not write any text.
+
+## Cost
+
+The tool, its database and running it cost nothing. You pay your AI provider for each analysis. Expected cost in USD, with ten problems analysed in depth:
+
+| Depth | Texts read | Anthropic, find problems | Anthropic, one problem | OpenAI, find problems | OpenAI, one problem |
+|---|---|---|---|---|---|
+| Quick | 400 | 1.14 | 0.34 | 0.32 | 0.11 |
+| Standard | 2,000 | 1.52 | 0.71 | 0.51 | 0.30 |
+| Thorough | 8,000 | 2.94 | 2.13 | 1.22 | 1.01 |
+
+These are estimates from list prices on 2026-12-24, with a guess for the hidden reasoning that providers bill. Expect between 0.6 and 1.8 times as much. The size of your material does not matter, only the depth. **The budget you set (2 USD from the start) is a hard limit:** the analysis pauses before it is passed. If the budget is too low for the chosen depth, the tool reads fewer texts and says so. Groq has a free tier, but its daily limits stretch a standard analysis over about five days. More in [Results](docs/results.md).
+
+## What to know about the results
+
+- Reddit users are not a sample of the population, and unhappy people write more. The report counts people in the material. It never says how common a problem is in general.
+- The model reads the most promising texts, not all. A random sample of the rest shows how much may have been missed.
+- Every quote is checked word for word against its source, and every claim is checked by a second model. That lowers the risk of errors but does not remove it. Follow the links before you act on something important.
+- The test texts behind the [results](docs/results.md) are made up and labelled by the AI assistant that built the tool. No independent person has checked them.
+- The AI models have not been measured by the developer, since no paid calls were allowed. Run `rpf benchmark` to measure yours on labelled texts, for about 0.35 USD.
+- The connection to Reddit's API is only tested against a simulated server.
+
+## From the terminal
+
+| Command | Does |
+|---|---|
+| `rpf` | Starts the app in the browser |
+| `rpf import FILES` | Imports material |
+| `rpf analyze --area "Nursing" --audience "Nurses"` | Finds problems and saves the report in the current folder |
+| `rpf analyze --problem "Nurses document the same thing twice"` | Investigates one problem |
+| `rpf analyze --demo` | Runs the demo and saves its report |
+| `rpf benchmark` | Measures your models |
+| `rpf doctor` | Checks keys, folders and models |
+
+`rpf COMMAND --help` shows all options.
+
+## Documentation
+
+| Page | About |
+|---|---|
+| [Getting Reddit material](docs/reddit-access.md) | Rules, file formats, own API access, privacy |
+| [Example report](docs/example-report.md) | From the demo. The texts in it are made up. |
+| [Method](docs/method.md) | How texts are chosen, and how frequency, severity and rank are calculated |
+| [Results](docs/results.md) | Measured quality, speed, memory and cost |
+| [Decisions](docs/decisions.md) | Models, providers and methods, with reasons and alternatives |
+| [Architecture](docs/architecture.md) | Parts, storage, resume, security, how to extend |
+
+## Development
+
+```bash
+git clone https://github.com/MelkerHaggander/reddit-problem-finder
+```
+
+```bash
+uv venv && uv pip install -e ".[dev]"
+```
+
+```bash
+uv run --no-sync pytest
+```
+
+The tests need no internet and no key, and never call a paid API.
+
+## Licence
+
+[MIT](LICENSE). The fonts have their own free licences, which lie beside them. The libraries have theirs, among them fpdf2 with LGPL 3.0.

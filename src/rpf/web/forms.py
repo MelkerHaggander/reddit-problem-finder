@@ -1,0 +1,116 @@
+"""Turns form fields into checked values, and errors into something the page can show next to the field."""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from typing import Any
+
+from pydantic import ValidationError
+
+from rpf.db import Db
+from rpf.llm.registry import Limits
+from rpf.models import AnalysisRequest, default_period
+from rpf.settings import CustomProvider, Settings
+
+ONLY_VALIDATE = ("problem", "questions")
+ONLY_DISCOVER = ("focus", "exclude_topics", "purpose", "top_n")
+SUB_LISTS = ("include_subs", "exclude_subs")
+NUMBERS = ("top_n", "min_evidence", "budget_usd")
+# Where the message for each rule is shown.
+FIELD_OF = {
+    "problem_missing": "problem", "area_missing": "area", "period_reversed": "end",
+    "manual_without_subreddits": "include_subs",
+}  # fmt: skip
+
+
+def defaults(app: Db, settings: Settings, lang: str) -> dict[str, Any]:
+    """An empty form. Everything that has a sensible default is filled in."""
+    start, end = default_period()
+    ready = [r["id"] for r in app.query("SELECT id FROM datasets WHERE status='ready' AND kind='files'")]
+    fields = AnalysisRequest.model_fields
+    values = {k: f.default for k, f in fields.items() if not f.is_required()}
+    return {
+        **values, "mode": "validate", "start": start.isoformat(), "end": end.isoformat(),
+        # With one data set there is nothing to choose between.
+        "datasets": ready if len(ready) == 1 else [], "budget_usd": settings.budget_usd, "report_language": lang,
+        "include_subs": "", "exclude_subs": "",
+    }  # fmt: skip
+
+
+def from_request(request: AnalysisRequest) -> dict[str, Any]:
+    """Fill the form with an earlier analysis."""
+    values = request.model_dump(mode="json")
+    for name in SUB_LISTS:
+        values[name] = ", ".join(values[name])
+    if values["source"] == "demo":
+        values.update(source="files", datasets=[])
+    return values
+
+
+def number(text: str) -> str:
+    """Accept both 1,5 and 1.5."""
+    return re.sub(r"[\s\u00a0]", "", text).replace(",", ".")
+
+
+def read_request(form: Mapping[str, Any], base: dict[str, Any]) -> tuple[AnalysisRequest | None, dict, dict[str, str]]:
+    """Returns the request (None if something is wrong), the values as typed, and field -> error code."""
+    values = dict(base)
+    for name in AnalysisRequest.model_fields:
+        if name == "datasets" and hasattr(form, "getlist"):
+            values[name] = [str(v) for v in form.getlist(name)]
+        elif name in form:
+            values[name] = str(form[name]).strip()
+    data = dict(values)
+    # Fields of the other mode may hold text that the user cannot see any more. They must not steer the analysis.
+    for name in ONLY_DISCOVER if data["mode"] == "validate" else ONLY_VALIDATE:
+        data[name] = AnalysisRequest.model_fields[name].default
+    for name in SUB_LISTS:
+        data[name] = [s for s in re.split(r"[\s,;]+", str(data[name])) if s]
+    for name in NUMBERS:
+        data[name] = number(str(data[name]))
+    errors: dict[str, str] = {}
+    try:
+        return AnalysisRequest.model_validate(data), values, errors
+    except ValidationError as exc:
+        for error in exc.errors():
+            code = error["msg"].removeprefix("Value error, ") if error["type"] == "value_error" else ""
+            field = str(error["loc"][0]) if error["loc"] else FIELD_OF.get(code, "form")
+            if not code:
+                code = "too_long" if error["type"] == "string_too_long" else _code_for(field)
+            errors.setdefault(field, code)
+    return None, values, errors
+
+
+def _code_for(field: str) -> str:
+    if field in ("start", "end"):
+        return "bad_date"
+    return f"bad_{field}" if field in NUMBERS else "bad_value"
+
+
+def read_limits(form: Mapping[str, Any]) -> Limits:
+    values = {}
+    for name in ("rpm", "rpd", "tpm", "tpd"):
+        raw = number(str(form.get(f"limit_{name}", "")))
+        if raw:
+            if not raw.isdigit() or not 0 < int(raw) < 10**12:
+                raise ValueError("bad_limit")
+            values[name] = int(raw)
+    return Limits(**values)
+
+
+def read_custom(form: Mapping[str, Any]) -> CustomProvider | None:
+    """The user's own provider. None when the fields are empty. Raises ValueError with an error code."""
+    names = ("name", "base_url", "model_id", "price_in", "price_out", "context", "max_out")
+    values = {n: str(form.get(f"custom_{n}", "")).strip() for n in names}
+    if not values["base_url"] and not values["model_id"]:
+        return None
+    for name in ("price_in", "price_out", "context", "max_out"):
+        values[name] = number(values[name])
+    try:
+        return CustomProvider.model_validate({k: v for k, v in values.items() if v})
+    except ValidationError as exc:
+        error = exc.errors()[0]
+        if error["type"] == "value_error":
+            raise ValueError(error["msg"].removeprefix("Value error, ")) from None
+        raise ValueError("bad_custom") from None

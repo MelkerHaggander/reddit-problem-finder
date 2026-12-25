@@ -1,0 +1,92 @@
+# The filter of the first version of this project, kept only for comparison. See benchmarks/quality.py.
+# A text was kept when its word score reached 0.8 or a strong pattern matched, and then only when its likeness to
+# one of the seed sentences reached 0.45 with the model all-MiniLM-L6-v2.
+
+classes:
+  difficulty_frustration:
+    weight: 1.0
+    patterns:
+      - "\\bcan'?t\\b"
+      - "\\bcannot\\b"
+      - "\\bwon'?t (work|let me|load|sync|update)\\b"
+      - "\\bstruggl(e|es|ing|ed)\\b"
+      - "\\bfail(s|ed|ing)?\\b"
+      - "\\bbroken?\\b"
+      - "\\bannoying\\b"
+      - "\\bfrustrat(ing|ed|ion)\\b"
+      - "\\bhate\\b"
+      - "\\bwaste of time\\b"
+      - "\\bno way to\\b"
+      - "\\bimpossible to\\b"
+      - "\\bpain(ful| in the)\\b"
+      - "\\bnightmare\\b"
+      - "\\btedious\\b"
+      - "\\bmanually\\b"
+      - "\\berror(s)?\\b"
+      - "\\bdoesn'?t (work|support|let|show|sync)\\b"
+
+  desire_absence:
+    weight: 1.5
+    patterns:
+      - "\\bwish (there was|there were|i could|it (had|would))\\b"
+      - "\\bis there (a|any) (tool|way|app|site|service)\\b"
+      - "\\blooking for (something|a tool|an app|a way)\\b"
+      - "\\bdoes (anyone|anybody) know (a|of a|how)\\b"
+      - "\\bworkaround\\b"
+      - "\\bany (alternative|recommendation)s?\\b"
+      - "\\bwhy is there no\\b"
+      - "\\bhow do (you|i) (track|manage|handle|deal with)\\b"
+      - "\\bif only\\b"
+      - "\\bneed (a|some) (better|simple|easy) (way|tool)\\b"
+
+  negation_modality:
+    weight: 0.8
+    patterns:
+      - "\\b(can'?t|couldn'?t|unable to) (find|get|figure|track|manage|export|import|sync)\\b"
+      - "\\bthere (is|are) no (good|easy|simple)\\b"
+      - "\\bshould be (able to|easier|simpler)\\b"
+      - "\\bhave to (manually|keep|constantly)\\b"
+      - "\\bstill (no|not|haven'?t)\\b"
+      - "\\bnot (possible|supported|available)\\b"
+
+strong:
+  - "\\bwish there (was|were)\\b"
+  - "\\bis there (a|any) (tool|way|app)\\b"
+  - "\\blooking for (something|a tool|an app) that\\b"
+  - "\\bwhy is there no\\b"
+  - "\\bno way to\\b"
+
+seeds:
+  # --- Manual / repetitive / tedious work ---
+  - "I waste hours every week doing this manually and there has to be a better way"
+  - "This process is so tedious and repetitive, I keep wishing it could be automated"
+  - "I'm stuck copying the same information back and forth by hand every single day"
+
+  # --- Existing software is clunky, slow, or broken ---
+  - "The software we're forced to use for this is clunky and slow and gets in the way"
+  - "The tool keeps breaking and I lose work, it's incredibly frustrating"
+  - "Every option I've tried is bloated, confusing, or missing the one feature I need"
+
+  # --- Absence of a tool (strongest buy signal) ---
+  - "I wish there was a tool or app that actually solved this well"
+  - "Is there any software or service that handles this? Everything I've found is bad"
+  - "Why is there no simple product that just does this one thing properly"
+  - "Does anyone know a better way to manage or track this? I can't find anything good"
+
+  # --- Fragmented / disconnected data and systems ---
+  - "Nothing we use talks to each other, so I'm constantly moving data between systems"
+  - "There's no single place to see everything, it's scattered across different tools"
+  - "Getting these two systems to sync is a nightmare and it never works reliably"
+
+  # --- Workflow / coordination / scheduling ---
+  - "Coordinating this across the team is a mess and things constantly fall through the cracks"
+  - "Scheduling and keeping track of everything is chaotic and error-prone"
+  - "We're still running this whole workflow on spreadsheets and sticky notes"
+
+  # --- Communication / getting information to the right people ---
+  - "Getting the right information to the right people quickly is a constant struggle"
+  - "Communication about this is scattered across email, chat, and calls and things get lost"
+
+  # --- Cost / complexity of existing solutions ---
+  - "The existing solutions are way too expensive and complicated for what we actually need"
+  - "The only tools that do this are enterprise-priced and overkill for a small team"

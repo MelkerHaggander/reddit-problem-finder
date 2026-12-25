@@ -1,51 +1,66 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "reddit-problem-finder"
-version = "0.1.0"
-description = "Reddit Problem Finder - industry-agnostic discovery of painful, recurring problems in any subreddits"
-requires-python = ">=3.11"
+description = "Find, validate and rank recurring problems in Reddit discussions. Runs on your own computer."
+readme = "README.md"
+requires-python = ">=3.11,<3.15" # onnxruntime has no files for 3.15 yet
+license = "MIT"
+license-files = ["LICENSE", "src/rpf/resources/fonts/*.txt"]
+dynamic = ["version"]
 dependencies = [
-    "polars>=1.0",
-    "zstandard>=0.22",
-    "pydantic>=2.7",
-    "PyYAML>=6.0",
-    "typer>=0.12",
-    "structlog>=24.1",
-    "duckdb>=1.0",
-    "datasketch>=1.6",
-    "vaderSentiment>=3.3.2",
+    # Web interface
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.18",
+    # Language model APIs: Claude through the official SDK, the others over httpx
+    "anthropic>=2.0",
+    "httpx>=0.27",
+    # Reddit's official API
+    "praw>=8.0",
+    # Analysis
+    "onnxruntime>=1.21,!=1.24.0,!=1.24.1",
+    "tokenizers>=0.20,<1",
     "numpy>=1.26",
+    "scipy>=1.12",
+    "zstandard>=0.22",
+    # Reports, settings, command line
+    "fpdf2>=2.8",
+    "keyring>=25",
+    "pydantic>=2.10",
+    "PyYAML>=6.0",
+    "typer>=0.15",
 ]
 
 [project.optional-dependencies]
-# Embeddings + clustering (step 3 semantic filter, step 4 clustering)
-ml = [
-    "sentence-transformers>=3.0",
-    "scikit-learn>=1.5",
-    "umap-learn>=0.5.6",
-]
-# LLM provider SDKs (step 5 synthesis). Only the configured provider is imported.
-llm = [
-    "google-genai>=1.0",
-    "openai>=1.40",
-    "anthropic>=0.40",
-]
-# High-precision language detection (step 3 structural filter)
-lang = [
-    "lingua-language-detector>=2.0",
-]
-dev = [
-    "pytest>=8.0",
-]
+dev = ["pytest>=8.0", "ruff>=0.6", "pypdf>=5.0"]
 
 [project.scripts]
-rpf = "rpf.main:main"
+rpf = "rpf.cli:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "rpf.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+rpf = ["resources/**/*", "web/static/**/*", "web/templates/**/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501", "RUF012"]
