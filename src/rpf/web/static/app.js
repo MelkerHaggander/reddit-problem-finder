@@ -22,7 +22,7 @@ async function follow(box) {
       failed += 1;
       if (failed === 4) {
         const note = document.createElement("p");
-        note.className = "warn";
+        note.className = "alert";
         note.textContent = box.dataset.lost;
         box.prepend(note);
         shown = "";
@@ -77,7 +77,7 @@ if (form) {
       // The price stays as it was. Starting the analysis checks everything again.
     }
   };
-  const priced = ["mode", "start", "end", "top_n", "source", "datasets", "depth", "budget_usd"];
+  const priced = ["mode", "period", "start", "end", "top_n", "source", "datasets", "depth", "budget_usd"];
   form.addEventListener("input", (event) => {
     keep();
     if (priced.includes(event.target.name)) price();
@@ -134,89 +134,56 @@ if (upload) {
   });
 }
 
-// Tables that can be sorted by clicking a column name.
-for (const table of all("table[data-sort]")) {
-  const heads = all("th", table);
-  const body = table.tBodies[0];
-  const value = (row, index) => {
-    const cell = row.cells[index];
-    return cell.dataset.value === undefined ? cell.textContent.trim() : Number(cell.dataset.value);
-  };
-  heads.forEach((head, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = head.textContent;
-    button.title = table.dataset.sortHint;
-    head.replaceChildren(button);
+// The overview can be read in three orders. The rows move to their new places, so the eye can follow them.
+const ranking = document.querySelector("table[data-orders]");
+if (ranking) {
+  const body = ranking.tBodies[0];
+  const buttons = all("[data-sort]");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  all("tr", body).forEach((row, index) => (row.style.viewTransitionName = `row-${index}`));
+  for (const button of buttons) {
     button.addEventListener("click", () => {
-      const now = head.getAttribute("aria-sort");
-      const words = typeof value(body.rows[0], index) === "string";
-      const down = now ? now === "ascending" : !words && index !== 0;
-      for (const other of heads) other.removeAttribute("aria-sort");
-      head.setAttribute("aria-sort", down ? "descending" : "ascending");
-      const rows = [...body.rows].sort((a, b) => {
-        const [x, y] = [value(a, index), value(b, index)];
-        const order = words ? x.localeCompare(y, document.documentElement.lang) : x - y;
-        return down ? -order : order;
-      });
-      body.append(...rows);
+      const key = button.dataset.sort;
+      const down = key === "rank" ? 1 : -1;
+      const move = () => {
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+        const first = (row) => Number(row.dataset.rank);
+        body.append(...[...body.rows].sort((a, b) => down * (a.dataset[key] - b.dataset[key]) || first(a) - first(b)));
+      };
+      if (document.startViewTransition && !calm.matches) document.startViewTransition(move);
+      else move();
     });
-  });
+  }
 }
 
-// The report: point at a statement to see its quotes, or at a quote to see what rests on it.
-const beside = matchMedia("(min-width: 72rem)");
-for (const problem of all("[data-problem]")) {
-  const margin = problem.querySelector(".margin");
-  const quotes = new Map(all("[data-quote]", problem).map((quote) => [quote.dataset.quote, quote]));
-  const claims = all("[data-cites]", problem).map((node) => ({ node, cites: node.dataset.cites.split(" ").filter(Boolean) }));
-  if (!margin) continue;
-  const clear = () => {
-    problem.classList.remove("focus");
-    for (const quote of quotes.values()) quote.classList.remove("hit");
-    for (const { node } of claims) node.classList.remove("cited");
-  };
-  const reach = (quote) => {
-    const top = quote.offsetTop - margin.offsetTop;
-    if (top < margin.scrollTop || top + quote.offsetHeight > margin.scrollTop + margin.clientHeight) margin.scrollTo({ top: Math.max(top - 48, 0) });
-  };
-  const show = (cites) => {
-    clear();
-    const hits = cites.map((id) => quotes.get(id)).filter(Boolean);
-    if (!hits.length) return;
-    problem.classList.add("focus");
-    for (const quote of hits) quote.classList.add("hit");
-    if (beside.matches) reach(hits.reduce((a, b) => (a.offsetTop < b.offsetTop ? a : b)));
-  };
-  for (const { node, cites } of claims) {
-    node.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && beside.matches && show(cites));
-    node.addEventListener("pointerleave", clear);
-    node.addEventListener("focusin", () => show(cites));
-    node.addEventListener("focusout", clear);
-    for (const link of all(".ref", node)) {
-      link.addEventListener("click", (event) => {
-        const quote = quotes.get(link.hash.split("-").pop());
-        if (!beside.matches || !quote) return;
-        event.preventDefault();
-        reach(quote);
-      });
-    }
-  }
-  for (const [id, quote] of quotes) {
-    const mark = () => {
-      clear();
-      for (const { node, cites } of claims) node.classList.toggle("cited", cites.includes(id));
-    };
-    quote.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && mark());
-    quote.addEventListener("pointerleave", clear);
+// A quote and the dot of the person who wrote it light up together.
+for (const chapter of all(".chapter")) {
+  const dots = all(".portrait > :first-child .dot", chapter);
+  for (const quote of all("[data-person]", chapter)) {
+    const dot = dots[Number(quote.dataset.person)];
+    if (!dot) continue;
+    const light = (on) => () => [dot, quote.querySelector(".dot")].forEach((one) => one.classList.toggle("on", on));
+    quote.addEventListener("pointerenter", light(true));
+    quote.addEventListener("pointerleave", light(false));
   }
 }
+
+// A link to a quote opens the list that the quote is in.
+const reveal = () => {
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const list = target && target.closest("details.more:not([open])");
+  if (!list) return;
+  list.open = true;
+  target.scrollIntoView();
+};
+addEventListener("hashchange", reveal);
+reveal();
 
 // The value of a column in a chart follows the pointer. The same values are in the table below the chart.
 const tip = document.createElement("div");
 tip.className = "tip";
 tip.hidden = true;
-for (const chart of all(".trend svg")) {
+for (const chart of all(".chart svg")) {
   chart.addEventListener("pointermove", (event) => {
     const column = event.target.closest("[data-tip]");
     tip.hidden = !column;
@@ -230,18 +197,51 @@ for (const chart of all(".trend svg")) {
   chart.addEventListener("pointerleave", () => (tip.hidden = true));
 }
 
-// Show in the list of contents which part is being read.
-const links = new Map(all(".index a").map((link) => [link.hash.slice(1), link]));
-if (links.size) {
+// The bar above the report says which part is being read, and opens the list of all parts.
+const contents = document.querySelector(".contents");
+if (contents) {
+  const now = contents.querySelector("[data-now]");
+  const label = now.textContent;
+  const links = new Map(all("a", contents).map((link) => [link.hash.slice(1), link]));
   const parts = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
   const mark = () => {
-    const passed = parts.filter((part) => part.getBoundingClientRect().top < innerHeight * 0.3);
-    const current = passed.at(-1) || parts[0];
+    const current = parts.filter((part) => part.getBoundingClientRect().top < innerHeight * 0.35).at(-1);
     for (const [id, link] of links) {
-      if (id === current.id) link.setAttribute("aria-current", "true");
+      if (id === current?.id) link.setAttribute("aria-current", "true");
       else link.removeAttribute("aria-current");
     }
+    const link = current && links.get(current.id);
+    now.replaceChildren(...(link ? [...link.cloneNode(true).childNodes] : [label]));
   };
   addEventListener("scroll", () => requestAnimationFrame(mark), { passive: true });
   mark();
+  // The bar takes over the title and the download when they have scrolled out of view.
+  const bar = contents.closest(".local");
+  const early = ([seen]) => bar.classList.toggle("early", seen.isIntersecting);
+  new IntersectionObserver(early, { rootMargin: "-56px 0px 0px" }).observe(document.querySelector(".report > header"));
+  contents.addEventListener("click", (event) => event.target.closest("a") && (contents.open = false));
 }
+
+// What floats over the page closes when the user goes on with something else.
+const floating = "details:is(.above, .confirm, .contents)[open]";
+for (const kind of ["click", "focusin"]) {
+  document.addEventListener(kind, (event) => {
+    for (const box of all(floating)) if (!box.contains(event.target)) box.open = false;
+  });
+}
+document.addEventListener("keydown", (event) => {
+  const box = event.key === "Escape" && document.querySelector(floating);
+  if (!box) return;
+  box.open = false;
+  box.querySelector("summary").focus();
+});
+
+// What is folded away belongs to the report, so on paper it is shown.
+let folded = [];
+addEventListener("beforeprint", () => {
+  folded = all(".report .fact .more:not([open])");
+  for (const part of folded) part.open = true;
+});
+addEventListener("afterprint", () => {
+  for (const part of folded) part.open = false;
+});

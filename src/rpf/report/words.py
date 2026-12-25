@@ -2,22 +2,35 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Any
 
 from rpf import i18n
-from rpf.models import Claim, Lang, ProblemReport, Quote, Report
-from rpf.pipeline.rank import severity_word
+from rpf.models import Claim, Lang, ProblemReport, Quote, Report, SeverityPart
+from rpf.pipeline.rank import IMPACT, severity_word
+from rpf.report import figures
 
-# Order of the parts under each problem. Description comes first and stands without a heading.
-SECTIONS = (
-    "arises", "who", "situations", "causes", "short_term", "long_term", "coping", "solutions", "shortcomings",
-    "contradictions", "opportunities",
-)  # fmt: skip
 OVERALL = ("themes", "links", "root_causes", "hard", "opportunities")
 LIMITS = ("not_representative", "dissatisfied", "order", "not_verified", "ai")
 FEW_PEOPLE = 5
-# A share of fewer texts than this in a month says nothing.
-FEW_TEXTS = 5
+
+
+@dataclass(frozen=True)
+class Loss:
+    """What a number of people say about one kind of loss."""
+
+    name: str
+    people: int
+    # How many of them are at level 1, 2 and 3. Empty in reports from before it was saved.
+    levels: list[int]
+    # The level that most of them reach, as a number and in words, and the heading for those words.
+    typical: int
+    words: str
+    says: str
+
+
+# A problem and what it costs people, with None for every kind of loss that nobody mentions.
+LossRow = tuple[ProblemReport, list[Loss | None]]
 
 
 def split_quote(quote: Quote) -> tuple[str, str, str]:
@@ -31,15 +44,27 @@ def split_quote(quote: Quote) -> tuple[str, str, str]:
     return quote.context[:at], quote.context[at:end], quote.context[end:]
 
 
+def address(url: str) -> str:
+    """A link in a form that is short enough to read, and that still leads there when it is typed."""
+    path = url.removeprefix("https://www.reddit.com/")
+    parts = path.split("/")
+    return "/".join(parts[:4]) if path != url and parts[0] == "r" and parts[2:3] == ["comments"] else path
+
+
 def _first_upper(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
 class Words:
-    def __init__(self, report: Report, lang: Lang | None = None):
+    def __init__(self, report: Report, lang: Lang | None = None, plain: bool = False):
         self.report = report
         self.lang: Lang = lang or report.language
-        self.t = i18n.translator(self.lang)
+        # A file that can show no colours has its own wording of the texts that speak of them.
+        self.plain = plain
+
+    def t(self, key: str, **values: object) -> str:
+        own = f"{key}.plain"
+        return i18n.text(self.lang, own if self.plain and i18n.has(own) else key, **values)
 
     # Numbers -----------------------------------------------------------------------------------------------
 
@@ -59,7 +84,22 @@ class Words:
     def severity_line(self, score: float) -> str:
         return f"{self.severity(score)}, {self.t('report.scale', value=self.n(score))}"
 
+    def month_share(self, value: float | None) -> str:
+        return self.t("report.trend_few") if value is None else self.share(value)
+
     # One problem -------------------------------------------------------------------------------------------
+
+    @staticmethod
+    def number(problem: str) -> str:
+        """What the reader calls a problem: its place, or a letter and a number for those outside the ranking. The
+        problem that a whole validation is about needs no number."""
+        return problem[1:] if problem.startswith("P") else "" if problem == "M" else problem
+
+    def called(self, problem: str) -> str:
+        """The number and title of a problem that is referred to."""
+        r = self.report
+        titles = {p.id: p.title for p in [*r.problems, *r.adjacent]} | {p["id"]: p["title"] for p in [*r.more, *r.weak]}
+        return f"{self.t('report.problem')} {self.number(problem)}: {titles.get(problem, '')}"
 
     def mark(self, claim: Claim) -> str:
         """What kind of statement it is. Empty for an observation, which is the normal case."""
@@ -72,6 +112,21 @@ class Words:
         key = "evidence.text" if p.authors_known else "evidence.text_unknown"
         people, discussions = self.count("people", p.authors), self.count("discussions", p.discussions)
         return self.t(key, people=people, discussions=discussions, mentions=self.count("texts", p.mentions))
+
+    def crowd(self, people: int, discussions: int) -> str:
+        return self.t(
+            "evidence.crowd", people=self.count("people", people), discussions=self.count("discussions", discussions)
+        )
+
+    def tally(self, pods: list[list[int]]) -> str:
+        """How many people are hit how hard, hardest first."""
+        found = [self.count(f"hit.{level}", n) for level, n in figures.tally(pods)]
+        return self.listing(found) if found else ""
+
+    def picture(self, people: int, discussions: int, pods: list[list[int]]) -> str:
+        """A picture of people in words, for those who cannot see it."""
+        parts = [self.crowd(people, discussions), self.tally(pods)]
+        return ": ".join(part for part in parts if part) + "."
 
     def frequency_details(self, p: ProblemReport) -> list[str]:
         out = [self.t("evidence.share", share=self.share(p.share_of_read))]
@@ -87,16 +142,35 @@ class Words:
             return self.t("evidence.no_opposite")
         return self.t("evidence.opposite", people=self.count("people", people))
 
-    def severity_reason(self, p: ProblemReport) -> str:
-        """Which losses the score rests on, most stated first, and what the texts leave out."""
+    def losses(self, p: ProblemReport) -> list[Loss]:
+        """What people say about how hard the problem hits them, most stated first."""
         stated = sorted((s for s in p.severity_parts if s.people), key=lambda s: (-s.people, -(s.level or 0)))
-        if not stated:
+        return [self._loss(part) for part in stated]
+
+    def _loss(self, part: SeverityPart) -> Loss:
+        typical = figures.typical(part)
+        name = _first_upper(self.t(f"{'loss' if i18n.has(f'loss.{part.dim}') else 'dim'}.{part.dim}"))
+        says = self.t("report.most_say" if any(part.levels) else "report.on_average")
+        return Loss(name, part.people, part.levels, typical, self.t(f"level.{part.dim}.{typical}"), says)
+
+    def unsaid(self, p: ProblemReport) -> str:
+        """The kinds of loss that no text mentions. They are unknown, not zero."""
+        silent = [self.t(f"dim.{s.dim}") for s in p.severity_parts if not s.people]
+        if len(silent) == len(p.severity_parts):
             return self.t("severity.nothing")
-        parts = [f"{self.t('dim.' + s.dim)} {self.n(s.level or 0, 1)} ({s.people})" for s in stated]
-        out = [self.t("severity.reason", parts=self.listing(parts))]
-        if silent := [self.t(f"dim.{s.dim}") for s in p.severity_parts if not s.people]:
-            out.append(self.t("severity.unknown", dims=self.listing(silent, "or")))
-        return " ".join(out)
+        return self.t("severity.unknown", dims=self.listing(silent, "or")) if silent else ""
+
+    def what_is_lost(self, problems: list[ProblemReport]) -> tuple[list[str], list[LossRow]]:
+        """Problems against kinds of loss: names of the columns, and one row for each problem."""
+        rows = []
+        for p in problems:
+            parts = {s.dim: s for s in p.severity_parts}
+            rows.append((p, [self._loss(parts[d]) if d in parts and parts[d].people else None for d in IMPACT]))
+        return [_first_upper(self.t(f"dim.{d}")) for d in IMPACT], rows
+
+    def lost_intro(self, rows: list[LossRow]) -> str:
+        known = any(any(loss.levels) for _, losses in rows for loss in losses if loss)
+        return self.t("report.lost_intro" if known else "report.lost_intro.average")
 
     def listing(self, items: list[str], word: str = "and") -> str:
         """a, b and c"""
@@ -111,24 +185,12 @@ class Words:
             f"trend.{status}", first=self.share(p.trend["first"]), second=self.share(p.trend["second"])
         )  # fmt: skip
 
-    @staticmethod
-    def trend_points(p: ProblemReport) -> list[tuple[str, float | None]]:
-        """Every month with the share of the read texts that mention the problem. None where too few were read."""
-        if p.trend.get("status", "unknown") == "unknown":
-            return []
-        read = {s["month"]: s for s in p.trend["series"]}
-        out: list[tuple[str, float | None]] = []
-        year, month = map(int, min(read).split("-"))
-        while (name := f"{year:04d}-{month:02d}") <= max(read):
-            known = read.get(name)
-            out.append((name, known["hits"] / known["read"] if known and known["read"] >= FEW_TEXTS else None))
-            year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-        return out
-
     def emotions(self, p: ProblemReport) -> str:
         if not p.emotions:
             return self.t("emotion.none")
-        parts = [f"{self.t('emotion.' + e['name'])} ({self.count('people', e['people'])})" for e in p.emotions]
+        # The first number says what is counted, the rest follow it.
+        numbers = [self.count("people", p.emotions[0]["people"]), *(self.n(e["people"]) for e in p.emotions[1:])]
+        parts = [f"{self.t('emotion.' + e['name'])} ({n})" for e, n in zip(p.emotions, numbers, strict=True)]
         return _first_upper(self.listing(parts)) + "."
 
     def uncertainties(self, p: ProblemReport) -> list[str]:
@@ -145,26 +207,51 @@ class Words:
             out.append(self.t("report.no_deep_facet" if validating else "report.no_deep", n=len(self.report.problems)))
         return out + p.missing
 
-    def score_rows(self, p: ProblemReport) -> list[tuple[str, float, float, float]]:
-        """Name, value, weight and points for every part of the score."""
-        values = {
-            "frequency": p.frequency, "severity": p.severity, "consequences": p.consequences_score, "spread": p.spread,
-        }  # fmt: skip
-        weights = self.report.method.get("weights", {})
-        if self.report.method.get("ranking", "combined") != "combined":
-            weights = {}
-        return [
-            (self.t(f"report.{'consequences_score' if k == 'consequences' else k}"), values[k], weights.get(k, 1.0), v)
-            for k, v in p.parts.items()
-        ]
+    def scores(self, problems: list[ProblemReport]) -> tuple[list[str], list[tuple[ProblemReport, list[str]]]]:
+        """How every score was computed: names of the columns with their weights, and one row for each problem."""
+        parts = list(problems[0].parts) if problems else []
+        weights = self.report.method.get("weights", {}) if len(parts) > 1 else {}
+        columns = [self.t(f"report.{'consequences_score' if k == 'consequences' else k}") for k in parts]
+        if weights:
+            columns = [f"{name}, {self.share(weights.get(k, 1.0))}" for name, k in zip(columns, parts, strict=True)]
+        rows = []
+        for p in problems:
+            values = {
+                "frequency": p.frequency, "severity": p.severity, "consequences": p.consequences_score,
+                "spread": p.spread,
+            }  # fmt: skip
+            cells = [self.n(values[k], 1) for k in parts]
+            rows.append((p, [*cells, self.n(p.evidence_factor, 3), self.n(p.score, 1)]))
+        return [*columns, self.t("report.factor"), self.t("report.score")], rows
 
-    def score_note(self, p: ProblemReport) -> str:
-        if p.evidence_factor >= 1:
-            return ""
-        factor = self.n(p.evidence_factor, 2)
-        return self.t("report.score_factor", factor=factor, people=self.count("people", p.authors))
+    def where(self, p: ProblemReport) -> tuple[list[str], list[list[str]]]:
+        """People per subreddit, for problems that are found in more than one."""
+        columns = [self.t(f"report.{name}") for name in ("subreddit", "people", "read", "per_100")]
+        rows = [
+            [f"r/{s['name']}", self.n(s["people"]), self.n(s["read"]), self.n(s["per_100"], 1)] for s in p.subreddits
+        ]
+        return columns, rows if len(rows) > 1 else []
 
     # The whole report --------------------------------------------------------------------------------------
+
+    def how_to_read(self) -> list[tuple[str, str]]:
+        return [(self.t(f"how.{name}"), self.t(f"how.{name}.text")) for name in ("numbers", "marks", "quotes")]
+
+    def in_short(self) -> str:
+        """The result in one sentence."""
+        if self.report.verdict:
+            return f"{self.t('verdict.' + self.report.verdict['code'])}."
+        counts = self.report.method.get("counts", {})
+        if not counts.get("people"):
+            return ""
+        return self.t(
+            "report.in_short", people=self.count("people", counts["people"]),
+            problems=self.count("problems", counts.get("problems", 0)), texts=self.count("read_texts", counts["read"]),
+            subreddits=self.count("subreddits", self._subreddits_read()),
+        )  # fmt: skip
+
+    def _subreddits_read(self) -> int:
+        return sum(s["read"] > 0 for s in self.report.method.get("subreddits", []))
 
     def kind(self) -> str:
         return self.t(f"report.mode_{self.report.request['mode']}")
@@ -191,28 +278,17 @@ class Words:
 
     def material(self) -> str:
         counts = self.report.method.get("counts", {})
-        subs = sum(s["read"] > 0 for s in self.report.method.get("subreddits", []))
         texts = self.count("texts", counts.get("read", 0))
-        return self.t("fact.material_text", texts=texts, subreddits=self.count("subreddits", subs))
+        subreddits = self.count("subreddits", self._subreddits_read())
+        return self.t("fact.material_text", texts=texts, subreddits=subreddits)
 
-    def verdict(self) -> dict[str, str] | None:
-        v = self.report.verdict
-        if not v:
-            return None
-        missing = v["code"] in ("insufficient", "contradicted")
-        return {
-            "code": v["code"],
-            "headline": self.t(f"verdict.{v['code']}"),
-            "text": self.t(
-                "verdict.text", people=self.count("people", v["people"]),
-                discussions=self.count("discussions", v["discussions"]), against=self.against(v["against"]),
-                texts=self.count("texts", v["read"]),
-            ),
-            "rule": self.t(
-                "verdict.rule", strong=self.count("people", v["strong"]), minimum=self.count("people", v["minimum"])
-            ),
-            "note": self.t("verdict.absence" if missing else "verdict.not_proof"),
-        }  # fmt: skip
+    def verdict_rule(self) -> str:
+        """What the conclusion of a validation does not say, and the rule it follows."""
+        if not (v := self.report.verdict):
+            return ""
+        note = "verdict.absence" if v["code"] in ("insufficient", "contradicted") else "verdict.not_proof"
+        strong, minimum = self.count("people", v["strong"]), self.count("people", v["minimum"])
+        return f"{self.t(note)} {self.t('verdict.rule', strong=strong, minimum=minimum)}"
 
     def notices(self) -> list[str]:
         return [self.notice(n) for n in self.report.notices]
@@ -236,7 +312,7 @@ class Words:
         return [*self.notices(), *(self.t(f"limit.{name}") for name in LIMITS)]
 
     def method(self) -> list[tuple[str, list[str]]]:
-        """How the analysis was made, as headings with sentences."""
+        """How the analysis was made, as sentences under the name of each part."""
         t, m = self.t, self.report.method
         counts, reading = m.get("counts", {}), m.get("reading") or {}
         data = [t(f"method.source_{m['source']}")]
@@ -284,18 +360,33 @@ class Words:
             named = {role: self.listing(names) if names else "?" for role, names in models.items()}
             used = [t("method.models", **named)] if any(models.values()) else []
         out = [("data", data), ("reading", read), ("scores", scores), ("models", used)]
-        return [(t(f"method.heading.{name}"), lines) for name, lines in out if lines]
+        return [(name, lines) for name, lines in out if lines]
 
     def _filtered(self, counts: dict[str, Any]) -> str:
-        kept = self.count("texts", counts["kept"])
+        kept, removed = self.count("texts", counts["kept"]), self._removed(counts)
+        if not removed:
+            return self.t("method.filtered_none", kept=kept)
+        return self.t("method.filtered", kept=kept, removed=removed)
+
+    def _removed(self, counts: dict[str, Any]) -> str:
         gone = [
             self.count(f"filter.{name}", counts["filtered"][name])
             for name in ("duplicates", "ads", "too_short", "other_language", "other_kind")
             if counts.get("filtered", {}).get(name)
         ]
-        if not gone:
-            return self.t("method.filtered_none", kept=kept)
-        return self.t("method.filtered", kept=kept, removed=self.listing(gone))
+        return self.listing(gone) if gone else ""
+
+    def flow(self) -> list[tuple[str, int, float | None]]:
+        """From everything that was collected to the problems. The share is of the collected texts."""
+        counts = self.report.method.get("counts", {})
+        collected = counts.get("posts", 0) + counts.get("comments", 0)
+        texts = [("collected", collected), ("kept", counts.get("kept")), ("read", counts.get("read"))]
+        rest = [(name, counts.get(name)) for name in ("mentions", "people", "problems")]
+        return [
+            (self.t(f"flow.{name}"), n, n / collected if (name, n) in texts and collected else None)
+            for name, n in [*texts, *rest]
+            if n is not None
+        ]
 
     def _probe(self, probe: dict[str, int]) -> str:
         return self.t(
@@ -327,9 +418,9 @@ class Words:
             if check.id == "missed":
                 line = self._probe(v)
             elif check.id == "quotes":
-                line = self.t(
-                    "qa.quotes.text", ok=self.n(v["ok"]), total=self.count("mentions", v["total"]), dropped=v["dropped"]
-                )
+                line = self.t("qa.quotes.text", ok=self.n(v["ok"]), total=self.count("mentions", v["total"]))
+                if v["dropped"]:
+                    line += " " + self.t("qa.quotes.dropped", dropped=self.count("mentions", v["dropped"]))
             elif check.id == "members":
                 line = self.t("qa.members.text", checked=self.count("mentions", v["checked"]), moved=self.n(v["moved"]))
             elif check.id == "claims":
@@ -352,6 +443,20 @@ class Words:
                 line = self.t(f"qa.{check.id}.{'text' if check.ok else 'bad'}")
             out.append((check.ok, self.t(f"qa.{check.id}"), line))
         return out
+
+    def spending(self) -> tuple[list[str], list[list[str]]]:
+        """What every step of the analysis asked of the AI models."""
+        columns = [self.t(f"usage.{name}") for name in ("step", "model", "calls", "tokens_in", "tokens_out", "cost")]
+        if self.report.demo or not self.report.usage.get("calls"):
+            return columns, []
+        return columns, [
+            [
+                self.t(f"estimate.{s['step']}") if i18n.has(f"estimate.{s['step']}") else s["step"], s["model"],
+                self.n(s["calls"] - s["cached_calls"]), self.n(s["tokens_in"]), self.n(s["tokens_out"]),
+                self.n(s["cost"], 3),
+            ]
+            for s in self.report.usage["steps"]
+        ]  # fmt: skip
 
     def usage(self) -> list[str]:
         u = self.report.usage

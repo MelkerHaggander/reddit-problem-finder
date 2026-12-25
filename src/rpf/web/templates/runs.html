@@ -1,40 +1,25 @@
 {% extends "base.html" %}
+{% import "_macros.html" as m %}
 {% block title %}{{ t('nav.runs') }}{% endblock %}
 {% block main %}
 <h1>{{ t('nav.runs') }}</h1>
 {% if not runs %}
-<p>{{ t('runs.empty') }}</p>
-<p><a class="button primary" href="/">{{ t('nav.new') }}</a></p>
+<p class="lead">{{ t('runs.empty') }}</p>
+<p class="after"><a class="button primary" href="/">{{ t('nav.new') }}</a></p>
 {% else %}
-<div class="scroll" tabindex="0" role="region" aria-label="{{ t('nav.runs') }}">
-<table class="list">
-  <thead><tr>
-    <th>{{ t('runs.title') }}</th><th>{{ t('runs.type') }}</th><th>{{ t('runs.created') }}</th>
-    <th>{{ t('runs.status') }}</th><th class="num">{{ t('runs.cost') }}</th><th><span class="hidden">{{ t('runs.delete') }}</span></th>
-  </tr></thead>
-  <tbody>
+<ul class="group runs">
   {% for r in runs %}
-  <tr>
-    <td class="main"><a href="/analyses/{{ r.id }}">{{ r.title }}</a>{% if r.demo %} <span class="tag">{{ t('runs.demo') }}</span>{% endif %}</td>
-    <td>{{ t('report.mode_' ~ r.mode) }}</td>
-    <td class="nowrap">{{ r.created }}</td>
-    <td><span class="state {{ r.status }}">{{ t('status.' ~ r.status) }}</span></td>
-    <td class="num nowrap">{{ r.cost }}</td>
-    <td>
-      <details class="confirm">
-        <summary>{{ t('runs.delete') }}<span class="hidden"> {{ r.title }}</span></summary>
-        <form method="post" action="/analyses/{{ r.id }}/delete">
-          <p>{{ t('runs.delete_text') }}</p>
-          <button class="danger">{{ t('runs.delete_yes') }}</button>
-        </form>
-      </details>
-    </td>
-  </tr>
+  <li class="cell">
+    <div class="what">
+      <h2><a href="/analyses/{{ r.id }}">{{ r.title }}</a></h2>
+      <p class="hint">{{ t('report.mode_' ~ r.mode) }}, <span class="nowrap">{{ r.created }}</span>{% if r.demo %}. {{ t('run.demo') }}{% endif %}</p>
+    </div>
+    <p class="state {{ r.status }}">{{ t('status.' ~ r.status) }}<span class="hint">{{ t('runs.cost') }} {{ r.cost }}</span></p>
+    {{ m.confirm('/analyses/' ~ r.id ~ '/delete', t('runs.delete'), r.title, t('runs.delete_text'), t('runs.delete_yes')) }}
+  </li>
   {% endfor %}
-  </tbody>
-</table>
-</div>
-<section class="narrow">
+</ul>
+<section>
   <h2>{{ t('runs.spent') }}</h2>
   <p>{{ t('runs.spent_text', total=spent.total, month=spent.month) }}</p>
   <p class="hint">{{ t('runs.spent_note') }}</p>

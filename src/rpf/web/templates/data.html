@@ -5,57 +5,68 @@
 {% if importing %}<noscript><meta http-equiv="refresh" content="5"></noscript>{% endif %}
 {% endblock %}
 {% block main %}
-<div class="two">
-<div>
-  <h1>{{ t('data.title') }}</h1>
-  <p class="intro">{{ t('data.intro') }}</p>
-  <form method="post" action="/data/import" class="sheet fields" data-upload data-sending="{{ t('data.sending') }}" data-failed="{{ t('import.upload_broken') }}">
-    <h2>{{ t('data.import') }}</h2>
-    <div class="field{{ ' bad' if errors.get('paths') }}">
+<h1>{{ t('data.title') }}</h1>
+<p class="lead">{{ t('data.intro') }}</p>
+
+<section>
+<h2>{{ t('data.import') }}</h2>
+<form method="post" action="/data/import" data-upload data-sending="{{ t('data.sending') }}" data-failed="{{ t('import.upload_broken') }}">
+  <div class="group">
+    <div class="cell full{{ ' bad' if errors.get('paths') }}">
       <div data-js-only hidden>
         <label for="files">{{ t('data.files') }}</label>
         <p class="hint" id="files-hint">{{ t('data.files.hint') }}</p>
-        <input type="file" id="files" multiple aria-describedby="files-hint">
+        {# The field is as large as the area, so files can be dropped anywhere on it. #}
+        <input type="file" id="files" class="drop" multiple aria-describedby="files-hint">
       </div>
       {# Open for those who browse without scripts, since the file field needs one. #}
       <details open{% if not typed.get('paths') and errors.get('paths') != 'path_missing' %} data-js-closed{% endif %}>
-        <summary>{{ t('data.paths') }}</summary>
+        <summary class="link">{{ t('data.paths') }}</summary>
         <p class="hint" id="paths-hint">{{ t('data.paths.hint') }}</p>
         <textarea id="paths" name="paths" rows="2" spellcheck="false" autocapitalize="none" aria-label="{{ t('data.paths') }}" {{ m.describe(errors, 'paths', true) }}>{{ typed.get('paths', '') }}</textarea>
       </details>
       {{ m.error(t, errors, 'paths') }}
     </div>
-    {% call m.field(t, errors, 'subs', t('data.subs'), t('need.optional'), t('data.subs.hint')) %}
+    {% call m.cell(t, errors, 'subs', t('data.subs'), t('data.subs.hint'), t('need.optional')) %}
     <input id="subs" name="subs" value="{{ typed.get('subs', '') }}" autocapitalize="none" spellcheck="false" {{ m.describe(errors, 'subs', true) }}>
     {% endcall %}
-    <div class="field{{ ' bad' if errors.get('rights') }}">
-      <label class="option"><input type="checkbox" name="rights" id="rights" value="1" required {{ m.describe(errors, 'rights') }}> <span>{{ t('data.rights') }}</span></label>
-      {{ m.error(t, errors, 'rights') }}
+    <div class="cell choice{{ ' bad' if errors.get('rights') }}">
+      <input type="checkbox" name="rights" id="rights" value="1" required {{ m.describe(errors, 'rights') }}>
+      <div><label for="rights">{{ t('data.rights') }}</label>{{ m.error(t, errors, 'rights') }}</div>
     </div>
-    <div class="row">
-      <button class="primary">{{ t('data.start') }}</button>
-      <span class="hint" role="status" data-status></span>
-    </div>
-  </form>
+  </div>
+  <p class="row after">
+    <button class="primary">{{ t('data.start') }}</button>
+    <span class="hint" role="status" data-status></span>
+  </p>
+</form>
+</section>
 
+<section>
   <h2>{{ t('data.yours') }}</h2>
   <div {% if importing %}data-poll="/data/list" data-lost="{{ t('ui.lost') }}"{% endif %}>{% include "_datasets.html" %}</div>
-</div>
-<aside class="help">
+</section>
+
+<section>
   <h2>{{ t('data.where') }}</h2>
-  <p>{{ t('data.where.text') }}</p>
-  <dl>
+  <p class="under">{{ t('data.where.text') }}</p>
+  <dl class="columns">
     {% for name in ('own', 'research', 'archive', 'api') %}
-    <dt>{{ t('data.where.' ~ name) }}</dt><dd>{{ t('data.where.' ~ name ~ '.text') }}</dd>
+    <div><dt>{{ t('data.where.' ~ name) }}</dt><dd>{{ t('data.where.' ~ name ~ '.text') }}</dd></div>
     {% endfor %}
   </dl>
-  <h2>{{ t('data.formats') }}</h2>
-  <ul>
-    {% for name in ('lines', 'packed', 'json', 'csv') %}<li>{{ t('data.formats.' ~ name) }}</li>
-    {% endfor %}
-  </ul>
-  <h2>{{ t('data.private') }}</h2>
-  <p>{{ t('data.private.text') }}</p>
-</aside>
+</section>
+<div class="beside">
+  <section>
+    <h2>{{ t('data.formats') }}</h2>
+    <ul class="points">
+      {% for name in ('lines', 'packed', 'json', 'csv') %}<li>{{ t('data.formats.' ~ name) }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section>
+    <h2>{{ t('data.private') }}</h2>
+    <p>{{ t('data.private.text') }}</p>
+  </section>
 </div>
 {% endblock %}

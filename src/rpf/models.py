@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from calendar import monthrange
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
@@ -92,14 +93,11 @@ class AnalysisRequest(BaseModel):
         return self.problem if self.mode == "validate" else self.area
 
 
-def default_period(today: date | None = None) -> tuple[date, date]:
-    """The last 12 months."""
+def default_period(today: date | None = None, months: int = 12) -> tuple[date, date]:
+    """The last months, up to today. Ends on the last day of the month when the day does not exist (29 February)."""
     end = today or datetime.now(UTC).date()
-    try:
-        start = end.replace(year=end.year - 1)
-    except ValueError:  # 29 February
-        start = end.replace(year=end.year - 1, day=28)
-    return start, end
+    year, month = divmod(end.year * 12 + end.month - 1 - months, 12)
+    return date(year, month + 1, min(end.day, monthrange(year, month + 1)[1])), end
 
 
 class PlannedSubreddit(BaseModel):
@@ -145,12 +143,16 @@ class Quote(BaseModel):
     link: str = ""
     indirect: bool = False
     opposite: bool = False
+    # Which of the dots in ProblemReport.pods wrote it, counted from 0. None when the writer is not counted.
+    person: int | None = None
 
 
 class SeverityPart(BaseModel):
     dim: str
     level: float | None = None
     people: int = 0
+    # How many people are at level 1, 2 and 3.
+    levels: list[int] = []
 
 
 class ProblemReport(BaseModel):
@@ -166,6 +168,8 @@ class ProblemReport(BaseModel):
     authors_known: bool = True
     general: int = 0
     discussions: int = 0
+    # Every person once, grouped by discussion, as how hard they are hit: 0 (states no loss) to 3.
+    pods: list[list[int]] = []
     subreddits: list[dict[str, Any]] = []
     share_of_read: float = 0.0
     indirect_share: float = 0.0

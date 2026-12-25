@@ -19,7 +19,7 @@ terminal ── cli (Typer) ─────────────────�
 | `llm/` | Provider list with prices and terms, adapters, and the gateway that every call passes |
 | `sources/` | File import, Reddit's API, the demo |
 | `text/`, `embed.py` | Cleaning, privacy, language, problem signals, local sentence vectors |
-| `report/` | Collects the verified data once, then writes page, PDF, Markdown and JSON from it |
+| `report/` | Collects the verified data once, then writes page, PDF, Markdown and JSON from it. `words.py` holds the wording and `figures.py` the values behind the pictures, for all formats. |
 | `resources/` | Provider list, texts in Swedish and English, word signals, labelled examples, fonts |
 
 ## The steps
@@ -101,6 +101,7 @@ The adapters speak two formats: Anthropic's own SDK, and the OpenAI format over 
 | Update prices | Edit `resources/models.yaml`. The date in `checked` is shown to the user. |
 | Change weights or thresholds | Constants at the top of `pipeline/rank.py`, `detect.py` and `group.py` |
 | Add a source | Yield records in the shape of `sources/files.py:normalise` |
+| Change the look | Colours and sizes stand at the top of `web/static/app.css` for the pages and of `report/layout.py` for the PDF |
 | Add a language in the interface | Add a column in `resources/ui.yaml` and `text.yaml`, and its code to `LANGS` in `i18n.py` |
 
 Tests: `pytest` runs everything without internet or keys. The scripts in `benchmarks/` measure speed, memory and quality. See [results](results.md).

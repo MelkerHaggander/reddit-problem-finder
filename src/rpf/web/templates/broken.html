@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('broken.title') }}{% endblock %}
 {% block main %}
-<div class="narrow">
-  <h1>{{ t('broken.title') }}</h1>
-  <p>{{ t('broken.text') }}</p>
-  <p><code>{{ log_file }}</code></p>
-</div>
+<h1>{{ t('broken.title') }}</h1>
+<p class="lead">{{ t('broken.text') }}</p>
+<p class="after"><code>{{ log_file }}</code></p>
 {% endblock %}

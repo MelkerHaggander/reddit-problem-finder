@@ -1,9 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('missing.title') }}{% endblock %}
 {% block main %}
-<div class="narrow">
-  <h1>{{ t('missing.title') }}</h1>
-  <p>{{ t('missing.text') }}</p>
-  <p><a href="/analyses">{{ t('missing.link') }}</a></p>
-</div>
+<h1>{{ t('missing.title') }}</h1>
+<p class="lead">{{ t('missing.text') }}</p>
+<p class="after"><a class="button primary" href="/analyses">{{ t('missing.link') }}</a></p>
 {% endblock %}

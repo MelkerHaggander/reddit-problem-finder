@@ -81,6 +81,7 @@ def severity(people: list[dict[str, int]]) -> dict[str, Any]:
                 "dim": d,
                 "level": round(sum(stated[d]) / len(stated[d]), 1) if d in stated else None,
                 "people": len(stated[d]),
+                "levels": [stated[d].count(n) for n in (1, 2, 3)],
             }
             for d in DIMENSIONS
         ],
@@ -146,12 +147,45 @@ def person_of(row: Any) -> str:
     return row["author"] or f"?{row['thread']}"
 
 
+def counted(row: Any) -> bool:
+    """General claims ("everybody knows that...") are shown but do not count as people with the problem."""
+    return row["kind"] == "problem" and row["holder"] != "general"
+
+
+def pods(rows: Iterable[Any]) -> list[list[tuple[str, int]]]:
+    """Every counted person once, in one of the discussions they wrote in, with how hard they are hit.
+
+    The pictures in the report draw this: a dot for each person, a capsule for each discussion. How hard someone is hit
+    is the highest level among what they lose, and 0 when they say nothing about a loss.
+    """
+    hit: dict[str, int] = {}
+    threads: dict[str, dict[str, None]] = defaultdict(dict)
+    for row in rows:
+        if counted(row):
+            who, dims = person_of(row), json.loads(row["data"])["severity"]
+            hit[who] = max(hit.get(who, 0), *(dims.get(d, 0) for d in IMPACT))
+            threads[row["thread"]][who] = None
+    # A person who wrote in several discussions is drawn in the one that would otherwise stand empty.
+    placed: dict[str, list[str]] = {}
+    left = set(hit)
+    written_in = Counter(who for people in threads.values() for who in people)
+    for thread, people in sorted(threads.items(), key=lambda item: len(item[1])):
+        if free := [who for who in people if who in left]:
+            placed[thread] = [min(free, key=lambda who: written_in[who])]
+            left.discard(placed[thread][0])
+    for thread, people in threads.items():
+        rest = [who for who in people if who in left]
+        placed.setdefault(thread, []).extend(rest)
+        left.difference_update(rest)
+    out = [sorted(((who, hit[who]) for who in people), key=lambda one: -one[1]) for people in placed.values() if people]
+    return sorted(out, key=lambda pod: (-len(pod), [-level for _, level in pod]))
+
+
 def measure(rows: Iterable[Any], base: dict[str, Any]) -> dict[str, Any]:
     """Count one problem. `rows` are its mentions joined with their texts."""
     rows = list(rows)
     problem = [r for r in rows if r["kind"] == "problem"]
-    # General claims ("everybody knows that...") are shown but do not count as people with the problem.
-    own = [r for r in problem if r["holder"] != "general"]
+    own = [r for r in problem if counted(r)]
     people: dict[str, dict[str, int]] = {}
     emotions: dict[str, str] = {}
     concrete: set[str] = set()
@@ -267,11 +301,12 @@ def rank(job: Job) -> None:
         if request.mode == "validate":
             _whole_problem(job, con, base, profile, read_subs)
     enough = sum(i["evidence_level"] != "insufficient" for i in items["core"])
-    job.count(ranked=enough, weak=len(items["core"]) - enough)
+    people = {person_of(m) for m in main_mentions(run) if counted(m)}
+    job.count(ranked=enough, weak=len(items["core"]) - enough, people=len(people))
 
 
 def main_mentions(run: Db) -> list[Any]:
-    """In a validation: every mention of the problem the user asked about, for and against."""
+    """Every mention of the core problems, for and against. In a validation this is the problem the user asked about."""
     inside = "(SELECT id FROM problems WHERE kind='core')"
     return run.query(
         MENTION_SQL + f"AND ((m.kind='problem' AND m.problem IN {inside}) OR (m.kind='opposite' AND "

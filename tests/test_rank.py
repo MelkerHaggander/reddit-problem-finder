@@ -52,6 +52,30 @@ def test_a_person_who_says_it_twice_counts_with_the_worst_level():
     assert twice["severity"] == once["severity"]
 
 
+def drawn(rows):
+    return [[level for _, level in pod] for pod in r.pods(rows)]
+
+
+def test_the_picture_has_every_person_once():
+    """One dot for each person and one capsule for each discussion, with the hardest hit first."""
+    rows = [
+        row(1, "a", "t1", severity={"time": 1}), row(2, "a", "t1", severity={"harm": 3}), row(3, "b", "t1"),
+        row(4, "c", "t2", severity={"money": 2, "recurrence": 3}), row(5, "d", "t2", holder="general"),
+        row(6, "e", "t2", kind="opposite"),
+    ]  # fmt: skip
+    assert drawn(rows) == [[3, 0], [2]]
+    # Anger, and that it happens every day, is not a loss.
+    assert drawn([row(1, "a", severity={"frustration": 3, "recurrence": 3})]) == [[0]]
+
+
+def test_a_person_in_several_discussions_is_drawn_where_the_picture_needs_them():
+    rows = [row(1, "a", "t1"), row(2, "b", "t1"), row(3, "a", "t2"), row(4, "", "t3"), row(5, "", "t3")]
+    m = r.measure(rows, BASE)
+    assert drawn(rows) == [[0], [0], [0]] and (m["authors"], m["discussions"]) == (3, 3)
+    # One person alone in two discussions is still one person.
+    assert drawn([row(1, "a", "t1"), row(2, "a", "t2")]) == [[0]]
+
+
 # Severity ----------------------------------------------------------------------------------------------------
 
 
@@ -81,8 +105,8 @@ def test_an_angry_tone_is_not_severity():
 def test_missing_facts_are_marked_and_not_filled_in():
     result = r.severity([{"time": 2}, {}])
     parts = {p["dim"]: p for p in result["parts"]}
-    assert parts["time"] == {"dim": "time", "level": 2.0, "people": 1}
-    assert parts["money"] == {"dim": "money", "level": None, "people": 0}
+    assert parts["time"] == {"dim": "time", "level": 2.0, "people": 1, "levels": [0, 1, 0]}
+    assert parts["money"] == {"dim": "money", "level": None, "people": 0, "levels": [0, 0, 0]}
     assert result["known"] == round(1 / 9, 2)
 
 

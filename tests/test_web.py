@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import html
 import io
 import json
@@ -14,10 +15,25 @@ from fastapi.testclient import TestClient
 
 from rpf import i18n, paths
 from rpf.llm.providers import ProviderError
+from rpf.models import default_period
+from rpf.pipeline.job import run_dir
+from rpf.report.words import Words
 from rpf.settings import KeyStore, load_settings, save_settings
 from rpf.sources.demo import demo_request
 from rpf.web import app as web
-from tests.helpers import Model, demo_records, file_request, import_demo, notice, ready_for_files, start_engine
+from rpf.web import forms, views
+from tests.helpers import (
+    Model,
+    as_saved_before,
+    demo_records,
+    file_request,
+    import_demo,
+    notice,
+    ready_for_files,
+    said,
+    squeeze,
+    start_engine,
+)
 
 PORT = 8765
 BASE = f"http://127.0.0.1:{PORT}"
@@ -113,15 +129,27 @@ def test_pages_allow_nothing_from_outside(browser):
 # The way through ---------------------------------------------------------------------------------------------
 
 
-def test_from_demo_to_download(browser, engine):
-    answer = browser.post("/demo", data={"mode": "discover"})
+def all_there(page: str, report) -> bool:
+    """The page holds everything that the files hold, and draws every person once in the picture of a problem."""
+    seen = squeeze(html.unescape(re.sub(r"<[^>]+>", " ", page)))
+    missing = [part for part in said(report, Words(report)) if squeeze(part) not in seen]
+    assert not missing, missing[:3]
+    for p in [*report.problems, *report.adjacent]:
+        own = page.split(f'<section class="chapter" id="{p.id}">')[1].split('<p class="count">')[0]
+        assert len(re.findall(r'class="dot (?:l[0-3]|plain-dot)"', own)) == p.authors
+        assert own.count('class="pod"') == len(p.pods)
+    return True
+
+
+@pytest.mark.parametrize("mode", ["discover", "validate"])
+def test_from_demo_to_download(browser, engine, mode):
+    answer = browser.post("/demo", data={"mode": mode})
     assert answer.status_code == 303
     page = answer.headers["location"]
     run_id = page.rsplit("/", 1)[1]
     assert engine.wait(run_id, 60) == "done"
     text = browser.get(page).text
-    report = engine.report(run_id)
-    assert all(p.title in text for p in report.problems) and "SYNTHETIC DEMO" in text
+    assert all_there(text, engine.report(run_id)) and text.count("SYNTHETIC DEMO") > 1
     assert run_id in browser.get("/analyses").text
     kinds = {"pdf": b"%PDF-", "md": b"# ", "json": b"{"}
     for kind, start in kinds.items():
@@ -131,6 +159,36 @@ def test_from_demo_to_download(browser, engine):
     assert browser.get(f"{page}/report.exe").status_code == 404
     assert browser.post(f"{page}/delete").headers["location"] == "/analyses"
     assert browser.get(page).status_code == 404
+
+
+@pytest.mark.parametrize("mode", ["discover", "validate"])
+def test_a_report_from_an_earlier_version_still_opens(browser, engine, mode):
+    page = browser.post("/demo", data={"mode": mode}).headers["location"]
+    run_id = page.rsplit("/", 1)[1]
+    assert engine.wait(run_id, 60) == "done"
+    report = as_saved_before(engine.report(run_id))
+    (run_dir(run_id) / "report.json").write_text(report.model_dump_json(), encoding="utf-8")
+    text = browser.get(page).text
+    # Nobody knows how hard each of them was hit, so all have the same neutral dot.
+    assert all_there(text, report) and not re.search(r'class="dot l[0-3]"', text)
+    for kind in ("pdf", "md", "json"):
+        assert browser.get(f"{page}/report.{kind}").status_code == 200
+
+
+@pytest.mark.parametrize("lang", ["sv", "en"])
+@pytest.mark.parametrize("mode", ["discover", "validate"])
+def test_the_picture_on_the_start_page_is_the_demos_own(engine, mode, lang):
+    run_id = engine.create(demo_request(mode, lang))
+    engine.start(run_id)
+    assert engine.wait(run_id, 60) == "done"
+    p, example, t = engine.report(run_id).problems[0], views.EXAMPLE_PEOPLE[mode], i18n.translator(lang)
+    assert example["pods"] == p.pods
+    before, marked = t(f"demo.{mode}.before"), t(f"demo.{mode}.marked")
+    quote = next(q for q in p.quotes if q.text == marked.rstrip(".") or q.text == marked)
+    assert quote.person == example["person"][lang] and f"{before} {marked}" in quote.context
+    spelled = {5: ("fem", "five"), 6: ("sex", "six"), 10: ("Tio", "Ten"), 12: ("Tolv", "Twelve")}
+    people, discussions = (spelled[n][lang == "en"] for n in (p.authors, p.discussions))
+    assert re.match(rf"{people} \w+ (i|in) {discussions} \w+ ", t(f"demo.{mode}.count"))
 
 
 @pytest.mark.parametrize("mode", ["discover", "validate"])
@@ -245,14 +303,59 @@ def test_mistakes_are_explained_next_to_the_field(browser, change, code):
     assert i18n.has(f"error.{code}") and i18n.text("en", f"error.{code}") in answer.text
 
 
+def test_all_mistakes_are_shown_at_once(browser):
+    wrong = {"mode": "validate", "problem": "", "period": "own", "start": "yesterday", "top_n": "", "min_evidence": "?"}
+    text = browser.post("/analyses", data={**GOOD, **wrong, "budget_usd": "much"}).text
+    for code in ("problem_missing", "bad_date", "bad_min_evidence", "bad_budget_usd"):
+        assert i18n.text("en", f"error.{code}") in text, code
+
+
+@pytest.mark.parametrize(
+    ("today", "months", "start"),
+    [
+        ((2026, 12, 25), 12, (2025, 12, 25)), ((2026, 12, 25), 3, (2026, 9, 25)), ((2026, 1, 31), 24, (2024, 1, 31)),
+        # The day does not exist in every month.
+        ((2024, 2, 29), 12, (2023, 2, 28)), ((2026, 8, 31), 6, (2026, 2, 28)),
+    ],
+)  # fmt: skip
+def test_a_period_ends_today_and_starts_on_the_same_day(today, months, start):
+    assert default_period(dt.date(*today), months) == (dt.date(*start), dt.date(*today))
+
+
+def test_a_ready_made_period_goes_before_the_dates(engine):
+    base = forms.defaults(engine.app, load_settings(engine.app), "en")
+    old = {"start": "2026-01-01", "end": "2026-02-01"}
+    for months in forms.PERIODS:
+        request, values, _ = forms.read_request({**GOOD, **old, "period": months}, base)
+        assert (request.start, request.end) == default_period(months=int(months)) and values["period"] == months
+    # Two dates without a choice are dates that somebody typed.
+    for form in ({**GOOD, **old, "period": "own"}, {**GOOD, **old}):
+        request, values, _ = forms.read_request(form, base)
+        assert (request.start.isoformat(), request.end.isoformat()) == tuple(old.values())
+        assert values["period"] == "own"
+    request, values, _ = forms.read_request(GOOD, base)
+    assert (request.start, request.end) == default_period() and values["period"] == "12"
+
+
+@pytest.mark.parametrize(
+    ("sent_to", "form", "belongs_to"),
+    [
+        ("/analyses", {"mode": "discover"}, "/"), ("/data/import", {}, "/data"),
+        ("/settings/limits", {"budget_usd": "x"}, "/settings"),
+    ],
+)  # fmt: skip
+def test_the_menu_shows_where_you_are_after_a_mistake(browser, sent_to, form, belongs_to):
+    answer = browser.post(sent_to, data=form)
+    assert answer.status_code == 422
+    assert re.findall(r'<a href="([^"]+)" aria-current="page"', answer.text) == [belongs_to]
+
+
 def test_fields_of_the_other_mode_do_not_steer(browser, engine):
     ready_for_files(engine.app)
-    from rpf.web.forms import defaults, read_request
-
-    base = defaults(engine.app, load_settings(engine.app), "en")
-    request, _, _ = read_request({**GOOD, "problem": "An old text in a hidden field", "questions": "?"}, base)
+    base = forms.defaults(engine.app, load_settings(engine.app), "en")
+    request, _, _ = forms.read_request({**GOOD, "problem": "An old text in a hidden field", "questions": "?"}, base)
     assert request.problem == request.questions == ""
-    request, _, _ = read_request(
+    request, _, _ = forms.read_request(
         {"mode": "validate", "problem": "Double charting", "focus": "cost", "top_n": "3"}, base
     )
     assert request.focus == "" and request.top_n == 10
@@ -279,7 +382,7 @@ def test_upload_import_and_delete(browser, engine):
     content = "\n".join(map(json.dumps, demo_records())).encode()
     assert upload(browser, content, "nurses.jsonl").status_code == 303
     text = browser.get("/data").text
-    assert "nurses.jsonl" in text and "41 posts" in text and "54 comments" in text
+    assert "nurses.jsonl" in text and "41\u00a0posts" in text and "54\u00a0comments" in text
     # The app's copy of the file is gone, the imported texts are not.
     assert not list((paths.home() / "incoming").glob("*"))
     dataset_id = engine.app.value("SELECT id FROM datasets")
