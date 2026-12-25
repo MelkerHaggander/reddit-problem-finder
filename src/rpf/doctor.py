@@ -63,17 +63,17 @@ def _key(settings: Settings, keys: KeyStore, t: Callable[..., str]) -> tuple[Sta
 
 
 def _sentence_models(t: Callable[..., str], download: bool) -> Iterator[tuple[State, str]]:
-    for kind, (name, size) in MODELS.items():
-        if not is_downloaded(kind):
-            if not download:
-                yield "note", t("doctor.model.later", use=t(f"doctor.use.{kind}"), size=size)
-                continue
-            try:
-                get_embedder(kind)
-            except ModelUnavailable:
-                yield "bad", t("doctor.model.failed", use=t(f"doctor.use.{kind}"))
-                continue
-        yield "ok", t("doctor.model", use=t(f"doctor.use.{kind}"), name=name)
+    for kind, source in MODELS.items():
+        use = t(f"doctor.use.{kind}")
+        if not download and not is_downloaded(kind):
+            yield "note", t("doctor.model.later", use=use, size=source.size_mb)
+            continue
+        try:
+            get_embedder(kind)
+        except ModelUnavailable:
+            yield "bad", t("doctor.model.failed", use=use)
+        else:
+            yield "ok", t("doctor.model", use=use, name=source.name)
 
 
 def _reddit(settings: Settings, keys: KeyStore, t: Callable[..., str]) -> tuple[State, str]:

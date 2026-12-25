@@ -376,7 +376,7 @@ def _side_by_side(results: list[dict[str, Any]], lang: str) -> str:
 
 @cli.command()
 def doctor(
-    download: Annotated[bool, typer.Option(help="Download the local sentence models now, about 290 MB.")] = False,
+    download: Annotated[bool, typer.Option(help="Download the local sentence models now, about 170 MB.")] = False,
 ) -> None:
     """Check the installation, the keys and the local models. Costs nothing."""
     from rpf.doctor import checks

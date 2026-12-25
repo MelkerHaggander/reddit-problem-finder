@@ -86,7 +86,7 @@ def looks_like_ad(text: str) -> bool:
 
 
 def word_count(text: str) -> int:
-    return sum(1 for _ in _WORDS.finditer(text))
+    return len(_WORDS.findall(text))
 
 
 def content_hash(text: str) -> int:

@@ -1,4 +1,4 @@
-# Runs the unit tests on every push and pull request. They need no network and no API key.
+# Runs the tests on every push and pull request. They need no network and no API key.
 name: Tests
 
 on:
@@ -11,13 +11,17 @@ permissions:
 
 jobs:
   unit:
-    name: Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: ${{ matrix.system }}, Python ${{ matrix.python }}
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.13"] # the oldest version that pyproject.toml allows, and a newer one
+        include:
+          - { system: ubuntu, python: "3.11" } # the oldest version that pyproject.toml allows
+          - { system: ubuntu, python: "3.14" } # the newest
+          - { system: windows, python: "3.13" } # the version that the installation guide uses
+          - { system: macos, python: "3.13" }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -25,5 +29,7 @@ jobs:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: pip install -e ".[dev,lang]"
+      - run: pip install -e ".[dev]"
+      - run: ruff check . && ruff format --check .
+        if: matrix.python == '3.11'
       - run: python -m pytest -q

@@ -14,7 +14,8 @@ severity   The severity formula against 30 examples judged by hand.
 grouping   Real customer questions with known groups: Banking77 (PolyAI, CC BY 4.0). The file is not included. It is
            a CSV with the columns text and category.
 
-`rpf benchmark` measures the AI models, which costs a little. Nothing here does.
+`rpf benchmark` measures the AI models, which costs a little. Nothing here does. The detection comparison also needs
+`pip install fastembed`, for the models that were not chosen.
 """
 
 from __future__ import annotations
@@ -40,11 +41,16 @@ from rpf.text.signals import Case, ProblemModel, ReadingOrder, Standard, feature
 
 BLIND = ("restaurants", "students")
 MODELS = {"bge-small (English)": "sentence", "MiniLM (50 languages)": "sentence-multi"}
-SMALLER = {"potion-base-8M": "minishlab/potion-base-8M", "potion-multilingual": "minishlab/potion-multilingual-128M"}
+OTHERS = {
+    "potion-base-8M": "minishlab/potion-base-8M",
+    "potion-multilingual": "minishlab/potion-multilingual-128M",
+    "bge-small, not compressed": "BAAI/bge-small-en-v1.5",
+    "MiniLM, not compressed": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+}
 
 
 class Other:
-    """A model that is only compared and not used by the program. Downloaded the first time."""
+    """A model that is only compared and not used by the program. Needs `pip install fastembed`."""
 
     def __init__(self, name: str):
         from fastembed import TextEmbedding
@@ -124,16 +130,16 @@ def detection() -> None:
         f"\nThe new order: {len(open_cases)} open texts, one area at a time left out of the fitting, and {len(blind)}"
     )
     print(f"texts from two areas that were never used for fitting. {truth.sum()} of these are problems.")
-    print(f"  {'':<28}{'AUC open':>10}{'AUC blind':>11}{'indirect':>10}{'found in best 50 %':>20}{'70 %':>6}")
+    print(f"  {'':<34}{'AUC open':>10}{'AUC blind':>11}{'indirect':>10}{'found in best 50 %':>20}{'70 %':>6}")
     models = {"words only": None}
-    models |= {f"{name} + words": Other(model) for name, model in SMALLER.items()}
+    models |= {f"{name} + words": Other(model) for name, model in OTHERS.items()}
     models |= {f"{name} + words": get_embedder(kind) for name, kind in MODELS.items()}
     for name, embedder in models.items():
         parts = [_score(embedder, [c for c in open_cases if c.domain != a], [c for c in open_cases if c.domain == a])
                  for a in areas]  # fmt: skip
         score = _score(embedder, list(open_cases), blind)
         used = "  chosen" if name.split(" + ")[0] in MODELS else ""
-        print(f"  {name:<28}{auc(np.concatenate(parts), known):>10.3f}{auc(score, truth):>11.3f}"
+        print(f"  {name:<34}{auc(np.concatenate(parts), known):>10.3f}{auc(score, truth):>11.3f}"
               f"{auc(score[some], truth[some]):>10.3f}{recall(score, truth, 0.5):>20.2f}"
               f"{recall(score, truth, 0.7):>6.2f}{used}")  # fmt: skip
 

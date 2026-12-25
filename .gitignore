@@ -1,9 +1,10 @@
-# Data (raw dumps, interim parquet, outputs) - never commit forum data (GDPR).
-# Match any data dir (data/, data_health/, data_<industry>/ ...).
+# Data: Reddit texts must never be committed, whatever the folder is called
 data/
 data_*/
+*.jsonl
+*.zst
 
-# Secrets (pseudonymization salt, API keys) - defence in depth
+# Keys and other secrets
 .env
 *.salt
 **/secrets/
@@ -23,6 +24,3 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-
-# Local config with real values (config.example.yaml is committed)
-config/config.local.yaml

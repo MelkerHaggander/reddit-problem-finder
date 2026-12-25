@@ -1,6 +1,7 @@
 # Word signals for the local pre-filter, in English and Swedish. They only order texts before a language
 # model reads them. A text without any of these words is never discarded for that reason.
-# Each group is one regular expression: the alternatives are joined with |, without regard to case.
+# Each group is one regular expression: the alternatives are joined with |. Write them in lower case, since the text is
+# put in lower case first.
 
 obstacle:
   - "problems?|issues?|trouble|struggl\\w*|frustrat\\w*|annoy\\w*|hate|broken|breaks?|crash\\w*|fail(?:s|ed|ing|ure)?|errors?|bugs?"

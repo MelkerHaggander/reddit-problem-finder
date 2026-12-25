@@ -1,17 +1,25 @@
-"""Local text vectors. Small non-generative models from fastembed that run on the processor.
+"""Local text vectors from small, non-generative models that run on the processor.
 
 sentence:       English only. Used for grouping, since statements are always in English, and for English material.
 sentence-multi: about 50 languages. Used to order material in other languages.
+
+The files are downloaded the first time they are needed. Version and checksums are fixed, so everyone gets the files
+that were tested. They are compressed (8 bit) forms of the original models: four times as fast and as good here.
 """
 
 from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal, Protocol
 
+import httpx
 import numpy as np
 
 from rpf import paths
@@ -19,12 +27,34 @@ from rpf import paths
 log = logging.getLogger("rpf")
 Kind = Literal["sentence", "sentence-multi"]
 
-MODELS: dict[Kind, tuple[str, int]] = {  # kind -> (model, download size in MB)
-    "sentence": ("BAAI/bge-small-en-v1.5", 67),
-    "sentence-multi": ("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", 220),
-}
-# Larger batches and more parallel callers were slower on four cores.
-BATCH = 32
+
+@dataclass(frozen=True)
+class Source:
+    name: str  # the original model
+    repo: str
+    version: str
+    model: str  # SHA-256 of the two files
+    tokenizer: str
+    first: bool  # the first vector stands for the whole text, otherwise the mean of all of them does
+    size_mb: int
+
+
+MODELS: dict[Kind, Source] = {
+    "sentence": Source(
+        "BAAI/bge-small-en-v1.5", "Xenova/bge-small-en-v1.5", "ea104dacec62c0de699686887e3f920caeb4f3e3",
+        "6c9c6101a956d62dfb5e7190c538226c0c5bb9cb27b651234b6df063ee7dbfe4",
+        "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66", True, 35,
+    ),
+    "sentence-multi": Source(
+        "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+        "Xenova/paraphrase-multilingual-MiniLM-L12-v2", "2c4055b12046f11709e9df2c122e59ffbdc2f900",
+        "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc",
+        "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441", False, 135,
+    ),
+}  # fmt: skip
+MAX_TOKENS = 256
+# One text per core was three times as fast as one batch spread over all cores.
+WORKERS = min(os.cpu_count() or 2, 8)
 
 
 class Embedder(Protocol):
@@ -42,25 +72,78 @@ class ModelUnavailable(Exception):
     """The model files could not be downloaded or opened."""
 
 
-class FastEmbedder:
-    def __init__(self, kind: Kind, download: bool = True):
-        self.name = MODELS[kind][0]
-        try:
-            from fastembed import TextEmbedding
-            from loguru import logger
+def _files(source: Source) -> dict[Path, tuple[str, str]]:
+    """Where each file is kept -> where it comes from and its checksum."""
+    folder = paths.home() / "models" / f"{source.name.split('/')[1]}-{source.version[:8]}"
+    return {
+        folder / "model.onnx": ("onnx/model_quantized.onnx", source.model),
+        folder / "tokenizer.json": ("tokenizer.json", source.tokenizer),
+    }
 
-            # It writes its own lines about downloads to the terminal. Failures are reported below instead.
-            logger.disable("fastembed")
-            folder = str(paths.private_dir(paths.home() / "models"))
-            self._model = TextEmbedding(self.name, cache_dir=folder, local_files_only=not download)
+
+def _client() -> httpx.Client:
+    return httpx.Client(follow_redirects=True, timeout=30, transport=httpx.HTTPTransport(retries=2))
+
+
+def _download(source: Source) -> None:
+    with _client() as client:
+        for target, (name, checksum) in _files(source).items():
+            if target.exists():
+                continue
+            paths.private_dir(target.parent.parent)
+            paths.private_dir(target.parent)
+            part, digest = target.with_suffix(".part"), hashlib.sha256()
+            url = f"https://huggingface.co/{source.repo}/resolve/{source.version}/{name}"
+            with client.stream("GET", url) as reply, part.open("wb") as out:
+                reply.raise_for_status()
+                for piece in reply.iter_bytes():
+                    digest.update(piece)
+                    out.write(piece)
+            if digest.hexdigest() != checksum:
+                part.unlink()
+                raise ValueError(f"{name} is not the expected file")
+            part.replace(target)
+
+
+class SentenceModel:
+    """Vectors that are close when texts mean the same. Each one depends on its own text only."""
+
+    def __init__(self, kind: Kind):
+        source = MODELS[kind]
+        self.name, self._first = source.name, source.first
+        try:
+            _download(source)
+        except (httpx.HTTPError, OSError, ValueError) as exc:
+            raise ModelUnavailable(f"{self.name}: {type(exc).__name__}: {exc}") from exc
+        model, tokenizer = _files(source)
+        try:
+            import onnxruntime
+            from tokenizers import Tokenizer
+
+            onnxruntime.disable_telemetry_events()
+            self._tokens = Tokenizer.from_file(str(tokenizer))
+            self._tokens.no_padding()
+            self._tokens.enable_truncation(MAX_TOKENS)
+            options = onnxruntime.SessionOptions()
+            options.intra_op_num_threads = 1
+            self._session = onnxruntime.InferenceSession(str(model), options, providers=["CPUExecutionProvider"])
         except Exception as exc:
+            # A damaged file is fetched again next time.
+            model.unlink(missing_ok=True)
+            tokenizer.unlink(missing_ok=True)
             raise ModelUnavailable(f"{self.name}: {type(exc).__name__}: {exc}") from exc
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if not texts:
             return np.zeros((0, 1), dtype=np.float32)
-        # Empty strings make some tokenizers fail.
-        return unit(np.array(list(self._model.embed([t or " " for t in texts], batch_size=BATCH))))
+        with ThreadPoolExecutor(min(WORKERS, len(texts))) as pool:
+            return unit(np.array(list(pool.map(self._vector, texts))))
+
+    def _vector(self, text: str) -> np.ndarray:
+        ids = np.array([self._tokens.encode(text).ids], dtype=np.int64)
+        feed = {"input_ids": ids, "attention_mask": np.ones_like(ids), "token_type_ids": np.zeros_like(ids)}
+        states = self._session.run(None, feed)[0][0]
+        return states[0] if self._first else states.mean(0)
 
 
 class HashEmbedder:
@@ -98,16 +181,9 @@ def get_embedder(kind: Kind) -> Embedder:
     """The model for this use. Downloads it the first time. Raises ModelUnavailable."""
     with _lock:
         if kind not in _cache:
-            _cache[kind] = FastEmbedder(kind)
+            _cache[kind] = SentenceModel(kind)
         return _cache[kind]
 
 
 def is_downloaded(kind: Kind) -> bool:
-    """Whether the model can be opened without the internet."""
-    try:
-        embedder = FastEmbedder(kind, download=False)
-    except ModelUnavailable:
-        return False
-    with _lock:
-        _cache.setdefault(kind, embedder)
-    return True
+    return all(path.exists() for path in _files(MODELS[kind]))

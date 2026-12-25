@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 _STOP = {
     "sv": "och att det är inte jag som på för med en ett av till har den om men så vi kan man var när från hur "
@@ -21,17 +22,20 @@ _STOP = {
     "it": "il la di che e non un una per con sono mi ma come più questo gli del della anche",
     "fi": "ja on ei se että en mutta kun niin jos hän olen oli myös kuin vain mitä tämä",
 }
-_SETS = {lang: frozenset(words.split()) for lang, words in _STOP.items()}
-_TOKEN = re.compile(r"[a-zåäöéèüßæøñçàâêîôû]+", re.I)
+_LANGUAGES: dict[str, list[str]] = {}
+for _lang, _words in _STOP.items():
+    for _word in set(_words.split()):
+        _LANGUAGES.setdefault(_word, []).append(_lang)
+_TOKEN = re.compile(r"[a-zåäöéèüßæøñçàâêîôû]+")
 
 
 def guess_language(text: str) -> str:
     """Returns sv, en, other or an empty string when the text is too short to tell."""
-    tokens = [t.lower() for t in _TOKEN.findall(text[:1500])]
+    tokens = _TOKEN.findall(text[:1500].lower())
     if not tokens:
         return ""
-    hits = {lang: sum(t in words for t in tokens) for lang, words in _SETS.items()}
-    best = max(hits, key=lambda k: (hits[k], k == "en", k == "sv"))
+    hits = Counter(lang for token in tokens for lang in _LANGUAGES.get(token, ()))
+    best = max(_STOP, key=lambda k: (hits[k], k == "en", k == "sv"))
     top = hits[best]
     if top < 2 or top / len(tokens) < 0.12:
         if re.search(r"[åäö]", text, re.I) and not re.search(r"[üßæøñç]", text, re.I) and hits["sv"]:

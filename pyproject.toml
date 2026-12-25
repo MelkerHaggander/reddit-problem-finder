@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "reddit-problem-finder"
 description = "Find, validate and rank recurring problems in Reddit discussions. Runs on your own computer."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.15" # onnxruntime has no files for 3.15 yet
 license = "MIT"
 license-files = ["LICENSE", "src/rpf/resources/fonts/*.txt"]
 dynamic = ["version"]
@@ -22,16 +22,17 @@ dependencies = [
     # Reddit's official API
     "praw>=8.0",
     # Analysis
-    "fastembed>=0.7",
+    "onnxruntime>=1.21,!=1.24.0,!=1.24.1",
+    "tokenizers>=0.20,<1",
     "numpy>=1.26",
     "scipy>=1.12",
     "zstandard>=0.22",
     # Reports, settings, command line
     "fpdf2>=2.8",
     "keyring>=25",
-    "pydantic>=2.7",
+    "pydantic>=2.10",
     "PyYAML>=6.0",
-    "typer>=0.12",
+    "typer>=0.15",
 ]
 
 [project.optional-dependencies]

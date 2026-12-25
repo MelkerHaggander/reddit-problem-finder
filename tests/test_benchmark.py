@@ -87,6 +87,7 @@ def test_doctor_tells_why_a_key_fails(app_db, monkeypatch):
             pass
 
     monkeypatch.setattr(doctor, "is_downloaded", lambda kind: True)
+    monkeypatch.setattr(doctor, "get_embedder", lambda kind: HashEmbedder())
     monkeypatch.setattr(doctor, "adapter_factory", lambda settings, keys: lambda provider: Adapter())
     found = list(doctor.checks(app_db, Settings(consents={"anthropic": time.time()}), KeyStore(), "sv"))
     assert found[3] == ("bad", "Anthropic (Claude): Nyckeln är rätt, men kontot saknar pengar.")

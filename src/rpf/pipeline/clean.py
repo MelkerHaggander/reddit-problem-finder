@@ -90,9 +90,7 @@ class TopicWords:
     def __init__(self, phrases: list[str], sample: list[str]):
         stems = Counter(self.stem(w) for p in phrases for w in re.findall(r"[^\W\d_]{4,}", p.lower()))
         stems = {s for s in stems if s and s not in _COMMON}
-        self._pattern = re.compile(
-            r"(?<!\w)(" + "|".join(sorted(map(re.escape, stems), key=len, reverse=True)) + ")", re.I
-        )
+        self._pattern = re.compile(r"(?<!\w)(" + "|".join(sorted(map(re.escape, stems), key=len, reverse=True)) + ")")
         self.empty = not stems
         seen: Counter[str] = Counter()
         for text in sample:
@@ -106,7 +104,7 @@ class TopicWords:
         return word[: max(4, len(word) - 3)] if len(word) > 6 else word
 
     def _find(self, text: str) -> set[str]:
-        return set() if self.empty else {m.lower() for m in self._pattern.findall(text)}
+        return set() if self.empty else set(self._pattern.findall(text.lower()))
 
     def __call__(self, text: str) -> float:
         return sum(self.weight.get(s, 0.0) for s in self._find(text))
