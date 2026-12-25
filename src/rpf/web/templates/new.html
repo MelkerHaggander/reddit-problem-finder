@@ -63,9 +63,9 @@
 </div>
 
 {% macro example(look) %}
-{% for mode in ('validate', 'discover') %}
+{%- for mode in ('validate', 'discover') -%}
 <button form="demo" class="{{ look }}" name="mode" value="{{ mode }}" data-mode="{{ mode }}">{{ t('demo.start') }}</button>
-{% endfor %}
+{%- endfor -%}
 {% endmacro %}
 
 {% if first_time %}
@@ -195,6 +195,6 @@
   <div id="estimate" aria-live="polite">{% include "_estimate.html" %}</div>
   <button class="primary" aria-describedby="start-hint">{{ t('new.start') }}</button>
 </div>
-<p class="hint after" id="start-hint">{{ t('new.start.hint') }}{% if not first_time %} {{ example('plain') }} {{ t('demo.hint') }}{% endif %}</p>
+<p class="hint after" id="start-hint">{{ t('new.start.hint') }}{% if not first_time %} {{ example('plain') }}. {{ t('demo.hint') }}{% endif %}</p>
 </form>
 {% endblock %}
