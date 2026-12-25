@@ -67,12 +67,18 @@ def _table(table: d.Table) -> str:
     return "\n".join(rows)
 
 
+def bold(before: str, marked: str, after: str) -> str:
+    """The marked words in bold. Spaces are kept, and added only where Markdown would not see the bold without them."""
+    left = before[-1:].isspace() or (before[-1:].isalnum() and not marked[:1].isalnum())
+    right = after[:1].isspace() or (after[:1].isalnum() and not marked[-1:].isalnum())
+    return f"{escape(before)}{' ' * left}**{escape(marked)}**{' ' * right}{escape(after)}".strip()
+
+
 def _quote(quote: Quote, owner: str, words: Words) -> str:
     notes = [words.t("report.indirect")] if quote.indirect else []
     notes += [words.t("report.opposite")] if quote.opposite else []
     place = f"r/{escape(quote.sub)}, {quote.date}" if quote.date else f"r/{escape(quote.sub)}"
     place = f"[{place}]({quote.link})" if quote.link else place
     extra = f" ({', '.join(notes)})" if notes else ""
-    before, marked, after = split_quote(quote)
-    text = f"{escape(before)} **{escape(marked)}** {escape(after)}".strip()
+    text = bold(*split_quote(quote))
     return f'- <a id="{owner.lower()}-{quote.id}"></a>**[{quote.id}]** {place}{extra}: {text}'

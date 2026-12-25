@@ -19,14 +19,14 @@ if TYPE_CHECKING:
     from rpf.pipeline.job import Job
 
 # Expected tokens per unit of work: (fixed input per call, input per item, output per item, items per call).
-# The output includes the hidden reasoning that providers bill as output.
+# Input follows benchmarks/scale.py. The output includes a guess for the hidden reasoning that providers bill as output.
 TYPICAL = {
-    "extract": (1900, 150, 95, 20),
+    "extract": (1900, 200, 95, 20),
     "members": (450, 28, 6, 150),
     "group": (900, 45, 40, 200),
     "deep": (1200, 4600, 3300, 1),
     "support": (450, 260, 25, 18),
-    "plan": (1100, 1500, 2300, 1),
+    "plan": (1100, 2400, 2300, 1),
     "overall": (900, 6500, 3000, 1),
 }
 CLAIMS_PER_PROBLEM = 18

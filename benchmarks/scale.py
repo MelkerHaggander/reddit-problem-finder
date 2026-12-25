@@ -214,6 +214,9 @@ def measure(count: int, depth: str, mode: str, language: str, folder: Path) -> d
 
         start, end = default_period()
         request = AnalysisRequest.model_validate({**demo, **changes, "start": start, "end": end})
+        # Before the start, as the user sees it. Afterwards it would rest on the averages of this very run.
+        guess = estimate(app, settings, request, available_texts(request))
+        result["estimate"] = {s["step"]: s["cost"] for s in guess["steps"]} | {"total": guess["cost"]}
         model = reader()
         engine = Engine(app, adapters=lambda s, k: lambda provider: model)
         run_id = engine.create(request)
@@ -243,8 +246,6 @@ def measure(count: int, depth: str, mode: str, language: str, folder: Path) -> d
             each = (row["tokens_in"] / max(row["calls"], 1), row["tokens_out"] / max(row["calls"], 1))
             part["cost"] = round(part["cost"] + row["calls"] * price.cost(*map(round, each)), 4)
         result["calls"] = dict(calls)
-        guess = estimate(app, settings, request, available_texts(request))
-        result["estimate"] = {s["step"]: s["cost"] for s in guess["steps"]} | {"total": guess["cost"]}
         engine.close()
     return result
 

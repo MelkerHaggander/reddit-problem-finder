@@ -32,7 +32,7 @@ class LLMRequest:
     schema: dict[str, Any]
     max_tokens: int
     effort: Literal["low", "medium", "high"] = "low"
-    timeout: float = 180.0
+    timeout: float = 180.0  # seconds
     # Structured copy of the input. Only the simulated provider reads it; real providers never see it.
     context: dict[str, Any] = field(default_factory=dict)
 
@@ -72,6 +72,24 @@ def rough_tokens(text: str) -> int:
     return int(len(text) / 3.3) + 1
 
 
+_WAIT = re.compile(
+    r"(?:try again|retry) in (?:(\d+)h)?(?:(\d+)m(?!s))?(?:(\d+(?:\.\d+)?)(m?s)\b)?"
+    r"|\"retryDelay\":\s*\"(\d+(?:\.\d+)?)s",
+    re.I,
+)
+
+
+def wait_in_text(text: str) -> float | None:
+    """Seconds to wait, from an answer that only says so in words. Groq: "Please try again in 6m50.832s"."""
+    for hours, minutes, amount, unit, delay in _WAIT.findall(text):
+        if delay:
+            return float(delay)
+        if hours or minutes or amount:
+            seconds = float(amount or 0) / (1000 if unit.lower() == "ms" else 1)
+            return int(hours or 0) * 3600 + int(minutes or 0) * 60 + seconds
+    return None
+
+
 def retry_after_seconds(headers: Any) -> float | None:
     raw_ms = headers.get("retry-after-ms")
     raw = headers.get("retry-after")
@@ -91,7 +109,14 @@ def retry_after_seconds(headers: Any) -> float | None:
 
 
 _TOO_LARGE = re.compile(r"context.{0,20}(length|window)|too (long|large)|maximum.{0,20}tokens|reduce the length", re.I)
-_CREDIT = re.compile(r"insufficient_quota|credit balance|billing|payment required|exceeded your current quota", re.I)
+# No credit left, or a limit for the month. The word "billing" alone says nothing: Groq and Google also write it when
+# a limit per minute is reached.
+_CREDIT = re.compile(
+    r"insufficient_quota|insufficient (credits|funds)|credit.balance|(spend|usage)_limit|api usage limits|billing_error"
+    r"|payment required",
+    re.I,
+)
+_BROKEN_SCHEMA = re.compile(r"json_validate_failed|does not match the expected schema|failed to generate json", re.I)
 
 
 def classify_status(status: int, message: str) -> ErrorKind:
@@ -119,6 +144,8 @@ def _error_text(response: httpx.Response) -> str:
         body = response.json()
     except ValueError:
         return response.text[:300]
+    if isinstance(body, list) and body:  # Gemini puts the error in a list
+        body = body[0]
     error = body.get("error", body) if isinstance(body, dict) else body
     if isinstance(error, dict):
         return " ".join(str(error[k]) for k in ("code", "type", "message") if error.get(k))[:500]
@@ -223,9 +250,15 @@ class OpenAIAdapter:
                 return self._reply(response, request)
             message = _error_text(response).replace(self._key, "***")
             kind = classify_status(response.status_code, message)
+            if kind == "request" and _BROKEN_SCHEMA.search(message):
+                # Groq answers 400 when the model's own answer broke the schema. The call may have been billed.
+                return LLMReply("", "invalid", tokens_in=rough_tokens(request.system + request.user), estimated=True)
             if kind == "request" and self._adapt(model_id, message):
                 continue
-            raise ProviderError(kind, message, retry_after_seconds(response.headers), response.status_code)
+            wait = retry_after_seconds(response.headers)
+            if wait is None and kind in ("rate_limit", "server"):
+                wait = wait_in_text(response.text[:5000])
+            raise ProviderError(kind, message, wait, response.status_code)
 
     def _reply(self, response: httpx.Response, request: LLMRequest) -> LLMReply:
         try:

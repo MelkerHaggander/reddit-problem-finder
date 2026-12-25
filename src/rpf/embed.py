@@ -69,7 +69,11 @@ def unit(vectors: np.ndarray) -> np.ndarray:
 
 
 class ModelUnavailable(Exception):
-    """The model files could not be downloaded or opened."""
+    """The files could not be downloaded, or the model could not start on this computer."""
+
+    def __init__(self, reason: Literal["download", "start"], name: str, error: Exception):
+        super().__init__(f"{name}, {reason}: {type(error).__name__}: {error}")
+        self.reason = reason
 
 
 def _files(source: Source) -> dict[Path, tuple[str, str]]:
@@ -112,14 +116,17 @@ class SentenceModel:
         source = MODELS[kind]
         self.name, self._first = source.name, source.first
         try:
-            _download(source)
-        except (httpx.HTTPError, OSError, ValueError) as exc:
-            raise ModelUnavailable(f"{self.name}: {type(exc).__name__}: {exc}") from exc
-        model, tokenizer = _files(source)
-        try:
             import onnxruntime
             from tokenizers import Tokenizer
-
+        except ImportError as exc:
+            # On Windows the Visual C++ runtime can be missing.
+            raise ModelUnavailable("start", self.name, exc) from exc
+        try:
+            _download(source)
+        except (httpx.HTTPError, OSError, ValueError) as exc:
+            raise ModelUnavailable("download", self.name, exc) from exc
+        model, tokenizer = _files(source)
+        try:
             onnxruntime.disable_telemetry_events()
             self._tokens = Tokenizer.from_file(str(tokenizer))
             self._tokens.no_padding()
@@ -131,7 +138,7 @@ class SentenceModel:
             # A damaged file is fetched again next time.
             model.unlink(missing_ok=True)
             tokenizer.unlink(missing_ok=True)
-            raise ModelUnavailable(f"{self.name}: {type(exc).__name__}: {exc}") from exc
+            raise ModelUnavailable("start", self.name, exc) from exc
 
     def embed(self, texts: list[str]) -> np.ndarray:
         if not texts:

@@ -41,8 +41,8 @@ def ok(text=GOOD, finish="stop", usage=(100, 20), **message):
     return httpx.Response(200, json=body)
 
 
-def error(status, message="nope", headers=None):
-    return httpx.Response(status, json={"error": {"message": message}}, headers=headers or {})
+def error(status, message="nope", headers=None, **more):
+    return httpx.Response(status, json={"error": {"message": message, **more}}, headers=headers or {})
 
 
 class Script:
@@ -109,7 +109,18 @@ def test_schema_is_strict_and_flat():
         (error(403), "permission"),
         (error(404), "model"),
         (error(402), "credit"),
-        (error(429, "insufficient_quota"), "credit"),
+        (error(429, "You exceeded your current quota", type="insufficient_quota"), "credit"),
+        (error(429, "No credit left", code="credit_balance_exhausted"), "credit"),
+        (error(429, "Stopped", code="project_spend_limit_exceeded"), "credit"),
+        (error(400, "Your credit balance is too low. Please go to Plans & Billing"), "credit"),
+        (
+            error(400, "You have reached your specified API usage limits. You will regain access on 2027-02-01"),
+            "credit",
+        ),
+        (
+            error(429, "You have reached your API usage limits: your organization has", type="rate_limit_error"),
+            "credit",
+        ),
         (error(400, "something odd"), "request"),
     ],
 )
@@ -136,7 +147,7 @@ def test_temporary_errors_are_retried(app_db, first):
     assert len(script.bodies) == 2
     assert len(naps) == 1
     if isinstance(first, httpx.Response) and "retry-after" in first.headers:
-        assert naps == [7.0]
+        assert naps == [pytest.approx(7, abs=0.1)]
 
 
 def test_gives_up_after_five_attempts(app_db):
@@ -147,6 +158,86 @@ def test_gives_up_after_five_attempts(app_db):
     assert caught.value.reason == "server"
     assert len(script.bodies) == 5
     assert naps == sorted(naps)
+
+
+# As the providers write them, with a word about billing that has nothing to do with the credit.
+GROQ = (
+    "Rate limit reached for model `openai/gpt-oss-120b` in organization `org_1` service tier `on_demand` on tokens "
+    "per {what}. Please try again in {wait}. Need more tokens? Upgrade to Dev Tier today at "
+    "https://console.groq.com/settings/billing"
+)
+GEMINI = [{"error": {
+    "code": 429, "status": "RESOURCE_EXHAUSTED",
+    "message": "You exceeded your current quota, please check your plan and billing details.",
+    "details": [{"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "24s"}],
+}}]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("answer", "wait"),
+    [
+        (error(429, GROQ.format(what="minute (TPM): Limit 8000", wait="7.66s"), type="tokens"), 7.66),
+        (error(429, GROQ.format(what="minute (TPM): Limit 8000", wait="1m2.5s"), type="tokens"), 62.5),
+        (error(429, GROQ.format(what="minute (TPM): Limit 8000", wait="730ms"), type="tokens"), 0.73),
+        (httpx.Response(429, json=GEMINI), 24),
+    ],
+)
+def test_wait_that_is_only_told_in_words(app_db, answer, wait):
+    gateway, naps = make(app_db, Script(answer, ok()))
+    assert ask(gateway).value == 1
+    assert naps == [pytest.approx(wait, abs=0.1)]
+
+
+def test_daily_limit_told_in_words_pauses_until_then(app_db):
+    gateway, naps = make(app_db, Script(error(429, GROQ.format(what="day (TPD): Limit 200000", wait="6m50.832s"))))
+    with pytest.raises(Paused) as caught:
+        ask(gateway)
+    assert caught.value.reason == "rate_limit" and not naps
+    assert caught.value.details["until"] == pytest.approx(time.time() + 410.8, abs=5)
+
+
+def test_waits_for_a_limit_per_minute_last_longer_than_a_minute(app_db):
+    gateway, naps = make(app_db, Script(error(429)))
+    with pytest.raises(Paused, match="rate_limit"):
+        ask(gateway)
+    assert len(naps) == 4 and sum(naps) > 60
+
+
+class SlowAccount:
+    """An account that lets one call through every `every` seconds and says exactly how long to wait."""
+
+    def __init__(self, every: float):
+        self.every, self.free_at, self.lock = every, 0.0, threading.Lock()
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        with self.lock:
+            left = self.free_at - time.monotonic()
+            if left > 0:
+                return error(429, headers={"retry-after-ms": str(1000 * left)})
+            self.free_at = time.monotonic() + self.every
+        time.sleep(self.every / 2)
+        return ok()
+
+
+def test_calls_side_by_side_all_get_through_a_slow_account(app_db):
+    gateway, _ = make(app_db, SlowAccount(0.02), budget=100)
+    gateway._sleep_impl = None  # real waits, which are short here
+    with ThreadPoolExecutor(4) as pool:
+        assert all(a.value == 1 for a in pool.map(lambda i: ask(gateway, f"text {i}"), range(60)))
+
+
+def test_calls_that_wait_give_up_together(app_db):
+    script = Script(error(429))
+    gateway, naps = make(app_db, script, budget=100)
+
+    def one(i):
+        with pytest.raises(Paused, match="rate_limit"):
+            ask(gateway, f"text {i}")
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, range(8)))
+    # At most four are sent before the first is told to wait, and only that one goes on trying.
+    assert len(script.bodies) <= 8 and len(naps) == 4
 
 
 def test_unreasonable_wait_pauses_instead_of_sleeping(app_db):
@@ -191,6 +282,53 @@ def test_cut_off_and_refused_answers(app_db):
         with pytest.raises(BadOutput) as caught:
             ask(gateway, kind)
         assert caught.value.kind == kind
+
+
+def test_a_cut_off_answer_gets_more_room_once(app_db):
+    cut = ok('{"value": 1', "length")
+    script = Script(cut, ok())
+    gateway, _ = make(app_db, script)
+    assert ask(gateway).value == 1
+    assert [b["max_tokens"] for b in script.bodies] == [1000, 2000]
+
+    script = Script(cut)
+    gateway, _ = make(app_db, script)
+    with pytest.raises(BadOutput, match="length"):
+        ask(gateway, "still too long")
+    assert [b["max_tokens"] for b in script.bodies] == [1000, 2000]
+
+
+@pytest.mark.parametrize(("limit", "calls"), [(1900, 2), (1000, 1)])
+def test_more_room_stays_within_the_limit_per_minute(app_db, limit, calls):
+    script = Script(ok("{", "length"))
+    gateway, _ = make(app_db, script, prov=provider(limits=Limits(tpm=limit)))
+    gateway._wait_for_slot = lambda *_: None
+    with pytest.raises(BadOutput, match="length"):
+        ask(gateway)
+    asked = [b["max_tokens"] for b in script.bodies]
+    assert len(asked) == calls and asked == sorted(set(asked))
+    assert asked[-1] < limit or calls == 1
+
+
+def test_an_answer_that_the_provider_found_broken_is_asked_for_again(app_db):
+    broken = error(400, "Generated JSON does not match the expected schema.", code="json_validate_failed")
+    script = Script(broken, ok())
+    gateway, _ = make(app_db, script)
+    assert ask(gateway).value == 1
+    assert [b["response_format"]["type"] for b in script.bodies] == ["json_schema"] * 2
+    assert app_db.value("SELECT cost FROM llm_usage ORDER BY id LIMIT 1") > 0
+
+
+def test_a_long_answer_gets_more_time(app_db):
+    asked = []
+    gateway, _ = make(app_db, Script(ok()))
+    gateway._adapter("test").complete, real = (
+        lambda *a: asked.append(a[2]) or real(*a),
+        gateway._adapter("test").complete,
+    )
+    ask(gateway)
+    gateway.call("strong", "deep", "system", "long", Answer, max_tokens=4000)
+    assert [round(r.timeout) for r in asked] == [180, 193]
 
 
 def test_answer_in_a_code_fence_is_accepted(app_db):

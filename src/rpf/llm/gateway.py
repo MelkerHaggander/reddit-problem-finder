@@ -28,6 +28,8 @@ from rpf.llm.registry import Limits, Model, Provider, Role
 KILL_SWITCH_ENV = "RPF_KILL_SWITCH"
 MAX_ATTEMPTS = 5
 MAX_WAIT_SECONDS = 120.0
+# Tokens per second that even a slow provider writes. Decides how long to wait for an answer.
+SLOWEST = 30
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -58,6 +60,12 @@ class ModelRef:
     model_id: str
     provider: Provider
     model: Model
+
+    @property
+    def most_tokens(self) -> int:
+        """Question and answer together. Providers refuse a single request above their limit per minute."""
+        per_minute = self.provider.limits.tpm
+        return min(self.model.context, int(per_minute * 0.95)) if per_minute else self.model.context
 
 
 class Budget:
@@ -172,6 +180,10 @@ class Gateway:
         self._adapter_for = adapter_for
         self._adapters: dict[str, Adapter] = {}
         self._limiters: dict[tuple[str, str], RateLimiter] = {}
+        # Held by the one call that a provider has told to wait. The others wait for it, since calls that try side by
+        # side take each other's place until some of them give up.
+        self._queues: dict[tuple[str, str], threading.Lock] = {}
+        self._paused: Paused | None = None
         self._lock = threading.Lock()
         self._sleep_impl = sleep
         spent = app.value("SELECT SUM(cost) FROM llm_usage WHERE run_id=?", (run_id,), 0.0)
@@ -191,9 +203,19 @@ class Gateway:
         with self._lock:
             return self._limiters.setdefault((ref.provider_id, ref.model_id), RateLimiter(ref.provider.limits))
 
+    def _queue(self, ref: ModelRef) -> threading.Lock:
+        with self._lock:
+            return self._queues.setdefault((ref.provider_id, ref.model_id), threading.Lock())
+
     def _stop_if_cancelled(self) -> None:
         if self.cancel.is_set():
             raise Cancelled
+
+    def _stop_if_paused(self) -> None:
+        """When one call has paused the analysis there is no point in sending those that wait."""
+        self._stop_if_cancelled()
+        if self._paused:
+            raise Paused(self._paused.reason, **self._paused.details)
 
     def _sleep(self, seconds: float) -> None:
         if self._sleep_impl:
@@ -273,41 +295,20 @@ class Gateway:
         estimate_in = rough_tokens(system + user + json.dumps(schema))
         if estimate_in + max_tokens > ref.model.context:
             raise BadOutput("too_large", f"{estimate_in} tokens")
-        worst = ref.model.cost(estimate_in, max_tokens, written=estimate_in if ref.provider.kind == "anthropic" else 0)
-        # A user note after a rejected answer. Changes the prompt, never the cached original.
+        # A note after a rejected answer. It changes the question that is sent, never the one that is stored.
         note = ""
-        invalid = 0
-        last: ProviderError | None = None
-        for attempt in range(MAX_ATTEMPTS):
-            self._wait_for_slot(ref, estimate_in + max_tokens // 4)
-            self.budget.reserve(worst)
-            request = LLMRequest(task, system, user + note, schema, max_tokens, effort, context=context or {})
-            started = time.monotonic()
-            actual = 0.0
-            try:
-                reply = self._adapter(ref.provider_id).complete(ref.model_id, ref.model, request)
-                actual = (
-                    reply.cost
-                    if reply.cost is not None
-                    else ref.model.cost(reply.tokens_in, reply.tokens_out, reply.cached, reply.written)
-                )
-                self._log(ref, task, reply, actual, items, time.monotonic() - started, False)
-            except ProviderError as exc:
-                if exc.kind == "timeout":
-                    # The provider may bill a call that we stopped waiting for. Count its input.
-                    guess = LLMReply("", "stop", tokens_in=estimate_in, estimated=True)
-                    actual = ref.model.cost(estimate_in, 0)
-                    self._log(ref, task, guess, actual, 0, time.monotonic() - started, False)
-                last = exc
-            finally:
-                self.budget.settle(worst, actual)
-
-            if last is not None:
-                self._handle(last, attempt, ref)
-                last = None
-                continue
+        enlarged = False
+        while True:
+            timeout = max(180.0, 60 + max_tokens / SLOWEST)
+            request = LLMRequest(task, system, user + note, schema, max_tokens, effort, timeout, context or {})
+            reply = self._send(ref, request, items, estimate_in)
             if reply.finish == "length":
-                raise BadOutput("length")
+                # Hidden reasoning counts as output, so a hard question can need more room than planned.
+                larger = min(2 * max_tokens, ref.model.max_out, ref.most_tokens - estimate_in)
+                if enlarged or larger <= max_tokens:
+                    raise BadOutput("length")
+                max_tokens, enlarged = larger, True
+                continue
             if reply.finish == "refusal":
                 raise BadOutput("refusal")
             try:
@@ -315,8 +316,7 @@ class Gateway:
                     raise ValueError("the answer did not follow the schema")
                 answer = self._validate(reply.text, out, check)
             except ValueError as exc:
-                invalid += 1
-                if invalid >= 2:
+                if note:
                     raise BadOutput("invalid", str(exc)[:300]) from None
                 note = (
                     "\n\nYour previous answer was rejected: "
@@ -330,10 +330,66 @@ class Gateway:
                 (key, self.run_id, time.time(), reply.text, json.dumps(usage)),
             )
             return answer
-        raise Paused("server", provider=ref.provider.name, model=ref.model.name)
 
-    def _handle(self, error: ProviderError, attempt: int, ref: ModelRef) -> None:
-        """Sleep and return when the call is worth repeating, otherwise raise."""
+    def _send(self, ref: ModelRef, request: LLMRequest, items: int, estimate_in: int) -> LLMReply:
+        """One answer from the provider, with new attempts after temporary errors."""
+        queue = self._queue(ref)
+        first_in_line = False
+        attempt = 0
+        try:
+            while True:
+                if not first_in_line:
+                    with queue:
+                        self._stop_if_paused()
+                try:
+                    return self._attempt(ref, request, items, estimate_in)
+                except ProviderError as exc:
+                    attempt += 1
+                    wait = self._wait_after(exc, attempt, ref)
+                    if exc.kind == "rate_limit" and not first_in_line:
+                        told = time.monotonic()
+                        queue.acquire()
+                        first_in_line = True
+                        self._stop_if_paused()
+                        wait = max(wait - (time.monotonic() - told), 0.0)
+                self._sleep(wait)
+        except Paused as exc:
+            self._paused = self._paused or exc
+            raise
+        finally:
+            if first_in_line:
+                queue.release()
+
+    def _attempt(self, ref: ModelRef, request: LLMRequest, items: int, estimate_in: int) -> LLMReply:
+        """Send once. The highest possible cost is reserved first and replaced by the real cost after."""
+        # Limits on tokens are checked against the whole room for the answer, whatever it turns out to use.
+        self._wait_for_slot(ref, estimate_in + request.max_tokens)
+        written = estimate_in if ref.provider.kind == "anthropic" else 0
+        worst = ref.model.cost(estimate_in, request.max_tokens, written=written)
+        self.budget.reserve(worst)
+        started = time.monotonic()
+        actual = 0.0
+        try:
+            reply = self._adapter(ref.provider_id).complete(ref.model_id, ref.model, request)
+            actual = (
+                reply.cost
+                if reply.cost is not None
+                else ref.model.cost(reply.tokens_in, reply.tokens_out, reply.cached, reply.written)
+            )
+            self._log(ref, request.task, reply, actual, items, time.monotonic() - started, False)
+            return reply
+        except ProviderError as exc:
+            if exc.kind == "timeout":
+                # The provider may bill a call that we stopped waiting for. Count its input.
+                guess = LLMReply("", "stop", tokens_in=estimate_in, estimated=True)
+                actual = ref.model.cost(estimate_in, 0)
+                self._log(ref, request.task, guess, actual, 0, time.monotonic() - started, False)
+            raise
+        finally:
+            self.budget.settle(worst, actual)
+
+    def _wait_after(self, error: ProviderError, attempt: int, ref: ModelRef) -> float:
+        """Seconds to wait before the next attempt. Raises when a new attempt would not help."""
         details = {"provider": ref.provider.name, "model": ref.model.name, "message": str(error)[:300]}
         if error.kind == "too_large":
             raise BadOutput("too_large", str(error)[:200])
@@ -342,11 +398,12 @@ class Gateway:
         wait = error.retry_after
         if wait is not None and wait > MAX_WAIT_SECONDS:
             raise Paused("rate_limit", until=time.time() + wait, **details)
-        if attempt == MAX_ATTEMPTS - 1:
+        if attempt >= MAX_ATTEMPTS:
             raise Paused(error.kind, **details)
         if wait is None:
-            wait = 2.0 ** (attempt + 1) + random.uniform(0, 1)
-        self._sleep(wait)
+            # Limits count per minute, so the waits must add up to more than that.
+            wait = (5.0 if error.kind == "rate_limit" else 2.0) * 2.0 ** (attempt - 1) + random.uniform(0, 1)
+        return wait
 
     @staticmethod
     def _validate(text: str, out: type[T], check: Callable[[T], str | None] | None) -> T:

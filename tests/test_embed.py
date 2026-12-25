@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import hashlib
 import os
+import sys
 from dataclasses import replace
 
 import httpx
 import numpy as np
 import pytest
 
-from rpf import embed, paths
+from rpf import doctor, embed, paths
 from rpf.embed import MODELS, WORKERS, ModelUnavailable, SentenceModel, is_downloaded
+from rpf.settings import KeyStore, Settings
 
 FILES = {"model_quantized.onnx": b"not a real model", "tokenizer.json": b"{}"}
 
@@ -44,8 +46,9 @@ def test_an_exact_version_is_fetched_once(asked):
 
 def test_a_file_that_is_not_the_expected_one_is_refused(asked):
     assert not is_downloaded("sentence")
-    with pytest.raises(ModelUnavailable, match="not the expected file"):
+    with pytest.raises(ModelUnavailable, match="not the expected file") as refused:
         SentenceModel("sentence")
+    assert refused.value.reason == "download"
     assert not is_downloaded("sentence")
     assert not [p for p in (paths.home() / "models").rglob("*") if p.is_file()]
 
@@ -53,9 +56,20 @@ def test_a_file_that_is_not_the_expected_one_is_refused(asked):
 def test_a_damaged_model_is_fetched_again(asked, monkeypatch):
     monkeypatch.setitem(MODELS, "sentence", replace(MODELS["sentence"], **sums(*FILES.values())))
     for times in (1, 2):
-        with pytest.raises(ModelUnavailable):
+        with pytest.raises(ModelUnavailable) as broken:
             SentenceModel("sentence")
-        assert len(asked) == 2 * times
+        assert broken.value.reason == "start" and len(asked) == 2 * times
+
+
+def test_a_computer_that_cannot_run_the_model_downloads_nothing(asked, monkeypatch, app_db):
+    monkeypatch.setitem(sys.modules, "onnxruntime", None)  # as when Windows lacks the Visual C++ runtime
+    with pytest.raises(ModelUnavailable) as stopped:
+        SentenceModel("sentence")
+    assert stopped.value.reason == "start" and not asked
+    told = [
+        text for state, text in doctor.checks(app_db, Settings(), KeyStore(), "sv", download=True) if "jämför" in text
+    ]
+    assert len(told) == 2 and all("Visual C++" in text for text in told)
 
 
 @pytest.mark.parametrize("reply", [httpx.Response(503), httpx.ConnectError("no internet")])

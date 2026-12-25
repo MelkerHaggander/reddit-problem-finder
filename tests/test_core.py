@@ -207,6 +207,20 @@ def test_every_text_exists_in_both_languages_with_the_same_values():
         assert not any(dash in x for x in pair for dash in "\u2013\u2014"), key
 
 
+def test_sentences_work_for_one_and_for_many():
+    texts = all_texts()
+    counted = [k for k in texts if k.startswith(("unit.", "filter.", "import.left.")) or k == "progress.reused"]
+    assert len(counted) > 20
+    for key in counted:
+        for text in texts[key]:
+            one, many = text.split("|")
+            assert "{n}" not in one and "{n}" in many, key
+    # An English verb changes with the number, so it must not follow a count.
+    names = "people|texts|mentions|discussions|claims|ideas|duplicates|references|subreddits|answers|checked|total|read"
+    for key, (_, english) in texts.items():
+        assert not re.search(rf"\{{({names})\}} (are|were|have|describe|claim|point)\b", english), key
+
+
 def test_every_text_that_is_used_exists():
     texts, used = all_texts(), set()
     for path in [*SRC.rglob("*.py"), *SRC.rglob("*.html")]:

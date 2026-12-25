@@ -14,6 +14,6 @@
     <dt>{{ t('progress.cost') }}</dt>
     <dd>{{ run.cost }} {{ m.bar(run.budget_share, 96) }} <span class="muted">{{ t('progress.of_budget', budget=run.budget) }}</span></dd>
   </div>
-  <div><dt>{{ t('progress.calls') }}</dt><dd>{{ run.usage.calls }}{% if run.usage.cached_calls != '0' %} <span class="muted">{{ t('progress.reused', n=run.usage.cached_calls) }}</span>{% endif %}</dd></div>
+  <div><dt>{{ t('progress.calls') }}</dt><dd>{{ run.usage.calls }}{% if run.reused %} <span class="muted">{{ run.reused }}</span>{% endif %}</dd></div>
   <div><dt>{{ t('progress.tokens') }}</dt><dd>{{ t('progress.in_out', tokens_in=run.usage.tokens_in, tokens_out=run.usage.tokens_out) }}</dd></div>
 </dl>

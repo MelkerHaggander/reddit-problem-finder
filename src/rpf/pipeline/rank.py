@@ -24,7 +24,7 @@ DIMENSIONS = (*IMPACT, *LASTING, "frustration")
 PART_WEIGHTS = {"impact": 0.70, "lasting": 0.22, "feeling": 0.08}
 # Harm to people and giving up a goal weigh more than lost minutes at the same level.
 IMPACT_WEIGHT = {"time": 1.0, "money": 1.1, "productivity": 0.9, "harm": 1.2, "goal": 1.2}
-# Pull toward this level when few people have stated a dimension. Two silent average voices.
+# Pull toward this level when few people have stated a dimension, as if one silent average person were added.
 PRIOR_LEVEL, PRIOR_PEOPLE = 1.5, 1.0
 
 SEVERITY_WORDS = ((66, "very_high"), (52, "high"), (27, "moderate"), (0, "low"))

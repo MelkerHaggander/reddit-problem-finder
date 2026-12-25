@@ -47,8 +47,8 @@ def number(lang: str, value: float, decimals: int = 0) -> str:
 
 
 def count(lang: str, unit: str, n: int) -> str:
-    """A number with its noun in the right form: 1 person, 12 personer."""
-    one, many = text(lang, f"unit.{unit}").split("|")
+    """A number with its noun in the right form: 1 person, 12 personer. A unit with a dot in it is a whole key."""
+    one, many = text(lang, unit if "." in unit else f"unit.{unit}").split("|")
     return one if n == 1 else many.replace("{n}", number(lang, n))
 
 

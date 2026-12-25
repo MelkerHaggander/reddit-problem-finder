@@ -108,11 +108,7 @@ class Job:
     def request_limit(self, role: Role) -> int:
         """Tokens that input and answer together may use in one call to this role's model."""
         ref = self.gateway.models[role]
-        limit = min(ref.model.context // 2, 60000)
-        if ref.provider.limits.tpm:
-            # Providers with a limit per minute refuse a single request that is larger than the limit.
-            limit = min(limit, int(ref.provider.limits.tpm * 0.95))
-        return limit
+        return min(ref.model.context // 2, 60000, ref.most_tokens)
 
     def stop_if_cancelled(self) -> None:
         if self.cancel.is_set():

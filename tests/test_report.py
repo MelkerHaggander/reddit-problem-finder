@@ -12,7 +12,7 @@ from pypdf import PdfReader
 from rpf import i18n
 from rpf.db import APP_SCHEMA, Db
 from rpf.models import Claim, Quote, Report
-from rpf.report.markdown import markdown
+from rpf.report.markdown import bold, markdown
 from rpf.report.pdf import pdf
 from rpf.report.words import SECTIONS, Words, split_quote
 from rpf.sources.demo import demo_request
@@ -188,6 +188,20 @@ def test_markdown_from_strangers_stays_text(reports):
     text = markdown(with_nasty_text(reports["files-en"]))
     assert not re.search(r"(?<!\\)<img", text) and not re.search(r"(?<!\\)\]\(javascript:", text)
     assert not re.search(r"^# not a heading", text, re.M)
+
+
+@pytest.mark.parametrize(
+    "parts, expected",
+    [
+        (("I chart ", "vitals twice", ", every shift."), "I chart **vitals twice**, every shift."),
+        (("Fine. ", "I counted.", " Really."), "Fine. **I counted.** Really."),
+        # Markdown would show the stars here without an extra space.
+        (("", "I counted.", "Really."), "**I counted.** Really."),
+        (("again", "(and again)", ""), "again **(and again)**"),
+    ],
+)
+def test_bold_words_in_markdown_keep_the_text_as_it_was(parts, expected):
+    assert bold(*parts) == expected
 
 
 def test_pdf_copes_with_any_character(reports):

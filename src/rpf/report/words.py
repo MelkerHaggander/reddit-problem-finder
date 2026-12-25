@@ -22,7 +22,9 @@ FEW_TEXTS = 5
 
 def split_quote(quote: Quote) -> tuple[str, str, str]:
     """The words before the quote, the quote and the words after it."""
-    at = quote.context.lower().find(quote.text.lower())
+    at = quote.context.find(quote.text)
+    if at < 0 and len(quote.context.lower()) == len(quote.context):
+        at = quote.context.lower().find(quote.text.lower())
     if at < 0:
         return "", quote.text, ""
     end = at + len(quote.text)
@@ -287,7 +289,7 @@ class Words:
     def _filtered(self, counts: dict[str, Any]) -> str:
         kept = self.count("texts", counts["kept"])
         gone = [
-            self.t(f"filter.{name}", n=self.n(counts["filtered"][name]))
+            self.count(f"filter.{name}", counts["filtered"][name])
             for name in ("duplicates", "ads", "too_short", "other_language", "other_kind")
             if counts.get("filtered", {}).get(name)
         ]

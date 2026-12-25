@@ -151,7 +151,7 @@ def progress(engine: Engine, run_id: str, lang: str) -> dict[str, Any] | None:
         })  # fmt: skip
     request = AnalysisRequest.model_validate_json(row["request"])
     used = usage(app, run_id)
-    number = {k: i18n.number(lang, used[k]) for k in ("calls", "tokens_in", "tokens_out", "cached_calls")}
+    number = {k: i18n.number(lang, used[k]) for k in ("calls", "tokens_in", "tokens_out")}
     share = state.get("share")
     return {
         "id": run_id, "title": row["title"], "mode": row["mode"], "status": status, "active": status in ACTIVE,
@@ -161,6 +161,7 @@ def progress(engine: Engine, run_id: str, lang: str) -> dict[str, Any] | None:
         "current": next((s["label"] for s in steps if s["state"] == "now"), ""),
         "cost": usd(lang, used["cost"]), "budget": usd(lang, request.budget_usd),
         "budget_share": min(round(100 * used["cost"] / request.budget_usd), 100), "usage": number,
+        "reused": i18n.count(lang, "progress.reused", used["cached_calls"]) if used["cached_calls"] else "",
         "notice": notice(json.loads(row["notice"]) if row["notice"] else None, status, lang),
     }  # fmt: skip
 
@@ -192,9 +193,7 @@ def datasets(app: Db, lang: str) -> list[dict[str, Any]]:
             "problem": i18n.text(lang, f"import.{row['notice']}") if row["notice"] else "",
         }  # fmt: skip
         left = {k: stats.get(k, 0) for k in ("removed", "bots", "empty", "skipped", "duplicates", "unreadable")}
-        entry["left_out"] = ", ".join(
-            i18n.text(lang, f"import.left.{k}", n=i18n.number(lang, v)) for k, v in left.items() if v
-        )
+        entry["left_out"] = ", ".join(i18n.count(lang, f"import.left.{k}", v) for k, v in left.items() if v)
         if row["status"] == "ready":
             days = [datetime.fromtimestamp(stats[k]).strftime("%Y-%m-%d") for k in ("first", "last") if stats[k]]
             subs = list(stats["subs"])

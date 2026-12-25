@@ -70,8 +70,8 @@ def _sentence_models(t: Callable[..., str], download: bool) -> Iterator[tuple[St
             continue
         try:
             get_embedder(kind)
-        except ModelUnavailable:
-            yield "bad", t("doctor.model.failed", use=use)
+        except ModelUnavailable as exc:
+            yield "bad", t(f"doctor.model.no_{exc.reason}", use=use)
         else:
             yield "ok", t("doctor.model", use=use, name=source.name)
 
