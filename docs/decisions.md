@@ -28,7 +28,7 @@ The main alternative is OpenAI, at about a third of the cost. Claude Sonnet 5.6 
 
 ## 2. Which provider?
 
-The ones above, chosen in the settings. Any other address that speaks the OpenAI format works too, so nobody is locked in. Each provider is shown with its terms for data and training and must be accepted before the first text is sent.
+The ones above, chosen in the settings. Any other address that speaks the OpenAI format works too, so nobody is locked in. Each provider is shown with its terms for data and training and must be accepted before the first text is sent. New accounts often have low limits. The tool then waits and sends fewer calls at a time instead of stopping.
 
 | Asked | Answer |
 |---|---|
@@ -87,7 +87,7 @@ Tested against HDBSCAN, three other sentence models and TF-IDF on real customer 
 
 ## 7. How is severity measured?
 
-From what people say they lose, not from their tone: 70 % loss, 22 % how lasting it is, 8 % frustration. What nobody mentions is shown as unknown. See [method](method.md). Compared with 30 examples judged by hand, the formula follows the judgement closely (rank correlation 0.97), while tone alone goes the wrong way (-0.60). The formula was tuned on the same examples and one person judged them, so this shows that it does what was meant, not that it is right in general.
+From what people say they lose, not from their tone: 70 % loss, 22 % how lasting it is, 8 % frustration. What nobody mentions is shown as unknown. See [method](method.md). Compared with 30 examples judged beforehand, the formula follows the judgement closely (rank correlation 0.97), while tone alone goes the wrong way (-0.60). The formula was tuned on the same examples, and the AI assistant that built the tool judged them, so this shows that it does what was meant, not that it is right in general.
 
 ## 8. How are problems ranked?
 

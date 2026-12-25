@@ -4,7 +4,7 @@ Measured on 2026-12-25 with version 1.0.0. The scripts are in `benchmarks/`, and
 
 **What is not measured:** the AI models and real Reddit material. No paid call was allowed and no key was available. The numbers below are about the local parts and the program around the models. See [the end of the page](#not-measured).
 
-All texts used for measuring order, long posts and severity are made up and labelled for this project by its developer: 141 open and 48 blind texts in English and Swedish from eight areas, and 95 texts from the demo. They are few, so small differences mean nothing.
+All texts used for measuring order, long posts and severity are made up and labelled by the AI assistant that built the tool. **No independent person has checked the labels.** You can read and correct them in `src/rpf/resources/benchmark/` and `src/rpf/resources/demo/` and run the scripts again. There are 141 open and 48 blind texts in English and Swedish from eight areas, and 95 texts from the demo. They are few, so small differences mean nothing.
 
 ## Does the reading order find the problems?
 
@@ -63,9 +63,9 @@ Local step only, on 10,003 real customer questions with 77 known topics ([Bankin
 
 Earlier comparison on the smaller test part of the same data: HDBSCAN F1 0.65 with 23 % of the texts left without a group, all-MiniLM 0.56, potion-base-8M 0.47, TF-IDF with SVD 0.35.
 
-## Does severity follow human judgement?
+## Does severity follow a judgement made beforehand?
 
-30 made-up problems with 3 or 4 people each, judged by hand from 1 (nuisance) to 5 (very serious) before the formula was tuned. Rank correlation (Spearman), where 1.0 is the same order:
+30 made-up problems with 3 or 4 people each, judged from 1 (nuisance) to 5 (very serious) by the AI assistant that built the tool, before the formula was tuned. Rank correlation (Spearman), where 1.0 is the same order:
 
 | Formula | Correlation |
 |---|---|
@@ -75,7 +75,7 @@ Earlier comparison on the smaller test part of the same data: HDBSCAN F1 0.65 wi
 | Mean of all losses | 0.75 |
 | Only the tone | -0.60 |
 
-The word (low, moderate, high, very high) agrees in 29 of 30. The weights and limits were tuned on the same 30 examples and one person judged them, so expect lower numbers on new examples.
+The word (low, moderate, high, very high) agrees in 29 of 30. The weights and limits were tuned on the same 30 examples, and the judge also wrote the formula. Expect lower numbers on new examples and with other judges.
 
 ## How fast is it, and how much memory does it need?
 

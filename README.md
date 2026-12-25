@@ -56,7 +56,7 @@ rpf
 Update later:
 
 ```bash
-uv tool upgrade reddit-problem-finder
+uv tool upgrade --reinstall reddit-problem-finder
 ```
 
 Without uv: Python 3.11 to 3.14 (at most 3.13 on a Mac with an Intel processor), a virtual environment, and `pip install` with the same text in quotation marks.
@@ -95,6 +95,7 @@ These are estimates from list prices on 2026-12-24, with a guess for the hidden 
 - Reddit users are not a sample of the population, and unhappy people write more. The report counts people in the material. It never says how common a problem is in general.
 - The model reads the most promising texts, not all. A random sample of the rest shows how much may have been missed.
 - Every quote is checked word for word against its source, and every claim is checked by a second model. That lowers the risk of errors but does not remove it. Follow the links before you act on something important.
+- The test texts behind the [results](docs/results.md) are made up and labelled by the AI assistant that built the tool. No independent person has checked them.
 - The AI models have not been measured by the developer, since no paid calls were allowed. Run `rpf benchmark` to measure yours on labelled texts, for about 0.35 USD.
 - The connection to Reddit's API is only tested against a simulated server.
 

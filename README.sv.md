@@ -54,7 +54,7 @@ rpf
 Uppdatera senare:
 
 ```bash
-uv tool upgrade reddit-problem-finder
+uv tool upgrade --reinstall reddit-problem-finder
 ```
 
 ## Första analysen
@@ -91,6 +91,7 @@ Det är uppskattningar från listpriser den 24 december 2026, med en gissning f�
 - Reddit-användare är inget urval av befolkningen, och missnöjda skriver mer. Rapporten räknar personer i underlaget. Den säger aldrig hur vanligt ett problem är i allmänhet.
 - Modellen läser de mest lovande texterna, inte alla. Ett slumpurval av resten visar hur mycket som kan ha missats.
 - Varje citat jämförs ordagrant med källan och varje påstående kontrolleras av en andra modell. Det minskar risken för fel men tar inte bort den. Följ länkarna innan du agerar på något viktigt.
+- Testtexterna bakom [mätresultaten](docs/results.md) är påhittade och märkta av AI-assistenten som byggde verktyget. Ingen oberoende person har kontrollerat dem.
 - Utvecklaren har inte mätt AI-modellerna, eftersom inga betalda anrop var tillåtna. Kör `rpf benchmark` för att mäta dina på märkta texter. Det kostar ungefär 0,35 USD.
 - Kopplingen till Reddits API är bara testad mot en simulerad server.
 

@@ -1,7 +1,7 @@
 """`rpf benchmark`: measure the chosen models on labelled texts, with the same prompts and steps as an analysis.
 
-The texts and their labels are made up for this project. The numbers show how models compare on the same material.
-They do not say how often the models are right about Reddit at large.
+The texts and their labels are made up by the AI assistant that built the tool. The numbers show how models compare on
+the same material. They do not say how often the models are right about Reddit at large.
 """
 
 from __future__ import annotations

@@ -1,5 +1,7 @@
-# SYNTHETIC. Hand-judged problems for checking the severity formula. Written and judged by the same person who
-# wrote the formula, before its weights were set, so this shows consistency with one judge, not independent proof.
+# SYNTHETIC. Judged problems for checking the severity formula. Written and judged by the AI assistant that also
+# wrote the formula, before its weights were set. No independent person has checked the judgements, so this shows
+# that the formula agrees with one judge, not that it is right. To test your own judgement, change the numbers
+# after "judged" and run: python benchmarks/quality.py severity
 #
 # judged: overall severity for the people affected, 1 (nuisance) to 5 (very serious), decided from the text alone.
 # people: what each person states. t time, m money, p productivity, h harm, g goal, f frustration, r recurrence,

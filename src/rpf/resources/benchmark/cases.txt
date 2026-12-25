@@ -1,4 +1,5 @@
 # SYNTHETIC TEST CASES, written for this project. Nothing here comes from Reddit or from real people.
+# Written and labelled by an AI assistant. No independent person has checked the labels.
 # Format: label key: text.  P0 = problem in plain words, P1 = problem only shown indirectly.
 # Q neutral question, J joke, H hypothetical, T hearsay, C opposite experience, X other.
 # The word lists in signals.yaml were written after these cases by the same author, so results on them are

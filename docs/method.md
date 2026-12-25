@@ -101,4 +101,4 @@ Claims are marked as observation, AI interpretation or hypothesis. Ideas for imp
 
 - Reddit users are not a sample of the audience. No number applies to the population.
 - The most promising texts are read first, so shares are higher than in the whole material.
-- The weights are judgements. The severity formula and its words were fitted on 30 made-up examples judged by one person. See [results](results.md).
+- The weights are judgements. The severity formula and its words were fitted on 30 made-up examples judged by the AI assistant that built the tool. See [results](results.md).

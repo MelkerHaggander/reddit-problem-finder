@@ -10,9 +10,12 @@ detection  Does a text describe a problem? 284 made-up texts from nine areas. Tw
            lists were finished and are only used for scoring, never for fitting.
 order      Are the right texts read first? The same texts, short and joined to long posts, in one mixed pool.
 long       Is the problem still there when a long post has been shortened? One problem hidden in posts of many texts.
-severity   The severity formula against 30 examples judged by hand.
+severity   The severity formula against 30 examples that were judged before the formula was tuned.
 grouping   Real customer questions with known groups: Banking77 (PolyAI, CC BY 4.0). The file is not included. It is
            a CSV with the columns text and category.
+
+The texts, labels and judgements are made up by the AI assistant that built the tool. No independent person has
+checked them. They are in src/rpf/resources/benchmark and src/rpf/resources/demo, so you can correct them.
 
 `rpf benchmark` measures the AI models, which costs a little. Nothing here does. The detection comparison also needs
 `pip install fastembed`, for the models that were not chosen.
@@ -295,7 +298,7 @@ def severity() -> None:
         "mean of all levels": lambda ps: np.mean([v for p in ps for v in p.values()]),
         "tone only (frustration)": lambda ps: np.mean([p.get("frustration", 0) for p in ps]),
     }
-    print(f"{len(rows)} examples judged by hand from 1 to 5\n  {'':<28}{'Spearman':>9}{'Kendall':>9}")
+    print(f"{len(rows)} examples judged beforehand from 1 to 5\n  {'':<28}{'Spearman':>9}{'Kendall':>9}")
     for name, method in methods.items():
         scores = [method(p) for p in people]
         print(f"  {name:<28}{spearmanr(scores, judged)[0]:>9.3f}{kendalltau(scores, judged)[0]:>9.3f}")
