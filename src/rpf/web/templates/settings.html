@@ -3,174 +3,179 @@
 {% block title %}{{ t('nav.settings') }}{% endblock %}
 {# What the user typed when it could not be saved, otherwise what is saved. Keys never come back this way. #}
 {% macro was(name, stored) %}{{ typed.get(name, stored|plain) }}{% endmacro %}
-{% macro saved_line(name) %}{% if saved == name %}<p class="ok" role="status">{{ t('settings.saved') }}</p>{% endif %}{% endmacro %}
+{% macro saved_line(name) %}{% if saved == name %}<span class="fine" role="status">{{ m.icon('check') }}{{ t('settings.saved') }}</span>{% endif %}{% endmacro %}
 {% macro key_line(key, name) %}
 {% if key.place == 'env' %}<p class="hint">{{ t('settings.key.env', name=key.env) }}</p>
 {% elif key.place %}<p class="hint">{{ t('settings.key.' ~ key.place) }}{% if key.tail %} {{ t('settings.key.tail', tail=key.tail) }}{% endif %}
   <button class="plain" form="forget" name="name" value="{{ name }}">{{ t('settings.key.delete') }}</button></p>
 {% endif %}
 {% endmacro %}
+{% macro row(id, label, hint='', bad=false) %}
+<div class="cell{{ ' bad' if bad }}">
+  <div class="what"><label for="{{ id }}">{{ label }}</label>{% if hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}</div>
+  <div class="how">{{ caller() }}</div>
+</div>
+{% endmacro %}
+{# An on and off switch. #}
+{% macro switch(name, label, on, hint='') %}
+<label class="cell switched"><span>{{ label }}{% if hint %} <span class="hint">{{ hint }}</span>{% endif %}</span> <input type="checkbox" role="switch" name="{{ name }}" value="1"{% if on %} checked{% endif %}></label>
+{% endmacro %}
+{% macro save(name) %}<p class="row after"><button class="primary">{{ t('settings.save') }}</button>{{ saved_line(name) }}</p>{% endmacro %}
 {% block main %}
 <form method="post" action="/settings/key/delete" id="forget"></form>
-<div class="two">
-<div>
 <h1>{{ t('nav.settings') }}</h1>
 
 <section id="ai">
   <h2>{{ t('settings.ai') }}</h2>
-  <p class="intro">{{ t('settings.ai.text') }}</p>
-  {{ saved_line('ai') }}
-  {% if tested %}<p class="{{ 'ok' if tested == 'ok' else 'warn' }}" role="status">{{ t('settings.tested.' ~ tested) }}</p>{% endif %}
-  <form method="post" action="/settings/ai" class="sheet fields">
-    <fieldset class="providers">
+  <p class="under">{{ t('settings.ai.text') }}</p>
+  <form method="post" action="/settings/ai">
+    <fieldset class="group providers">
       <legend class="hidden">{{ t('settings.provider') }}</legend>
       {% for p in providers %}
       <div class="provider">
-        <label class="option">
+        <label class="cell choice">
           <input type="radio" name="provider" value="{{ p.id }}"{% if p.chosen %} checked{% endif %}>
-          <span><strong>{{ p.name }}</strong>{% if p.id == 'anthropic' %} <span class="tag">{{ t('settings.recommended') }}</span>{% endif %}{% if p.free %} <span class="tag">{{ t('settings.free') }}</span>{% endif %}
-          <span class="line muted">{{ t('settings.normal_cost', cost=p.cost) }}{% if p.days > 1 %} {{ t('settings.normal_days', n=p.days) }}{% endif %}</span></span>
+          <span><strong>{{ p.name }}</strong>{% if p.id == 'anthropic' or p.free %} <span class="need">{{ t('settings.recommended') if p.id == 'anthropic' else t('settings.free') }}</span>{% endif %}
+          <span class="hint">{{ t('settings.normal_cost', cost=p.cost) }}{% if p.days > 1 %} {{ t('settings.normal_days', n=p.days) }}{% endif %}</span></span>
         </label>
         <div class="panel">
-          <p>{{ p.note }}
+          <p class="hint">{{ p.note }}
             {% if p.provider.terms_url %}<a href="{{ p.provider.terms_url }}" rel="noreferrer" target="_blank">{{ t('settings.terms') }}</a>{% endif %}
             {% if p.provider.price_url %} <a href="{{ p.provider.price_url }}" rel="noreferrer" target="_blank">{{ t('settings.prices') }}</a>{% endif %}
           </p>
-          <div class="field{{ ' bad' if errors.get('key_' ~ p.id) }}">
-            <label for="key_{{ p.id }}">{{ t('settings.key') }}</label>
-            {{ key_line(p.key, p.id) }}
-            {% if p.key.place != 'env' %}
-            {% if not p.key.place and p.provider.key_url %}<p class="hint"><a href="{{ p.provider.key_url }}" rel="noreferrer" target="_blank">{{ t('settings.key.get', name=p.name) }}</a></p>{% endif %}
-            <input type="password" id="key_{{ p.id }}" name="key_{{ p.id }}" autocomplete="off" spellcheck="false"{% if p.key.place %} placeholder="{{ t('settings.key.replace') }}"{% endif %}>
-            {% endif %}
-            {{ m.error(t, errors, 'key_' ~ p.id) }}
-            {% if p.login %}<label class="option"><input type="checkbox" name="use_ant_login" value="1"{% if s.use_ant_login %} checked{% endif %}> <span>{{ t('settings.login') }}</span></label>{% endif %}
-          </div>
-          <div class="pair">
-            {% for role in ('bulk', 'strong') %}
-            <div class="field">
-              <label for="{{ role }}_{{ p.id }}">{{ t('settings.' ~ role) }}</label>
-              <p class="hint">{{ t('settings.' ~ role ~ '.hint') }}</p>
-              {{ m.choices(role ~ '_' ~ p.id, p.models, p.wanted[role]) }}
+          <div class="cell{{ ' bad' if errors.get('key_' ~ p.id) }}">
+            <div class="what">
+              <label for="key_{{ p.id }}">{{ t('settings.key') }}</label>
+              {{ key_line(p.key, p.id) }}
+              {% if not p.key.place and p.provider.key_url %}<p class="hint"><a href="{{ p.provider.key_url }}" rel="noreferrer" target="_blank">{{ t('settings.key.get', name=p.name) }}</a></p>{% endif %}
             </div>
-            {% endfor %}
+            <div class="how">
+              {% if p.key.place != 'env' %}<input type="password" id="key_{{ p.id }}" name="key_{{ p.id }}" autocomplete="off" spellcheck="false"{% if p.key.place %} placeholder="{{ t('settings.key.replace') }}"{% endif %}>{% endif %}
+              {{ m.error(t, errors, 'key_' ~ p.id) }}
+            </div>
           </div>
-          <label class="option"><input type="checkbox" name="consent_{{ p.id }}" value="1"{% if p.consent %} checked{% endif %}> <span>{{ t('todo.consent', provider=p.name) }}</span></label>
-          <p class="hint">{{ t('todo.consent.reddit') }}</p>
+          {% if p.login %}{{ switch('use_ant_login', t('settings.login'), s.use_ant_login) }}{% endif %}
+          {% for role in ('bulk', 'strong') %}
+          {% call row(role ~ '_' ~ p.id, t('settings.' ~ role), t('settings.' ~ role ~ '.hint')) %}
+          {{ m.choices(role ~ '_' ~ p.id, p.models, p.wanted[role]) }}
+          {% endcall %}
+          {% endfor %}
+          <label class="cell choice"><input type="checkbox" name="consent_{{ p.id }}" value="1"{% if p.consent %} checked{% endif %}> <span>{{ t('todo.consent', provider=p.name) }} <span class="hint">{{ t('todo.consent.reddit') }}</span></span></label>
         </div>
       </div>
       {% endfor %}
     </fieldset>
-    <div class="row">
+    {% if tested %}<p class="alert{{ ' good' if tested == 'ok' }}" role="status">{{ m.icon('check' if tested == 'ok' else 'stop') }}{{ t('settings.tested.' ~ tested) }}</p>{% endif %}
+    <p class="row after">
       <button class="primary">{{ t('settings.save') }}</button>
-      <button class="secondary" name="test" value="1">{{ t('settings.save_test') }}</button>
+      <button name="test" value="1">{{ t('settings.save_test') }}</button>
       <span class="hint">{{ t('settings.test.hint') }}</span>
-    </div>
+      {{ saved_line('ai') }}
+    </p>
   </form>
 </section>
 
 <section id="limits">
   <h2>{{ t('settings.limits') }}</h2>
-  {{ saved_line('limits') }}
-  <form method="post" action="/settings/limits" class="sheet fields">
-    <div class="pair">
-      <div class="field">
-        <label for="budget_usd">{{ t('settings.budget') }}</label>
-        <p class="hint">{{ t('settings.budget.hint') }}</p>
-        <input class="short" id="budget_usd" name="budget_usd" value="{{ was('budget_usd', s.budget_usd) }}" inputmode="decimal">
-      </div>
-      <div class="field">
-        <label for="parallel_calls">{{ t('settings.parallel') }}</label>
-        <p class="hint">{{ t('settings.parallel.hint') }}</p>
-        <input class="short" id="parallel_calls" name="parallel_calls" value="{{ was('parallel_calls', s.parallel_calls) }}" inputmode="numeric">
-      </div>
+  <form method="post" action="/settings/limits">
+    <div class="group">
+      {% call row('budget_usd', t('settings.budget'), t('settings.budget.hint')) %}
+      <input class="short" id="budget_usd" name="budget_usd" value="{{ was('budget_usd', s.budget_usd) }}" inputmode="decimal" aria-describedby="budget_usd-hint">
+      {% endcall %}
+      {% call row('parallel_calls', t('settings.parallel'), t('settings.parallel.hint')) %}
+      <input class="short" id="parallel_calls" name="parallel_calls" value="{{ was('parallel_calls', s.parallel_calls) }}" inputmode="numeric" aria-describedby="parallel_calls-hint">
+      {% endcall %}
+      {% for p in providers if p.chosen %}
+      <fieldset class="cell full">
+        <legend>{{ t('settings.rates', name=p.name) }}</legend>
+        <p class="hint">{{ t('settings.rates.hint') }}</p>
+        <div class="four">
+          {% for name in ('rpm', 'rpd', 'tpm', 'tpd') %}
+          <div><label for="limit_{{ name }}">{{ t('settings.' ~ name) }}</label><input id="limit_{{ name }}" name="limit_{{ name }}" value="{{ was('limit_' ~ name, p.limits[name] or '') }}" inputmode="numeric"></div>
+          {% endfor %}
+        </div>
+      </fieldset>
+      {% endfor %}
     </div>
-    {% for p in providers if p.chosen %}
-    <fieldset class="field">
-      <legend>{{ t('settings.rates', name=p.name) }}</legend>
-      <p class="hint">{{ t('settings.rates.hint') }}</p>
-      <div class="grid4">
-        {% for name in ('rpm', 'rpd', 'tpm', 'tpd') %}
-        <div><label for="limit_{{ name }}">{{ t('settings.' ~ name) }}</label><input id="limit_{{ name }}" name="limit_{{ name }}" value="{{ was('limit_' ~ name, p.limits[name] or '') }}" inputmode="numeric"></div>
-        {% endfor %}
-      </div>
-    </fieldset>
-    {% endfor %}
     {{ m.error(t, errors, 'limits') }}
-    <button class="primary">{{ t('settings.save') }}</button>
+    {{ save('limits') }}
   </form>
 </section>
 
 <section id="reddit">
   <h2>{{ t('settings.reddit') }}</h2>
-  <p class="intro">{{ t('settings.reddit.text') }}</p>
-  {{ saved_line('reddit') }}
-  <form method="post" action="/settings/reddit" class="sheet fields">
-    <div class="pair">
+  <p class="under">{{ t('settings.reddit.text') }}</p>
+  <form method="post" action="/settings/reddit">
+    <div class="group">
       {% for id, key, name in (('client_id', reddit.id, 'reddit_client_id'), ('client_secret', reddit.secret, 'reddit_client_secret')) %}
-      <div class="field">
-        <label for="{{ id }}">{{ t('settings.' ~ id) }}</label>
-        {{ key_line(key, name) }}
-        {% if key.place != 'env' %}<input type="password" id="{{ id }}" name="{{ id }}" autocomplete="off" spellcheck="false"{% if key.place %} placeholder="{{ t('settings.key.replace') }}"{% endif %}>{% endif %}
+      <div class="cell">
+        <div class="what"><label for="{{ id }}">{{ t('settings.' ~ id) }}</label>{{ key_line(key, name) }}</div>
+        <div class="how">{% if key.place != 'env' %}<input type="password" id="{{ id }}" name="{{ id }}" autocomplete="off" spellcheck="false"{% if key.place %} placeholder="{{ t('settings.key.replace') }}"{% endif %}>{% endif %}</div>
       </div>
       {% endfor %}
+      <label class="cell choice"><input type="checkbox" name="rights" value="1"{% if reddit.confirmed %} checked{% endif %}> <span>{{ t('settings.reddit.rights') }}</span></label>
     </div>
-    <label class="option"><input type="checkbox" name="rights" value="1"{% if reddit.confirmed %} checked{% endif %}> <span>{{ t('settings.reddit.rights') }}</span></label>
-    <button class="primary">{{ t('settings.save') }}</button>
+    {{ save('reddit') }}
   </form>
 </section>
 
 <section id="custom">
   <h2>{{ t('settings.custom') }}</h2>
-  <p class="intro">{{ t('settings.custom.text') }}</p>
-  {{ saved_line('custom') }}
-  <form method="post" action="/settings/custom" class="sheet fields">
+  <p class="under">{{ t('settings.custom.text') }}</p>
+  <form method="post" action="/settings/custom">
     {% set c = s.custom %}
-    <div class="pair">
+    <div class="group">
       {% for name, value in (('name', c.name if c), ('model_id', c.model_id if c)) %}
-      <div class="field"><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ was('custom_' ~ name, value or '') }}" spellcheck="false" autocapitalize="none"></div>
+      {% call row('custom_' ~ name, t('settings.custom.' ~ name)) %}
+      <input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ was('custom_' ~ name, value or '') }}" spellcheck="false" autocapitalize="none">
+      {% endcall %}
       {% endfor %}
-    </div>
-    <div class="field"><label for="custom_base_url">{{ t('settings.custom.base_url') }}</label><p class="hint">{{ t('settings.custom.base_url.hint') }}</p><input id="custom_base_url" name="custom_base_url" value="{{ was('custom_base_url', c.base_url if c else '') }}" inputmode="url" spellcheck="false" autocapitalize="none"></div>
-    <div class="field">
-      <p class="hint">{{ t('settings.custom.units') }}</p>
-      <div class="grid4">
-        {% for name, value in (('price_in', c.price_in if c else ''), ('price_out', c.price_out if c else ''), ('context', c.context if c else 128000), ('max_out', c.max_out if c else 16000)) %}
-        <div><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ was('custom_' ~ name, value) }}" inputmode="decimal"></div>
-        {% endfor %}
+      {% call row('custom_base_url', t('settings.custom.base_url'), t('settings.custom.base_url.hint')) %}
+      <input id="custom_base_url" name="custom_base_url" value="{{ was('custom_base_url', c.base_url if c else '') }}" inputmode="url" spellcheck="false" autocapitalize="none" aria-describedby="custom_base_url-hint">
+      {% endcall %}
+      <div class="cell full">
+        <p class="hint">{{ t('settings.custom.units') }}</p>
+        <div class="four">
+          {% for name, value in (('price_in', c.price_in if c else ''), ('price_out', c.price_out if c else ''), ('context', c.context if c else 128000), ('max_out', c.max_out if c else 16000)) %}
+          <div><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ was('custom_' ~ name, value) }}" inputmode="decimal"></div>
+          {% endfor %}
+        </div>
       </div>
     </div>
     {{ m.error(t, errors, 'custom') }}
-    <button class="primary">{{ t('settings.save') }}</button>
+    {{ save('custom') }}
   </form>
 </section>
 
 <section id="privacy">
   <h2>{{ t('settings.privacy') }}</h2>
-  {{ saved_line('privacy') }}
-  <form method="post" action="/settings/privacy" class="sheet fields">
-    <label class="option"><input type="checkbox" name="keep_texts" value="1"{% if ('keep_texts' in typed if 'api_cache_days' in typed else s.keep_texts) %} checked{% endif %}> <span>{{ t('settings.keep_texts') }}</span></label>
-    <div class="field">
-      <label for="api_cache_days">{{ t('settings.api_days') }}</label>
-      <p class="hint">{{ t('settings.api_days.hint') }}</p>
-      <input class="short" id="api_cache_days" name="api_cache_days" value="{{ was('api_cache_days', s.api_cache_days) }}" inputmode="numeric">
+  <form method="post" action="/settings/privacy">
+    <div class="group">
+      {{ switch('keep_texts', t('settings.keep_texts'), 'keep_texts' in typed if 'api_cache_days' in typed else s.keep_texts) }}
+      {% call row('api_cache_days', t('settings.api_days'), t('settings.api_days.hint')) %}
+      <input class="short" id="api_cache_days" name="api_cache_days" value="{{ was('api_cache_days', s.api_cache_days) }}" inputmode="numeric" aria-describedby="api_cache_days-hint">
+      {% endcall %}
     </div>
     {{ m.error(t, errors, 'privacy') }}
-    <button class="primary">{{ t('settings.save') }}</button>
+    {{ save('privacy') }}
   </form>
 </section>
-</div>
 
-<aside class="help">
-  <h2>{{ t('settings.choose') }}</h2>
-  <p>{{ t('settings.choose.text') }}</p>
-  <p>{{ t('settings.choose.untested') }}</p>
-  <p class="hint">{{ t('settings.checked', date=checked) }}</p>
-  <h2>{{ t('settings.sent') }}</h2>
-  <p>{{ t('settings.sent.text') }}</p>
-  <h2>{{ t('settings.stored') }}</h2>
-  <p>{{ t('settings.stored.text') }}</p>
-  <p><code>{{ folder }}</code></p>
-</aside>
+<div class="beside three">
+  <section>
+    <h2>{{ t('settings.choose') }}</h2>
+    <p>{{ t('settings.choose.text') }}</p>
+    <p>{{ t('settings.choose.untested') }}</p>
+    <p class="hint">{{ t('settings.checked', date=checked) }}</p>
+  </section>
+  <section>
+    <h2>{{ t('settings.sent') }}</h2>
+    <p>{{ t('settings.sent.text') }}</p>
+  </section>
+  <section>
+    <h2>{{ t('settings.stored') }}</h2>
+    <p>{{ t('settings.stored.text') }}</p>
+    <p><code>{{ folder }}</code></p>
+  </section>
 </div>
 {% endblock %}

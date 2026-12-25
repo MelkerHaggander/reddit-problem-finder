@@ -1,33 +1,70 @@
 {# Small building blocks that several pages share. #}
-{% macro field(t, errors, name, label, need='', hint='', wide=true) %}
-<div class="field{{ ' bad' if errors.get(name) }}{{ '' if wide else ' half' }}">
-  <label for="{{ name }}">{{ label }}{% if need %} <span class="need">{{ need }}</span>{% endif %}</label>
-  {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}
-  {{ caller() }}
-  {{ error(t, errors, name) }}
-</div>
+{% macro icon(name) %}
+<svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="{{ {
+  'down': 'M5 7.5l5 5 5-5', 'check': 'M4.5 10.5l3.75 3.75L15.5 6', 'plus': 'M10 4v12M4 10h12',
+  'load': 'M10 3.5v9M6.25 9L10 12.75 13.75 9M4 16.5h12', 'stop': 'M10 5.5v5.5M10 14.4v.1M10 2.25a7.75 7.75 0 1 0 0 15.5 7.75 7.75 0 0 0 0-15.5z',
+  'note': 'M10 9v5.5M10 5.6v.1M10 2.25a7.75 7.75 0 1 0 0 15.5 7.75 7.75 0 0 0 0-15.5z',
+}[name] }}"/></svg>
+{% endmacro %}
+
+{# The mark of the app: three people in one discussion. #}
+{% macro mark() %}
+<svg class="mark" viewBox="0 0 34 16" aria-hidden="true" focusable="false"><rect width="34" height="16" rx="8"/><circle class="l1" cx="8.5" cy="8" r="3.4"/><circle class="l2" cx="17" cy="8" r="3.4"/><circle class="l3" cx="25.5" cy="8" r="3.4"/></svg>
 {% endmacro %}
 
 {% macro error(t, errors, name) %}
-{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ t('error.' ~ errors[name]) }}</p>{% endif %}
+{% if errors.get(name) %}<p class="error" id="{{ name }}-error">{{ icon('stop') }}{{ t('error.' ~ errors[name]) }}</p>{% endif %}
 {% endmacro %}
 
 {% macro describe(errors, name, hint=false) %}
 {% if hint or errors.get(name) %}aria-describedby="{{ name ~ '-hint' if hint }}{{ ' ' ~ name ~ '-error' if errors.get(name) }}"{% endif %}{% if errors.get(name) %} aria-invalid="true"{% endif %}
 {% endmacro %}
 
-{% macro choices(name, options, chosen) %}
-<select id="{{ name }}" name="{{ name }}">
-  {% for value, label in options %}<option value="{{ value }}"{% if value == chosen|string %} selected{% endif %}>{{ label }}</option>
-  {% endfor %}
-</select>
+{# A row in a group: the name and a hint to the left, the control to the right. #}
+{% macro cell(t, errors, name, label, hint='', need='') %}
+<div class="cell{{ ' bad' if errors.get(name) }}">
+  <div class="what"><label for="{{ name }}">{{ label }}</label>{% if need %} <span class="need">{{ need }}</span>{% endif %}
+    {% if hint %}<p class="hint" id="{{ name }}-hint">{{ hint }}</p>{% endif %}</div>
+  <div class="how">{{ caller() }}{{ error(t, errors, name) }}</div>
+</div>
 {% endmacro %}
 
-{# A thin bar from 0 to 100 with a rounded end. The number always stands beside it. #}
-{% macro bar(value, width=80, height=8) %}
-{% set size = (width * [[value, 0]|max, 100]|min / 100)|round(1) %}
-<svg class="bar" width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" aria-hidden="true" focusable="false">
-  <rect class="track" width="{{ width }}" height="{{ height }}"/>
-  {% if size >= 4 %}<path d="M0 0H{{ (size - 4)|round(1) }}a4 4 0 0 1 4 4v{{ height - 8 }}a4 4 0 0 1 -4 4H0z"/>{% elif size > 0 %}<rect width="{{ size }}" height="{{ height }}"/>{% endif %}
-</svg>
+{# A blank in a sentence, with its name under the line. #}
+{% macro blank(t, errors, name, label, need='', mode='') %}
+<div class="blank {{ name }}{{ ' bad' if errors.get(name) }}"{% if mode %} data-mode="{{ mode }}"{% endif %}>
+  {{ caller() }}
+  <label for="{{ name }}">{{ label }}{% if need %}, {{ need }}{% endif %}</label>
+  {{ error(t, errors, name) }}
+</div>
+{% endmacro %}
+
+{% macro choices(name, options, chosen) %}
+<span class="pick"><select id="{{ name }}" name="{{ name }}">
+  {% for value, label in options %}<option value="{{ value }}"{% if value == chosen|string %} selected{% endif %}>{{ label }}</option>
+  {% endfor %}
+</select>{{ icon('down') }}</span>
+{% endmacro %}
+
+{# A thin meter from 0 to 100. The number always stands beside it. #}
+{% macro meter(value) %}
+<svg class="meter" aria-hidden="true" focusable="false"><rect class="track" width="100%" height="6" rx="3"/>{% if value > 0 %}<rect width="{{ [[value, 2]|max, 100]|min|round(1) }}%" height="6" rx="3"/>{% endif %}</svg>
+{% endmacro %}
+
+{# People as dots, one capsule for each discussion. The picture is described in words, since a colour alone says nothing. #}
+{% macro dots(groups, label, size='', on=none) %}
+{% set seen = namespace(n=0) %}
+<span class="dots {{ size }}" role="img" aria-label="{{ label }}">
+{%- for group in groups %}<span class="pod">{% for level in group %}<i class="dot l{{ level }}{{ ' on' if seen.n == on }}"></i>{% set seen.n = seen.n + 1 %}{% endfor %}</span>{% endfor -%}
+</span>
+{% endmacro %}
+
+{# A question before something is deleted. Opens in place and works without scripts. #}
+{% macro confirm(action, label, name, text, yes) %}
+<details class="confirm">
+  <summary>{{ label }}<span class="hidden"> {{ name }}</span></summary>
+  <form method="post" action="{{ action }}">
+    <p>{{ text }}</p>
+    <button class="danger">{{ yes }}</button>
+  </form>
+</details>
 {% endmacro %}

@@ -6,6 +6,7 @@ import json
 from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, datetime
+from itertools import chain
 from typing import Any
 
 from rpf import __version__
@@ -15,7 +16,8 @@ from rpf.pipeline.deepdive import evidence_for, excerpt, mentions_of, whole
 from rpf.pipeline.detect import find_quote, plain
 from rpf.pipeline.estimate import usage
 from rpf.pipeline.job import Job
-from rpf.pipeline.rank import PURPOSE_WEIGHTS, add_scores, order, person_of
+from rpf.pipeline.rank import PURPOSE_WEIGHTS, add_scores, counted, order, person_of, pods
+from rpf.report.figures import in_reading_order
 
 # Quotes shown for each problem when the claims cite fewer.
 QUOTES, LINKS = 6, 40
@@ -116,12 +118,12 @@ def _verdict(rows: Iterable[Any], counts: dict[str, Any], minimum: int) -> dict[
     return None
 
 
-def _quote(row: Any, number: int, demo: bool) -> Quote:
+def _quote(row: Any, number: int, demo: bool, person: int | None = None) -> Quote:
     link = "" if demo or row["id_text"].startswith("x_") else reddit_link(row["sub"], row["post_id"], row["id_text"])
     return Quote(
         id=str(number), text=row["quote"], context=plain(excerpt(row["text"], row["quote"])),
         summary=row["statement"], sub=row["sub"], date=day(row["created"]),
-        link=link, indirect=not row["explicit"], opposite=row["kind"] == "opposite",
+        link=link, indirect=not row["explicit"], opposite=row["kind"] == "opposite", person=person,
     )  # fmt: skip
 
 
@@ -154,8 +156,11 @@ def _problem(job: Job, row: Any, measures: dict[str, Any], name: str, demo: bool
     for item in mentions.values():
         if item["thread"] not in used and not demo and (link := reddit_link(item["sub"], item["post_id"])):
             links.setdefault(item["thread"], link)
+    groups = pods(rows)
+    dots = {who: number for number, (who, _) in enumerate(chain.from_iterable(groups))}
+    writer = {m: dots[person_of(mentions[m])] if counted(mentions[m]) else None for m in shown}
     fields = {k: v for k, v in measures.items() if k in ProblemReport.model_fields and k != "severity_parts"}
-    return ProblemReport(
+    problem = ProblemReport(
         **fields,
         id=name,
         rank=row["rank"],
@@ -163,14 +168,21 @@ def _problem(job: Job, row: Any, measures: dict[str, Any], name: str, demo: bool
         definition=row["definition"],
         kind=row["kind"],
         description=claims.pop("description", []),
+        pods=_levels(groups),
         severity_parts=[SeverityPart(**p) for p in measures["severity_parts"]],
         sections=claims,
         missing=deep.get("missing", []),
-        quotes=[_quote(mentions[m], int(numbers[m]), demo) for m in shown],
+        quotes=[_quote(mentions[m], int(numbers[m]), demo, writer[m]) for m in shown],
         links=list(links.values())[:LINKS],
         deep=bool(sections),
         deep_failed=deep.get("failed", False),
     )
+    return in_reading_order(problem)
+
+
+def _levels(groups: list[list[tuple[str, int]]]) -> list[list[int]]:
+    """The people behind a problem without their codes. Only how hard each one is hit reaches the report."""
+    return [[level for _, level in group] for group in groups]
 
 
 def _short(job: Job, row: Any, measures: dict[str, Any], name: str, demo: bool) -> dict[str, Any]:
@@ -179,6 +191,7 @@ def _short(job: Job, row: Any, measures: dict[str, Any], name: str, demo: bool) 
     return {
         "id": name, "rank": row["rank"], "title": row["title"], "definition": row["definition"], "kind": row["kind"],
         **{k: measures[k] for k in ("authors", "discussions", "frequency", "severity", "evidence_level", "score")},
+        "pods": _levels(pods(rows)),
         "quote": _quote(first, 1, demo).model_dump(),
     }  # fmt: skip
 
@@ -249,10 +262,9 @@ def _checks(job: Job, report: Report, overall: dict[str, Any]) -> list[QaCheck]:
     # Each person once per problem.
     wrong = 0
     for row in run.query("SELECT * FROM problems WHERE measures<>'{}'"):
-        people = {
-            person_of(m) for m in mentions_of(job, row) if m["kind"] == "problem" and m["holder"] != "general"
-        }  # fmt: skip
-        wrong += len(people) != json.loads(row["measures"])["authors"]
+        rows = mentions_of(job, row)
+        people = {person_of(m) for m in rows if counted(m)}
+        wrong += not len(people) == json.loads(row["measures"])["authors"] == sum(map(len, pods(rows)))
     removed = run.get("counts", {}).get("filtered", {}).get("duplicates", 0)
     out.append(QaCheck(id="counting", ok=wrong == 0, values={"duplicates": removed, "wrong": wrong}))
 

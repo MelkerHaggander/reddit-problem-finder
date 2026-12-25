@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from collections import Counter
@@ -15,6 +16,8 @@ from rpf.engine import Engine
 from rpf.llm.providers import LLMReply, LLMRequest, ProviderError
 from rpf.llm.simulated import SimulatedAdapter, demo_threads
 from rpf.models import AnalysisRequest, Report, default_period
+from rpf.report.figures import SECTIONS, claims
+from rpf.report.words import OVERALL, Words
 from rpf.settings import KeyStore, load_settings, save_settings
 from rpf.sources.demo import demo_request
 
@@ -132,6 +135,59 @@ def content(report: Report) -> dict[str, Any]:
     return report.model_dump(exclude={"id", "created", "usage", "request", "qa"}) | {
         "qa": [q.model_dump() for q in report.qa]
     }
+
+
+def said(report: Report, words: Words) -> list[str]:
+    """What a reader must find in every format, whatever it looks like. The program's own words are used, so this shows
+    that a format leaves nothing out, not that the numbers are right."""
+    t = words.t
+    out = [report.title, words.in_short(), *words.banners(), *words.know_first(), words.verdict_rule()]
+    out += [part for fact in words.facts() for part in fact]
+    if v := report.verdict:
+        out += [words.crowd(v["people"], v["discussions"]), words.against(v["against"])]
+    for p in [*report.problems, *report.adjacent]:
+        out += [p.title, p.definition, words.frequency_line(p), *words.frequency_details(p)]
+        out += [words.severity_line(p.severity), t(f"evidence.{p.evidence_level}"), words.emotions(p)]
+        out += [part for loss in words.losses(p) for part in (loss.name, words.n(loss.people), loss.words)]
+        out += [words.unsaid(p), words.trend(p), *words.uncertainties(p), *(q.text for q in p.quotes)]
+        out += [cell for row in words.where(p)[1] for cell in row]
+        for name in SECTIONS:
+            if found := claims(p, name):
+                out += [t(f"report.section.{name}"), *(c.text for c in found), *map(words.mark, found)]
+    out += [part for row in [*report.more, *report.weak] for part in (row["title"], row["quote"]["text"])]
+    for name in OVERALL:
+        if found := report.overall.get(name):
+            out += [t(f"report.{name}"), *(c.text for c in found)]
+    out += [c.text for c in report.summary]
+    out += [part for a in report.answers for part in (a["question"], a["text"], t(f"report.answered.{a['answered']}"))]
+    out += [part for name, lines in words.method() for part in (t(f"method.heading.{name}"), *lines)]
+    out += [part for name, n, _ in words.flow() for part in (name, words.n(n))]
+    ranked = [p for p in report.problems if p.kind != "main"] or report.problems
+    out += [cell for row in words.subreddits()[1] for cell in row]
+    out += [cell for _, row in words.scores(ranked)[1] for cell in row]
+    out += [*words.limits(), *(part for _, *check in words.checks() for part in check), *words.usage()]
+    out += [cell for row in words.spending()[1] for cell in row]
+    return [text for text in out if text]
+
+
+def squeeze(text: str) -> str:
+    """Without spaces and escapes, since a PDF breaks lines and Markdown marks special characters."""
+    return re.sub(r"[\s\\*_`>|-]+", "", text)
+
+
+def as_saved_before(report: Report) -> Report:
+    """The report as the first version of the app saved it, without how hard each person is hit."""
+    data = report.model_dump(mode="json")
+    for p in [*data["problems"], *data["adjacent"]]:
+        del p["pods"]
+        for part in p["severity_parts"]:
+            del part["levels"]
+        for quote in p["quotes"]:
+            del quote["person"]
+    for row in [*data["more"], *data["weak"]]:
+        del row["pods"]
+    del data["method"]["counts"]["people"]
+    return Report.model_validate(data)
 
 
 def gold(key: str) -> dict[str, int]:

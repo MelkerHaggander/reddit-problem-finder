@@ -1,30 +1,25 @@
+{% import "_macros.html" as m %}
 {% if not datasets %}
-<p>{{ t('data.empty') }}</p>
+<p class="under">{{ t('data.empty') }}</p>
 {% else %}
-<ul class="datasets">
+<ul class="group runs">
   {% for d in datasets %}
-  <li>
-    <div>
+  <li class="cell">
+    <div class="what">
       <h3>{{ d.name }}</h3>
       {% if d.status == 'importing' %}
-      <p>{{ t('data.importing', percent=d.percent) }}</p>
+      <p class="hint">{{ t('data.importing', percent=d.percent) }}</p>
       <progress max="100" value="{{ d.percent }}" aria-label="{{ d.name }}">{{ d.percent }} %</progress>
       {% elif d.status == 'failed' %}
-      <p class="error">{{ d.problem }}</p>
+      <p class="error">{{ m.icon('stop') }}{{ d.problem }}</p>
       {% if d.left_out %}<p class="hint">{{ t('data.left_out', what=d.left_out) }}</p>{% endif %}
       {% else %}
-      <p>{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</p>
-      <p class="muted">{% for name in d.subs %}r/{{ name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if d.more_subs %} {{ t('data.more_subs', n=d.more_subs) }}{% endif %}</p>
+      <p class="hint">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</p>
+      <p class="hint">{% for name in d.subs %}r/{{ name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if d.more_subs %} {{ t('data.more_subs', n=d.more_subs) }}{% endif %}</p>
       {% if d.left_out %}<p class="hint">{{ t('data.left_out', what=d.left_out) }}</p>{% endif %}
       {% endif %}
     </div>
-    <details class="confirm">
-      <summary>{{ t('data.delete' if d.status != 'importing' else 'data.stop') }}<span class="hidden"> {{ d.name }}</span></summary>
-      <form method="post" action="/data/{{ d.id }}/delete">
-        <p>{{ t('data.delete_text') }}</p>
-        <button class="danger">{{ t('data.delete_yes') }}</button>
-      </form>
-    </details>
+    {{ m.confirm('/data/' ~ d.id ~ '/delete', t('data.delete' if d.status != 'importing' else 'data.stop'), d.name, t('data.delete_text'), t('data.delete_yes')) }}
   </li>
   {% endfor %}
 </ul>

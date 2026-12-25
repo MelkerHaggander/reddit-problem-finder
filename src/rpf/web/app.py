@@ -19,6 +19,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, pass_context
 from jinja2.runtime import Context
+from markupsafe import Markup, escape
 from starlette.datastructures import FormData, Headers, MutableHeaders
 from starlette.requests import ClientDisconnect
 
@@ -29,8 +30,8 @@ from rpf.llm.gateway import Paused
 from rpf.llm.providers import ProviderError
 from rpf.models import Report, clean_sub
 from rpf.paths import home, log_file
-from rpf.report.document import OVERALL, SECTIONS
-from rpf.report.words import Words, split_quote
+from rpf.report import figures
+from rpf.report.words import OVERALL, Words, address, split_quote
 from rpf.settings import REDDIT_ID, REDDIT_SECRET, Settings, load_settings, local_secret, save_settings
 from rpf.sources.demo import demo_request
 from rpf.web import forms, views
@@ -124,6 +125,11 @@ def _plain(context: Context, value: Any) -> Any:
     return text.replace(".", ",") if context["lang"] == "sv" else text
 
 
+def _prose(text: str) -> Markup:
+    """Running text in which a date is never broken over two lines."""
+    return Markup(re.sub(r"\d{4}-\d\d-\d\d", r'<span class="nowrap">\g<0></span>', str(escape(text))))
+
+
 async def _form(request: Request) -> FormData:
     return await request.form(max_files=0, max_fields=2000)
 
@@ -148,8 +154,10 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         loader=FileSystemLoader(HERE / "templates"), autoescape=True, undefined=StrictUndefined,
         trim_blocks=True, lstrip_blocks=True,
     )  # fmt: skip
-    templates.filters["plain"] = _plain
-    templates.globals.update(version=__version__, split_quote=split_quote, SECTIONS=SECTIONS, OVERALL=OVERALL)
+    templates.filters.update(plain=_plain, prose=_prose)
+    templates.globals.update(
+        version=__version__, split_quote=split_quote, address=address, fig=figures, OVERALL=OVERALL
+    )
 
     # Helpers -----------------------------------------------------------------------------------------------
 
@@ -164,8 +172,11 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     def page(request: Request, name: str, status: int = 200, **values: Any) -> HTMLResponse:
         lang = language(request)
         running = db.value("SELECT COUNT(*) FROM runs WHERE status IN ('queued','running')", default=0)
+        path = request.url.path
+        if request.method == "POST":  # A form with an error. The menu needs the page that the form belongs to.
+            path = {"analyses": "/", "settings": "/settings", "data": "/data"}.get(path.split("/")[1], "/")
         html = templates.get_template(name).render(
-            lang=lang, t=i18n.translator(lang), running=running, path=request.url.path, **values
+            lang=lang, t=i18n.translator(lang), running=running, path=path, **values
         )
         return HTMLResponse(html, status)
 
@@ -203,7 +214,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
             has_key=bool(keys.get(ref.provider_id))
             or (ref.provider.kind == "anthropic" and settings.use_ant_login),
             has_consent=ref.provider_id in settings.consents, reddit=views.reddit_state(settings, keys),
-            first_time=not db.value("SELECT COUNT(*) FROM runs", default=0),
+            first_time=not db.value("SELECT COUNT(*) FROM runs", default=0), example_people=views.EXAMPLE_PEOPLE,
         )  # fmt: skip
 
     @app.get("/", response_class=HTMLResponse)

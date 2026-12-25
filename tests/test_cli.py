@@ -57,7 +57,7 @@ def test_import_and_analyse_with_a_model(rpf, material, tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     assert rpf("import", material).exit_code == 1  # Nobody said yes to the question about rights.
     result = rpf("import", material, "--i-have-the-rights")
-    assert result.exit_code == 0 and "41 posts" in result.output and "54 comments" in result.output
+    assert result.exit_code == 0 and "41\u00a0posts and 54\u00a0comments" in result.output
 
     # The yes to sending texts to the provider is only given in the app.
     result = rpf("analyze", "--area", "nursing", "--out", tmp_path)

@@ -237,6 +237,8 @@ def test_every_text_that_is_used_exists():
 
 def test_numbers_are_written_the_way_each_language_does():
     assert i18n.number("sv", 1234.5, 1) == "1\u00a0234,5" and i18n.number("en", 1234.5, 1) == "1,234.5"
-    assert i18n.percent("sv", 0.069) == "6,9 %" and i18n.percent("en", 0.5) == "50%"
-    assert i18n.count("sv", "people", 1) == "1 person" and i18n.count("en", "people", 3) == "3 people"
+    assert i18n.percent("sv", 0.069) == "6,9\u00a0%" and i18n.percent("en", 0.5) == "50%"
+    # A number never stands alone at the end of a line, away from what it counts.
+    assert i18n.count("sv", "people", 1) == "1\u00a0person" and i18n.count("en", "people", 3) == "3\u00a0people"
+    assert i18n.count("sv", "read_texts", 1200) == "1\u00a0200\u00a0lästa texter"
     assert i18n.text("en", "no.such.text") == "no.such.text"

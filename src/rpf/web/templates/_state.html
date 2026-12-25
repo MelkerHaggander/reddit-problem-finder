@@ -1,14 +1,14 @@
 {# Why an analysis is standing still and what the user can do about it. #}
 {% if run.notice %}
 {% set n = run.notice %}
-<section class="stopped" lang="{{ lang }}">
+<section class="tile stopped" lang="{{ lang }}">
   <h2>{{ n.title }}</h2>
   <p>{{ n.text }}</p>
   {% if n.code == 'internal' %}<p class="hint">{{ t('pause.log') }} <code>{{ log_file }}</code></p>{% endif %}
   <div class="row">
     {% if n.action == 'budget' %}
     <form method="post" action="/analyses/{{ run.id }}/resume" class="row">
-      <label class="inline" for="new_budget">{{ t('pause.new_budget') }}</label>
+      <label for="new_budget">{{ t('pause.new_budget') }}</label>
       <input class="short" id="new_budget" name="budget_usd" value="{{ n.suggest|plain }}" inputmode="decimal">
       <button class="primary">{{ t('pause.raise') }}</button>
     </form>
@@ -17,7 +17,7 @@
     {% else %}
     {% if n.action == 'settings' %}<a class="button primary" href="/settings">{{ t('pause.settings') }}</a>{% endif %}
     <form method="post" action="/analyses/{{ run.id }}/resume">
-      <button class="{{ 'secondary' if n.action == 'settings' else 'primary' }}">{{ t('pause.start' if n.code == 'new' else 'pause.resume') }}</button>
+      <button{% if n.action != 'settings' %} class="primary"{% endif %}>{{ t('pause.start' if n.code == 'new' else 'pause.resume') }}</button>
     </form>
     {% endif %}
   </div>

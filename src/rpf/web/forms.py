@@ -17,6 +17,8 @@ ONLY_VALIDATE = ("problem", "questions")
 ONLY_DISCOVER = ("focus", "exclude_topics", "purpose", "top_n")
 SUB_LISTS = ("include_subs", "exclude_subs")
 NUMBERS = ("top_n", "min_evidence", "budget_usd")
+# Ready-made periods in months. Any other value of the field "period" means that the two dates are used.
+PERIODS = ("3", "6", "12", "24")
 # Where the message for each rule is shown.
 FIELD_OF = {
     "problem_missing": "problem", "area_missing": "area", "period_reversed": "end",
@@ -31,7 +33,7 @@ def defaults(app: Db, settings: Settings, lang: str) -> dict[str, Any]:
     fields = AnalysisRequest.model_fields
     values = {k: f.default for k, f in fields.items() if not f.is_required()}
     return {
-        **values, "mode": "validate", "start": start.isoformat(), "end": end.isoformat(),
+        **values, "mode": "validate", "period": "12", "start": start.isoformat(), "end": end.isoformat(),
         # With one data set there is nothing to choose between.
         "datasets": ready if len(ready) == 1 else [], "budget_usd": settings.budget_usd, "report_language": lang,
         "include_subs": "", "exclude_subs": "",
@@ -40,7 +42,7 @@ def defaults(app: Db, settings: Settings, lang: str) -> dict[str, Any]:
 
 def from_request(request: AnalysisRequest) -> dict[str, Any]:
     """Fill the form with an earlier analysis."""
-    values = request.model_dump(mode="json")
+    values = {**request.model_dump(mode="json"), "period": "own"}
     for name in SUB_LISTS:
         values[name] = ", ".join(values[name])
     if values["source"] == "demo":
@@ -61,7 +63,14 @@ def read_request(form: Mapping[str, Any], base: dict[str, Any]) -> tuple[Analysi
             values[name] = [str(v) for v in form.getlist(name)]
         elif name in form:
             values[name] = str(form[name]).strip()
-    data = dict(values)
+    if "period" in form:
+        values["period"] = str(form["period"])
+    elif "start" in form or "end" in form:
+        values["period"] = "own"
+    if values.get("period") in PERIODS:
+        start, end = default_period(months=int(values["period"]))
+        values.update(start=start.isoformat(), end=end.isoformat())
+    data = {name: value for name, value in values.items() if name != "period"}
     # Fields of the other mode may hold text that the user cannot see any more. They must not steer the analysis.
     for name in ONLY_DISCOVER if data["mode"] == "validate" else ONLY_VALIDATE:
         data[name] = AnalysisRequest.model_fields[name].default
@@ -70,15 +79,22 @@ def read_request(form: Mapping[str, Any], base: dict[str, Any]) -> tuple[Analysi
     for name in NUMBERS:
         data[name] = number(str(data[name]))
     errors: dict[str, str] = {}
-    try:
-        return AnalysisRequest.model_validate(data), values, errors
-    except ValidationError as exc:
-        for error in exc.errors():
-            code = error["msg"].removeprefix("Value error, ") if error["type"] == "value_error" else ""
-            field = str(error["loc"][0]) if error["loc"] else FIELD_OF.get(code, "form")
-            if not code:
-                code = "too_long" if error["type"] == "string_too_long" else _code_for(field)
-            errors.setdefault(field, code)
+    # The rules that compare fields are tried only when every field can be read. So a second round, in which the
+    # unreadable ones have their usual values, finds what else is wrong. Then everything is shown at once.
+    for _ in range(2):
+        try:
+            request = AnalysisRequest.model_validate(data)
+            return None if errors else request, values, errors
+        except ValidationError as exc:
+            for error in exc.errors():
+                code = error["msg"].removeprefix("Value error, ") if error["type"] == "value_error" else ""
+                field = str(error["loc"][0]) if error["loc"] else FIELD_OF.get(code, "form")
+                if not code:
+                    code = "too_long" if error["type"] == "string_too_long" else _code_for(field)
+                errors.setdefault(field, code)
+                if error["loc"]:
+                    rule = AnalysisRequest.model_fields[field]
+                    data[field] = base[field] if rule.is_required() else rule.default
     return None, values, errors
 
 

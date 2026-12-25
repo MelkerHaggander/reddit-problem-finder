@@ -20,6 +20,12 @@ from rpf.settings import REDDIT_ID, REDDIT_SECRET, KeyStore, Settings
 RAISE_BUDGET = ("budget", "budget_too_small")
 FIX_SETTINGS = ("auth", "credit", "permission", "model", "no_key", "no_reddit_key", "reddit_auth", "daily_limit")
 START_OVER = ("no_data_in_period", "no_subreddits")
+# The picture on the start page: the people behind the first problem of each demo, and which of them wrote the quote
+# (counted from 0). The quotes are in ui.yaml. A test compares all of it with the demos' own reports.
+EXAMPLE_PEOPLE = {
+    "validate": {"pods": [[3, 2, 2], [2, 2, 0], [2, 2], [2, 0], [3], [3]], "person": {"sv": 7, "en": 2}},
+    "discover": {"pods": [[3, 2, 2], [3, 3], [3, 3], [3, 2], [3]], "person": {"sv": 7, "en": 0}},
+}
 
 
 def usd(lang: str, value: float) -> str:

@@ -1,10 +1,12 @@
-"""The report as page, PDF, Markdown and JSON. All four must show the same checked data."""
+"""The report as PDF, Markdown and JSON. They must show the same checked data. The page is tested with the web app."""
 
 from __future__ import annotations
 
 import io
 import json
 import re
+from collections import Counter
+from itertools import chain
 
 import pytest
 from pypdf import PdfReader
@@ -12,11 +14,24 @@ from pypdf import PdfReader
 from rpf import i18n
 from rpf.db import APP_SCHEMA, Db
 from rpf.models import Claim, Quote, Report
-from rpf.report.markdown import bold, markdown
-from rpf.report.pdf import Writer, pdf
-from rpf.report.words import SECTIONS, Words, split_quote
+from rpf.report import document as d
+from rpf.report import figures
+from rpf.report.layout import FULL, LEFT, LOW, TOP
+from rpf.report.markdown import DOTS, bold, markdown
+from rpf.report.pdf import HEAD, Writer, pdf
+from rpf.report.words import Words, address, split_quote
 from rpf.sources.demo import demo_request
-from tests.helpers import Model, file_request, import_demo, ready_for_files, run, start_engine
+from tests.helpers import (
+    Model,
+    as_saved_before,
+    file_request,
+    import_demo,
+    ready_for_files,
+    run,
+    said,
+    squeeze,
+    start_engine,
+)
 
 
 @pytest.fixture(scope="module")
@@ -43,38 +58,49 @@ def reports(tmp_path_factory):
 
 
 ALL = ("discover-en", "discover-sv", "validate-en", "validate-sv", "files-en")
+FOOT = re.compile(r"\n[^\n]*(Page|Sida) \d+ (of|av) \d+$")
+
+
+def everyone(report: Report):
+    return [*report.problems, *report.adjacent]
+
+
+def count_line(p, words: Words) -> str:
+    """How many people, the way the Markdown file writes it."""
+    return f"**{' '.join(words.frequency_line(p).split())}**"
+
+
+def part_of(text: str, p, words: Words) -> str:
+    """What the Markdown file says about one problem, from its title to the next problem or chapter."""
+    number = f"{words.number(p.id)}. " if words.number(p.id) else ""
+    head = f'<a id="{p.id.lower()}"></a>\n\n### {number}{p.title}\n'
+    assert text.count(head) == 1
+    return re.split(r"\n##[ #](?!#)", text[text.index(head) + len(head) :])[0]
 
 
 def pdf_text(content: bytes) -> str:
-    text = "\n".join(page.extract_text() for page in PdfReader(io.BytesIO(content)).pages)
-    return re.sub(r"\s+", " ", text)
+    """The text of all pages, without what stands at the foot of each."""
+    pages = [page.extract_text() for page in PdfReader(io.BytesIO(content)).pages]
+    assert all(FOOT.search(text) for text in pages)
+    return " ".join(FOOT.sub("", text) for text in pages)
 
 
-def squeeze(text: str) -> str:
-    """Without spaces and escapes, since a PDF breaks lines and Markdown marks special characters."""
-    return re.sub(r"[\s\\*_`>|-]+", "", text)
-
-
+@pytest.mark.parametrize("before", [False, True], ids=["now", "saved-before"])
 @pytest.mark.parametrize("name", ALL)
-def test_all_formats_say_the_same(reports, name):
-    report = reports[name]
-    words = Words(report)
+def test_all_formats_say_the_same(reports, name, before):
+    report = as_saved_before(reports[name]) if before else reports[name]
     assert Report.model_validate_json(report.model_dump_json()) == report
     texts = {"markdown": squeeze(markdown(report)), "pdf": squeeze(pdf_text(pdf(report)))}
-    wanted = [report.title, *(c.text for c in report.summary)]
-    for p in [*report.problems, *report.adjacent]:
-        wanted += [p.title, p.definition, words.frequency_line(p), words.severity_line(p.severity), words.emotions(p)]
-        wanted += [words.trend(p), *(c.text for c in p.description), *words.uncertainties(p)]
-        wanted += [c.text for section in SECTIONS for c in p.sections.get(section, [])]
-        wanted += [q.text for q in p.quotes]
-    wanted += [c.text for claims in report.overall.values() for c in claims]
-    wanted += [a["question"] for a in report.answers] + [a["text"] for a in report.answers]
-    wanted += words.limits() + [line for _, _, line in words.checks()]
-    wanted += [s for _, sentences in words.method() for s in sentences]
-    assert len(wanted) > 100
     for kind, text in texts.items():
+        wanted = said(report, Words(report, plain=kind == "markdown"))
+        assert len(wanted) > 200
         missing = [w for w in wanted if squeeze(w) not in text]
         assert not missing, (kind, missing[:3])
+
+
+# Where the Markdown file shows the fields that every problem has. The others depend on what the texts say.
+FACTS = ("severity", "evidence", "emotions")
+PARTS = ("hits", "section.description", "trend")
 
 
 @pytest.mark.parametrize("name", ALL)
@@ -82,18 +108,24 @@ def test_every_required_field_is_there(reports, name):
     report = reports[name]
     text = markdown(report)
     t = i18n.translator(report.language)
-    for key in ("summary", "table", "problems", "overall", "method", "limits", "checks", "sources"):
-        if key == "problems" and report.request["mode"] == "validate":
-            key = "main_problem"
-        assert f"## {t(f'report.{key}')}\n" in text, key
-    first = report.problems[0]
-    for key in ("frequency", "severity", "evidence", "emotions", "trend", "score"):
-        in_problems = text.split(f"## {t('report.overall')}\n")[0].split(f"## {t('report.table')}\n")[1]
-        assert in_problems.count(f"- **{t(f'report.{key}')}:**") == len(report.problems) + len(report.adjacent), key
+    problems = "main_problem" if report.request["mode"] == "validate" else "problems"
+    for key in ("summary", "table", problems, "overall", "method", "limits", "checks"):
+        assert text.count(f"\n## {t(f'report.{key}')}\n") == 1, key
+    words = Words(report)
+    for p in everyone(report):
+        own = part_of(text, p, words)
+        assert own.count(count_line(p, words)) == 1
+        for key in FACTS:
+            assert own.count(f"\n- **{t(f'report.{key}')}:** ") == 1, key
+        for key in PARTS:
+            if key != "section.description" or p.deep:
+                assert own.count(f"\n#### {t(f'report.{key}')}\n") == 1, key
+        assert len(re.findall(r"^> \[?r/demo\\_", own, re.M)) == len(p.quotes) > 0
+        if name == "files-en":
+            assert all(f"]({q.link})" in own for q in p.quotes)
     found = {s for p in report.problems for s in p.sections}
     assert {"who", "causes", "short_term", "solutions", "shortcomings", "opportunities"} <= found
-    assert first.quotes and report.period["first"] and report.period["last"]
-    assert text.count("\n## ") >= 8
+    assert report.period["first"] and report.period["last"]
 
 
 def test_dates_numbers_and_words_follow_the_language(reports):
@@ -102,7 +134,7 @@ def test_dates_numbers_and_words_follow_the_language(reports):
     assert "73,3" in swedish and "73.3" in english
     for text in (swedish, english):
         # A key that was never translated would look like this.
-        assert not re.search(r"\b(report|evidence|severity|method|limit|check)\.[a-z_]+\b", text)
+        assert not re.search(r"\b(report|evidence|severity|method|limit|check|dots|how|hit)\.[a-z_]+\b", text)
         assert not re.search(r"\{\w+\}", text) and "None" not in text
 
 
@@ -142,7 +174,7 @@ def test_pdf_links_lead_to_reddit_and_to_the_quotes(reports):
                 target = item["/Dest"] if "/Dest" in item else item["/A"]["/D"]
                 assert target[0].get_object()["/Type"] == "/Page"
                 inside += 1
-    quotes = {q.link for p in [*report.problems, *report.adjacent] for q in p.quotes}
+    quotes = {q.link for p in everyone(report) for q in p.quotes}
     assert quotes and quotes <= set(outside)
     assert all(u.startswith("https://www.reddit.com/r/demo_") for u in outside)
     assert inside > 50
@@ -153,20 +185,126 @@ def test_markdown_references_point_at_something(reports):
     for name in ALL:
         text = markdown(reports[name])
         targets = set(re.findall(r"\]\(#([^)]+)\)", text))
-        anchors = set(re.findall(r'<a id="([^"]+)"></a>', text))
-        assert targets and targets <= anchors, (name, sorted(targets - anchors)[:5])
+        anchors = re.findall(r'<a id="([^"]+)"></a>', text)
+        assert targets and targets <= set(anchors), (name, sorted(targets - set(anchors))[:5])
+        assert len(anchors) == len(set(anchors))
 
 
 def test_every_claim_names_its_source(reports):
     for name in ALL:
         report = reports[name]
-        for p in [*report.problems, *report.adjacent]:
+        for p in everyone(report):
             known = {q.id for q in p.quotes}
             for claim in [*p.description, *(c for cs in p.sections.values() for c in cs)]:
                 assert claim.evidence and set(claim.evidence) <= known
-        ids = {p.id for p in [*report.problems, *report.adjacent]} | {s["id"] for s in [*report.more, *report.weak]}
+        ids = {p.id for p in everyone(report)} | {s["id"] for s in [*report.more, *report.weak]}
         for claim in [*report.summary, *(c for cs in report.overall.values() for c in cs)]:
             assert claim.evidence and set(claim.evidence) <= ids
+
+
+def test_quotes_are_numbered_the_way_they_are_read(reports):
+    for p in chain.from_iterable(map(everyone, reports.values())):
+        beside, rest = figures.voices(p)
+        shown = [q.id for q in [*chain.from_iterable(beside.values()), *rest]]
+        assert shown == [q.id for q in p.quotes] == [str(n) for n in range(1, len(p.quotes) + 1)]
+        # A quote stands beside something that rests on it.
+        for section, quotes in beside.items():
+            assert {q.id for q in quotes} <= {e for c in figures.claims(p, section) for e in c.evidence}
+        assert not beside["opportunities"]
+        assert figures.in_reading_order(p) == p
+
+
+def test_a_section_gives_up_its_quote_when_it_has_another():
+    """The first section takes quote 1. The second has only that one, so the first has to take quote 2 instead."""
+
+    def claim(*evidence):
+        return [Claim(text="Something.", evidence=list(evidence), kind="observation")]
+
+    quotes = [Quote(id=i, text=i, context=i, summary="", sub="s", date="", link="") for i in "123"]
+
+    class Problem:
+        description = claim("1", "2")
+        sections = {"who": claim("1"), "opportunities": claim("3")}
+
+    problem = Problem()
+    problem.quotes = quotes
+    beside, rest = figures.voices(problem)
+    assert [q.id for q in beside["description"]] == ["2"] and [q.id for q in beside["who"]] == ["1"]
+    assert [q.id for q in rest] == ["3"]
+
+
+# Pictures and tables -----------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ALL)
+def test_every_dot_is_a_person(reports, name):
+    report = reports[name]
+    blocks = list(d.document(report, Words(report)))
+    portraits = {b.owner: b for b in blocks if isinstance(b, d.Portrait)}
+    assert set(portraits) == {p.id for p in everyone(report)}
+    for p in everyone(report):
+        drawn = portraits[p.id]
+        assert [[one.level for one in pod] for pod in drawn.people] == p.pods
+        assert sum(map(len, p.pods)) == p.authors and len(p.pods) <= p.discussions
+        # A dot carries the numbers of the quotes that its person wrote. Those who say the opposite have no dot.
+        numbered = sorted(quote for pod in drawn.people for one in pod for quote in one.quotes)
+        assert numbered == sorted(q.id for q in p.quotes if q.person is not None)
+        assert all(q.opposite for q in p.quotes if q.person is None)
+        for loss, (label, people, _) in zip(Words(report).losses(p), drawn.hits.rows, strict=True):
+            assert label.text == loss.name and int(people.count) == loss.people == sum(loss.levels)
+            assert Counter(people.picture.groups[0]) == Counter({n: c for n, c in enumerate(loss.levels, 1) if c})
+    overview = next(b for b in blocks if isinstance(b, d.Table) and b.large)
+    for row in overview.rows:
+        _, dots = row[1]
+        assert sum(map(len, dots.groups)) == int(row[2])
+
+
+def test_the_markdown_file_draws_as_many_people_as_it_says(reports):
+    for report in reports.values():
+        words, text = Words(report), markdown(report)
+        for p in everyone(report):
+            own = part_of(text, p, words).splitlines()
+            line = next(line for line in own if line.startswith(count_line(p, words)))
+            drawn = Counter(c for c in line if c in DOTS.values())
+            assert drawn == {DOTS[level]: n for level, n in figures.tally(p.pods)}
+        # The file can show no colours, so it does not speak of them outside the quotes.
+        assert not re.search(r"^[^>\n].*(colour|färg)", text, re.M)
+
+
+def test_a_report_from_before_shows_only_what_was_saved(reports):
+    report = as_saved_before(reports["discover-en"])
+    text = markdown(report)
+    assert not re.search("[●◑◔○]", text.split("## The problems")[1].split("#### How hard")[0])
+    portrait = next(b for b in d.document(report, Words(report)) if isinstance(b, d.Portrait))
+    assert portrait.people.groups == [[None] * report.problems[0].authors]
+
+
+@pytest.mark.parametrize("name", ALL)
+def test_the_score_can_be_computed_by_hand(reports, name):
+    report = reports[name]
+    ranked = [p for p in report.problems if p.kind != "main"]
+    columns, rows = Words(report).scores(ranked)
+    weights = [float(re.search(r"(\d+)\s?%$", column)[1]) / 100 for column in columns[:-2]]
+    assert sum(weights) == pytest.approx(1) and len(rows) == len(ranked)
+    for _, cells in rows:
+        *values, factor, score = (float(cell.replace(",", ".")) for cell in cells)
+        assert factor * sum(v * w for v, w in zip(values, weights, strict=True)) == pytest.approx(score, abs=0.15)
+
+
+def test_parts_of_a_bar_and_sizes_of_dots():
+    assert figures.spread([5, 0, 2]) == [(3, 2), (1, 5)]
+    assert figures.tally([[3, 2, 2], [0]]) == [(3, 1), (2, 2), (0, 1)]
+    assert figures.segments([(3, 1), (2, 2), (0, 1)], 8) == [(3, 0.0, 12.5), (2, 12.5, 25.0), (0, 37.5, 12.5)]
+    for sizes in (figures.TABLE_SIZES, figures.PICTURE_SIZES):
+        assert [limit for limit, _ in sizes] == sorted(limit for limit, _ in sizes)
+        assert figures.size(1, sizes) == sizes[0][1] and figures.size(sizes[-1][0] + 1, sizes) == "bar"
+
+
+def test_an_address_is_short_and_still_leads_there():
+    long = "https://www.reddit.com/r/nursing/comments/1abc23/a_very_long_title_that_nobody_types/"
+    assert address(long) == "r/nursing/comments/1abc23"
+    assert address("https://www.reddit.com/user/someone") == "user/someone"
+    assert address("https://example.com/r/x/comments/y/z") == "https://example.com/r/x/comments/y/z"
 
 
 # Text from strangers -----------------------------------------------------------------------------------------
@@ -191,6 +329,19 @@ def test_markdown_from_strangers_stays_text(reports):
 
 
 @pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("- not a list", r"\- not a list"), ("1. not a list", r"1\. not a list"), ("+", r"\+"), ("---", r"\---"),
+        ("2025-12-25 to 2026-12-25", "2025-12-25 to 2026-12-25"), ("3.5 hours", "3.5 hours"), ("-5 degrees", "-5 degrees"),
+    ],
+)  # fmt: skip
+def test_only_what_would_start_a_list_is_escaped(text, expected):
+    from rpf.report.markdown import escape
+
+    assert escape(text) == expected
+
+
+@pytest.mark.parametrize(
     "parts, expected",
     [
         (("I chart ", "vitals twice", ", every shift."), "I chart **vitals twice**, every shift."),
@@ -202,23 +353,6 @@ def test_markdown_from_strangers_stays_text(reports):
 )
 def test_bold_words_in_markdown_keep_the_text_as_it_was(parts, expected):
     assert bold(*parts) == expected
-
-
-def test_no_word_is_cut_in_a_narrow_pdf_column(reports, monkeypatch):
-    whole = Writer.wrap
-    cut = set()
-
-    def wrap(self, runs, width):
-        runs = list(runs)
-        lines = whole(self, runs, width)
-        words = {word for text, style in runs for word in self._clean(style.font, text).split()}
-        cut.update({word.strip() for line in lines for word, _, _ in line} - words - {""})
-        return lines
-
-    monkeypatch.setattr(Writer, "wrap", wrap)
-    for report in reports.values():
-        pdf(report)
-    assert cut == set()
 
 
 def test_pdf_copes_with_any_character(reports):
@@ -233,3 +367,79 @@ def test_the_quote_is_found_in_its_context():
     )
     assert split_quote(quote) == ("Fourteen clicks. ", "i COUNTED.", " Really.")
     assert split_quote(quote.model_copy(update={"context": "Something else"})) == ("", "I counted.", "")
+
+
+# Pages of the PDF file ---------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def written(monkeypatch):
+    """Everything that is written on the pages: (page, text, style, left, right, base)."""
+    out = []
+    write = Writer._write
+
+    def note(self, text, style, x, base, size):
+        shown = text.rstrip().replace("{total}", "00")
+        out.append((self.pdf.page_no(), shown, style, x, x + self._width(style, shown), base))
+        write(self, text, style, x, base, size)
+
+    monkeypatch.setattr(Writer, "_write", note)
+    return out
+
+
+def crowded(report: Report) -> Report:
+    """The same report with hundreds of people behind some problems, and with long titles."""
+    report = report.model_copy(deep=True)
+    for number, p in enumerate(report.problems):
+        times = (40, 9, 5, 2, 1)[number % 5]
+        p.pods = [pod * (times if at < 2 else 1) for at, pod in enumerate(p.pods)]
+        p.authors = sum(map(len, p.pods))
+        for part in p.severity_parts:
+            part.levels = [n * times for n in part.levels]
+            part.people *= times
+        if number % 2:
+            p.title = f"{p.title}, and everything that follows when the same thing happens again the week after"
+    return report
+
+
+@pytest.mark.parametrize("name", [*ALL, "crowded"])
+def test_nothing_leaves_the_page_and_no_heading_stands_alone(reports, written, name):
+    pdf(crowded(reports["discover-en"]) if name == "crowded" else reports[name])
+    pages = max(page for page, *_ in written)
+    assert pages > 5
+    for page, text, _, left, right, base in written:
+        assert left > LEFT - 0.2 and right < LEFT + FULL + 0.2, (page, text)
+        assert base > TOP and (base < LOW or text), (page, text)
+    for page in range(1, pages + 1):
+        body = [(base, text, style) for at, text, style, _, _, base in written if at == page and base < LOW + 1]
+        _, text, style = max(body, key=lambda one: one[0])
+        assert style != HEAD and (style.size < 11 or style.font != "bold"), (page, text)
+
+
+def test_no_word_is_cut_in_a_narrow_pdf_column(reports, monkeypatch):
+    whole = Writer.wrap
+    cut = set()
+
+    def wrap(self, runs, width):
+        runs = list(runs)
+        lines = whole(self, runs, width)
+        parts = lambda text: re.split(r"[\s\u00a0]+|(?<=-)", text)  # noqa: E731
+        words = {word for text, style in runs for word in parts(self._clean(style.font, text))}
+        cut.update({word for line in lines for text, _, _ in line for word in parts(text)} - words - {""})
+        return lines
+
+    monkeypatch.setattr(Writer, "wrap", wrap)
+    for report in reports.values():
+        pdf(report)
+    assert cut == set()
+
+
+def test_a_word_wider_than_its_column_is_cut_with_a_hyphen(reports):
+    words = Words(reports["discover-en"])
+    writer = Writer(reports["discover-en"], words)
+    word = "Bemanningskonsekvensbeskrivningarna"
+    lines = writer.wrap([(word, HEAD)], 20)
+    pieces = [text for line in lines for text, _, _ in line]
+    assert len(pieces) > 1 and all(piece.endswith("-") for piece in pieces[:-1])
+    assert "".join(piece.removesuffix("-") for piece in pieces) == word
+    assert all(sum(size for _, _, size in line) < 21.5 for line in lines)

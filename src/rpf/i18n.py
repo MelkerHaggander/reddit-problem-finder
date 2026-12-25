@@ -49,10 +49,11 @@ def number(lang: str, value: float, decimals: int = 0) -> str:
 def count(lang: str, unit: str, n: int) -> str:
     """A number with its noun in the right form: 1 person, 12 personer. A unit with a dot in it is a whole key."""
     one, many = text(lang, unit if "." in unit else f"unit.{unit}").split("|")
-    return one if n == 1 else many.replace("{n}", number(lang, n))
+    # The number and what it counts stay on the same line.
+    return (one if n == 1 else many.replace("{n}", number(lang, n))).replace(" ", "\u00a0", 1)
 
 
 def percent(lang: str, share: float) -> str:
     value = 100 * share
     shown = number(lang, value, 1 if 0 < value < 10 else 0)
-    return f"{shown} %" if lang == "sv" else f"{shown}%"
+    return f"{shown}\u00a0%" if lang == "sv" else f"{shown}%"

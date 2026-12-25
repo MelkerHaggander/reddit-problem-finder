@@ -1,3 +1,4 @@
+{% import "_macros.html" as part %}
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
@@ -13,7 +14,7 @@
 <body>
 <a class="skip" href="#main">{{ t('ui.skip') }}</a>
 <header class="top">
-  <a class="name" href="/">Reddit Problem Finder</a>
+  <a class="name" href="/">{{ part.mark() }}Reddit Problem Finder</a>
   <nav aria-label="{{ t('ui.menu') }}">
     {% for url, key in (('/', 'new'), ('/analyses', 'runs'), ('/data', 'data'), ('/settings', 'settings')) %}
     {% set here = path == url or (url == '/analyses' and path.startswith('/analyses/')) %}
@@ -25,6 +26,7 @@
     <button class="plain" name="language" value="{{ 'en' if lang == 'sv' else 'sv' }}" lang="{{ 'en' if lang == 'sv' else 'sv' }}">{{ 'English' if lang == 'sv' else 'Svenska' }}</button>
   </form>
 </header>
+{% block bar %}{% endblock %}
 <main id="main">
 {% block main %}{% endblock %}
 </main>
