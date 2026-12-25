@@ -7,6 +7,7 @@ import io
 import json
 import re
 import time
+from itertools import pairwise
 
 import pytest
 from fastapi.testclient import TestClient
@@ -130,6 +131,16 @@ def test_from_demo_to_download(browser, engine):
     assert browser.get(f"{page}/report.exe").status_code == 404
     assert browser.post(f"{page}/delete").headers["location"] == "/analyses"
     assert browser.get(page).status_code == 404
+
+
+@pytest.mark.parametrize("mode", ["discover", "validate"])
+def test_headings_in_the_report_never_jump_a_level(browser, engine, mode):
+    """People who use a screen reader move between the headings."""
+    page = browser.post("/demo", data={"mode": mode}).headers["location"]
+    assert engine.wait(page.rsplit("/", 1)[1], 60) == "done"
+    levels = [int(n) for n in re.findall(r"<h([1-6])[ >]", browser.get(page).text)]
+    assert levels[0] == 1 and len(levels) > 20
+    assert all(after <= before + 1 for before, after in pairwise(levels))
 
 
 def test_strangers_text_is_shown_as_text(browser, engine):

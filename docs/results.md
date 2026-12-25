@@ -133,7 +133,7 @@ Alternatives that were not chosen: reading all 100,000 texts with the cheap mode
 
 ## What the automatic tests prove
 
-304 tests run on every change, on Windows, macOS and Linux and with Python 3.11, 3.13 and 3.14. They use made-up material with known answers and never call a paid API.
+306 tests run on every change, on Windows, macOS and Linux and with Python 3.11, 3.13 and 3.14. They use made-up material with known answers and never call a paid API.
 
 | Area | Proved |
 |---|---|

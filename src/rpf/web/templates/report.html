@@ -166,9 +166,9 @@
     </div>
     {% endif %}
     {% if not r.problems or r.problems|selectattr('evidence_level', 'equalto', 'insufficient')|list|length == r.problems|length %}<p class="strong">{{ w.t('report.no_problems') }}</p>{% endif %}
-    {% if r.summary %}<h4>{{ w.t('report.main_results') }}</h4>{{ claims(r.summary) }}{% endif %}
-    <h4>{{ w.t('report.know_first') }}</h4>{{ bullets(w.know_first()) }}
-    <h4>{{ w.t('fact.assignment') }}</h4>
+    {% if r.summary %}<h3 class="minor">{{ w.t('report.main_results') }}</h3>{{ claims(r.summary) }}{% endif %}
+    <h3 class="minor">{{ w.t('report.know_first') }}</h3>{{ bullets(w.know_first()) }}
+    <h3 class="minor">{{ w.t('fact.assignment') }}</h3>
     <dl class="facts">{% for label, value in w.facts() %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
   </section>
 
@@ -202,7 +202,7 @@
   <section id="answers">
     <h2>{{ w.t('report.answers') }}</h2>
     {% for a in r.answers %}
-    <h4>{{ a.question }}</h4>
+    <h3 class="minor">{{ a.question }}</h3>
     <ul class="claims"><li><span class="said">{{ a.text or w.t('report.no_answer') }}</span> <span class="tag">{{ w.t('report.answered.' ~ a.answered) }}</span>
       {% for e in a.evidence %}<a class="ref" href="#{{ e }}" aria-label="{{ w.t('report.problem') }} {{ e }}">{{ e }}</a>{% endfor %}</li></ul>
     {% endfor %}
@@ -231,14 +231,14 @@
   {% if overall %}
   <section id="overall">
     <h2>{{ w.t('report.overall') }}</h2>
-    {% for section in overall if r.overall[section] %}<h4>{{ w.t('report.' ~ section) }}</h4>{{ claims(r.overall[section]) }}{% endfor %}
+    {% for section in overall if r.overall[section] %}<h3 class="minor">{{ w.t('report.' ~ section) }}</h3>{{ claims(r.overall[section]) }}{% endfor %}
   </section>
   {% endif %}
 
   <section id="method" class="full">
     <h2>{{ w.t('report.method') }}</h2>
     {% for heading, sentences in w.method() %}
-    <h4>{{ heading }}</h4>
+    <h3 class="minor">{{ heading }}</h3>
     <p>{{ sentences|join(' ') }}</p>
     {% if loop.first %}
     {% set columns, rows = w.subreddits() %}
@@ -263,7 +263,7 @@
       <dd>{{ line }}</dd>
       {% endfor %}
     </dl>
-    {% if w.usage() %}<h4>{{ w.t('report.usage') }}</h4><p>{{ w.usage()|join(' ') }}</p>{% endif %}
+    {% if w.usage() %}<h3 class="minor">{{ w.t('report.usage') }}</h3><p>{{ w.usage()|join(' ') }}</p>{% endif %}
   </section>
 </div>
 </article>
