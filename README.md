@@ -8,9 +8,9 @@ Describe what you want to know. The tool reads Reddit discussions, finds the pro
 
 It is free, open source and runs on your own computer. You pay only for the AI model you connect, and you set the limit.
 
-![The report page with ranked problems](docs/images/report.png)
+![The overview in a report: ten ranked problems with a row of dots under each](docs/images/report.png)
 
-*The report page, here with the demo. Its texts are made up.*
+*The overview in the report, here from the demo. Its texts are made up. Every dot is a person and every capsule a discussion. The darker the dot, the harder that person is hit.*
 
 | You ask | You get |
 |---|---|
@@ -64,6 +64,8 @@ uv can answer *Nothing to upgrade* even when it has fetched newer code.
 Without uv: Python 3.11 to 3.14 (at most 3.13 on a Mac with an Intel processor), a virtual environment, and `pip install` with the same text in quotation marks.
 
 ## First analysis
+
+![The start page: a sentence with blanks to fill in, and the expected cost next to the start button](docs/images/start.png)
 
 1. **Try the demo.** It shows the whole flow in a few seconds.
 2. **Add a key** on the page *Settings*. The recommended provider is Anthropic. The key is saved in your computer's key store.

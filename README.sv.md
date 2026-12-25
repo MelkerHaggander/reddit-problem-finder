@@ -6,9 +6,9 @@ Beskriv vad du vill veta. Verktyget läser diskussioner från Reddit, hittar pro
 
 Det är gratis, har öppen källkod och körs på din egen dator. Du betalar bara för AI-modellen som du kopplar in, och du sätter själv gränsen.
 
-![Rapportsidan med rangordnade problem](docs/images/report-sv.png)
+![Översikten i en rapport: tio rangordnade problem med en rad prickar under varje](docs/images/report-sv.png)
 
-*Rapportsidan, här med demon. Texterna i den är påhittade.*
+*Översikten i rapporten, här från demon. Texterna i den är påhittade. Varje prick är en person och varje kapsel en diskussion. Ju mörkare prick, desto hårdare drabbad är personen.*
 
 | Du frågar | Du får |
 |---|---|
@@ -60,6 +60,8 @@ uv tool upgrade --reinstall reddit-problem-finder
 uv kan svara *Nothing to upgrade* även när den har hämtat nyare kod.
 
 ## Första analysen
+
+![Startsidan: en mening med luckor att fylla i och den väntade kostnaden bredvid startknappen](docs/images/start-sv.png)
 
 1. **Prova demon.** Den visar hela flödet på några sekunder.
 2. **Lägg in en nyckel** på sidan *Inställningar*. Anthropic är det rekommenderade valet. Nyckeln sparas i datorns nyckelring.

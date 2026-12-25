@@ -46,6 +46,22 @@ The model notes only what the writer states, from level 1 to 3, in nine dimensio
 
 An angry tone is not severity. If everyone is as frustrated as possible and says nothing else, the score stays under 18 of 100, which is low.
 
+## The dots
+
+The pictures in the report show the counted people themselves.
+
+| In the picture | Means |
+|---|---|
+| A dot | One of the people behind the problem |
+| A capsule | One discussion. Someone who wrote in several is drawn once, in one of them. |
+| The colour | The highest level of loss that the person states: 1 mild, 2 clear, 3 hard |
+| A ring | The person names no loss of time, money, productivity, health or goals |
+| A number in a dot | A quote by that person |
+| A grey dot | Someone who describes the opposite. In reports from version 1.0 every dot is grey, since the levels were not saved. |
+| A bar | Too many people for dots: over 150 in the overview or 400 in the picture of one problem. The length is the number and the colours are the same. |
+
+The colour shows only what people lose. The severity score also counts how lasting the problem is and how it feels.
+
 ## Rank
 
 Score = evidence factor · (weights · scores). Consequences = share of the people who name a concrete consequence or a loss of level 2 or more. Spread = 60 % discussions (logarithmic) and 40 % share of the read subreddits.
@@ -70,7 +86,7 @@ The planning model picks one of the four from the purpose the user typed. The us
 
 ## Change over time
 
-The share of read texts with the problem is compared between the first and second half of the period with a two-proportion z-test (95 %). Shares are used since material often holds more texts from some months. With fewer than 12 mentions or 4 months the report says that the change is unknown.
+The share of read texts with the problem is compared between the first and second half of the period with a two-proportion z-test (95 %). Shares are used since material often holds more texts from some months. With fewer than 12 mentions or 4 months the report says that the change is unknown. The chart leaves out months with fewer than 5 read texts.
 
 ## The verdict on a single problem
 

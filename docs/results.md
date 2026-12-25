@@ -133,7 +133,7 @@ Alternatives that were not chosen: reading all 100,000 texts with the cheap mode
 
 ## What the automatic tests prove
 
-306 tests run on every change, on Windows, macOS and Linux and with Python 3.11, 3.13 and 3.14. They use made-up material with known answers and never call a paid API.
+360 tests run on every change, on Windows, macOS and Linux and with Python 3.11, 3.13 and 3.14. They use made-up material with known answers and never call a paid API.
 
 | Area | Proved |
 |---|---|
@@ -145,10 +145,23 @@ Alternatives that were not chosen: reading all 100,000 texts with the cheap mode
 | Budget | Never passed, also with calls side by side. Goes on where it stopped when the budget is raised. |
 | API errors | Wrong or missing key, limit, timeout, network error, broken or cut answer, refusal, no credit |
 | Reports | Page, PDF, Markdown and JSON hold the same content in both languages. Links work. The demo and unfinished analyses are marked on every page. |
+| Pictures | Every counted person is one dot, in the page and in the Markdown file. Bars and tables add up to the same people. |
 | Privacy and security | No writer name is stored. Keys are never shown again. Only your own browser gets in. Text from others is never run as code. |
-| Old versions | All tests also pass with the oldest versions of the libraries that the package allows |
+| Old versions | All tests also pass with the oldest versions of the libraries that the package allows. Reports saved by version 1.0 still open. |
 
 **Against the real services**, on 2026-12-25: one question with a made-up key was sent to OpenAI, Groq, OVHcloud, Gemini and OpenRouter. It costs nothing, since they refuse it. All five were reached, and the tool says that the key is wrong. That test found an error: OVHcloud answers "forbidden" and Gemini "bad request" to a wrong key, which the tool first described as something else. Anthropic was not tested this way.
+
+## Can everyone read the pages?
+
+Checked on 2026-12-25 with version 1.1.0 and the demo's texts.
+
+| Check | Result |
+|---|---|
+| Rules for accessibility (axe-core 4.14.1): 15 pages, each in light and dark and at 1,280 and 390 pixels | No faults |
+| Contrast of every text on 12 of these pages, in the same four looks | All above the limit of WCAG AA |
+| 8 pages at 11 widths from 320 to 1,920 pixels | Nothing outside the page, cut off or on top of something else |
+
+Only tried in Chromium, which Chrome and Edge are built on. Not tried in Firefox or Safari, or with a screen reader.
 
 ## Not measured
 

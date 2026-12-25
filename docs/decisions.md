@@ -132,3 +132,18 @@ Every quote is looked up in its source, every mention is checked against its pro
 | Markdown report | Replaced | Had no links to sources and no uncertainty. Now also PDF and JSON. |
 
 The old code is in the git history at `500a520`.
+
+## Design
+
+New in version 1.1. The aim was the way Apple designs: large type, much space, few things at a time, and one idea that carries the rest. Here the idea is that **every dot is a person**. All results rest on counting people, so the reader sees the people and not a symbol for them. [Method](method.md#the-dots) explains how the dots are made.
+
+| Choice | Instead of | Reason |
+|---|---|---|
+| A dot for each person, a capsule for each discussion, a stronger colour for those who are hit harder | Meters and bars for a score | Shows how many, how spread and how serious in one look. It also shows what a number hides, such as five people in a single discussion. |
+| The start page is a sentence with blanks | A form with a row of fields | It reads like the question it becomes, and few blanks must be filled in |
+| Tables for what the reader compares, charts for the share of texts per month and for the way from texts to problems | A chart for everything | The values can be read. A chart is used where the shape says more than the numbers. |
+| The quote stands next to the claim, with the same number | Quotes in an appendix | The source can be checked while reading |
+| Three steps of one colour, from light to dark | A colour for each level | The steps can be told apart without colour vision, and the levels are also written out as words |
+| Orange only for people, blue only for what can be pressed | Colour as decoration | A colour always means the same thing |
+| One typeface in the pages and the PDF: Instrument Sans | The typeface of each computer | The report looks the same everywhere. The licence (OFL) allows it to be shipped with the tool. |
+| The PDF is drawn from the same content as the page | The browser's own print | Page numbers, no heading alone at the bottom of a page, and the demo mark on every page |
