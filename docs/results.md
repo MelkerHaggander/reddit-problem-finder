@@ -154,6 +154,7 @@ Alternatives that were not chosen: reading all 100,000 texts with the cheap mode
 
 | What | Why | What you can do |
 |---|---|---|
+| That a real provider accepts and answers the tool's questions | Needs a key. The questions follow the providers' documentation. A free question without a key was tried at OVHcloud, but the limit for that internet address was already used up. | *Save and test the key* in the settings, then `rpf benchmark` |
 | How well the AI models find, judge and describe problems | No paid calls | `rpf benchmark`, about 0.35 USD with the default models |
 | Real Reddit material | No approved access, and no material with a clear right to use | Import your own and check the sources in the report |
 | The connection to Reddit's API | No approved access. Tested against a simulated server with Reddit's documented answers. | `rpf doctor` tests your access |

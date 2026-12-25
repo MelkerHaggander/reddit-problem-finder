@@ -57,6 +57,8 @@ Uppdatera senare:
 uv tool upgrade --reinstall reddit-problem-finder
 ```
 
+uv kan svara *Nothing to upgrade* även när den har hämtat nyare kod.
+
 ## Första analysen
 
 1. **Prova demon.** Den visar hela flödet på några sekunder.

@@ -59,6 +59,8 @@ Update later:
 uv tool upgrade --reinstall reddit-problem-finder
 ```
 
+uv can answer *Nothing to upgrade* even when it has fetched newer code.
+
 Without uv: Python 3.11 to 3.14 (at most 3.13 on a Mac with an Intel processor), a virtual environment, and `pip install` with the same text in quotation marks.
 
 ## First analysis
