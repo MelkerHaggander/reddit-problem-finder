@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reddit-problem-finder"
-description = "Find, validate and rank recurring problems in Reddit discussions. Runs on your own computer."
+description = "Find, validate and rank recurring problems that people describe in online forums. Runs on your own computer."
 readme = "README.md"
 requires-python = ">=3.11,<3.15" # onnxruntime has no files for 3.15 yet
 license = "MIT"

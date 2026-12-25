@@ -1,4 +1,4 @@
-"""Reading through Reddit's own API, for those whose access Reddit has already approved.
+"""Reddit's own API, for those whose access Reddit has already approved. One source among several.
 
 The app asks only for what an approved client may read, keeps to the limits that Reddit sends with every answer
 and stops when Reddit says no. It never tries another way in.
@@ -10,11 +10,9 @@ import logging
 import math
 import re
 import threading
-import time
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
-from itertools import zip_longest
 from typing import Any
 
 import praw
@@ -32,9 +30,9 @@ from prawcore.exceptions import (
 
 from rpf import __version__
 from rpf.llm.gateway import Cancelled, Paused
-from rpf.pipeline.job import Job
-from rpf.sources.datasets import DatasetWriter, create_dataset, describe, update_dataset
 from rpf.sources.files import normalise
+from rpf.sources.reader import Need, per_day, shown, span_for
+from rpf.sources.web import Closed
 from rpf.text import clean
 
 log = logging.getLogger("rpf")
@@ -44,6 +42,7 @@ USER_AGENT = f"python:reddit-problem-finder:v{__version__}"
 LONGEST_WAIT = 120
 # Reddit's lists end after about a thousand posts, however far back the period goes.
 LIST_END = 1000
+SPANS = (("week", 8), ("month", 32), ("year", 367))
 
 # How much to ask for: newest posts, popular posts and hits per search in each subreddit, searches, and the number of
 # discussions whose comments are read. One request per second or so makes the last number the slow one.
@@ -57,10 +56,6 @@ _FIELDS = (
     "id", "created_utc", "title", "selftext", "body", "score", "num_comments", "link_id", "parent_id", "permalink",
     "crosspost_parent", "removed_by_category",
 )  # fmt: skip
-
-
-class Closed(Exception):
-    """This subreddit does not exist, or it is closed to this client."""
 
 
 class _Requestor(Requestor):
@@ -128,6 +123,8 @@ def _record(item: Submission | Comment) -> dict[str, Any]:
 
 
 class RedditReader:
+    source = "reddit"
+
     def __init__(self, client_id: str, secret: str, cancel: threading.Event | None = None, session: Any = None):
         self.cancel = cancel or threading.Event()
         self.reddit = praw.Reddit(
@@ -148,7 +145,7 @@ class RedditReader:
             requestor_kwargs={"cancel": self.cancel, "session": session},
         )
 
-    def check_key(self) -> None:
+    def check(self) -> None:
         """Sign in without reading anything. Raises Paused with the reason when Reddit says no."""
         with _asking():
             self.reddit.auth.scopes()
@@ -165,23 +162,21 @@ class RedditReader:
         # Personal pages (u_name) are not discussions.
         return [name for name, _ in hits.most_common() if not name.lower().startswith("u_")][:25]
 
-    def look_at(self, name: str) -> dict[str, Any] | None:
-        """A first look at one subreddit. None when it does not exist or is closed."""
+    def look_at(self, place: str, need: Need | None = None) -> dict[str, Any]:
         try:
             with _asking(one_subreddit=True):
-                sub = self.reddit.subreddit(name)
+                sub = self.reddit.subreddit(place)
                 members = sub.subscribers or 0
                 posts = [_record(p) for p in sub.new(limit=100)]
-        except (Closed, AttributeError):
-            return None
-        texts = [f"{p['title']}\n{'' if clean.is_removed(p['body']) else p['body']}".strip() for p in posts]
-        age = (time.time() - min(p["created"] for p in posts)) / 86400 if posts else 0
+        except AttributeError:
+            raise Closed("missing") from None
+        for post in posts:
+            if clean.is_removed(post["body"]):
+                post["body"] = ""
         return {
-            "name": str(vars(sub)["display_name"]),
-            "members": members,
-            "texts": texts[:40],
-            "posts_per_day": round(len(posts) / max(age, 0.04), 2),
-        }
+            "name": str(vars(sub)["display_name"]), "members": members, "texts": [shown(p) for p in posts[:40]],
+            "posts_per_day": per_day([p["created"] for p in posts]),
+        }  # fmt: skip
 
     def deleted(self, ids: Iterable[str]) -> list[str]:
         """Which of these posts and comments are no longer on Reddit."""
@@ -194,7 +189,35 @@ class RedditReader:
                     there.add(item.fullname)
         return [i for i in known if i not in there]
 
-    # What fetch() reads ----------------------------------------------------------------------------------------
+    # What an analysis reads ------------------------------------------------------------------------------------
+
+    def parts(self, place: str, need: Need) -> list[tuple[str, str]]:
+        return [("new", ""), ("top", ""), *(("search", q) for q in need.queries[: AMOUNT[need.depth]["searches"]])]
+
+    def read(self, place: str, kind: str, query: str, need: Need) -> Iterator[dict[str, Any]]:
+        amount = AMOUNT[need.depth]
+        # The end of the period is now or earlier, so Reddit's periods are counted from today.
+        span = span_for(need.start, SPANS, "all")
+        if kind == "top":
+            yield from self.popular(place, span, amount["top"])
+        elif kind == "search":
+            yield from self.search(place, query, span, amount["hits"])
+        else:
+            # The newest posts, back to the start of the period or as far as Reddit's list goes.
+            seen = 0
+            for record in self.newest(place, amount["new"]):
+                seen += 1
+                if record["created"] < need.start:
+                    return
+                yield record
+            if seen >= 0.9 * amount["new"]:
+                need.notes.add("api_cap")
+
+    def discussions(self, need: Need) -> int:
+        return AMOUNT[need.depth]["discussions"] if need.comments else 0
+
+    def replies(self, place: str, post_id: str, need: Need) -> list[dict[str, Any]]:
+        return self.comments(post_id)
 
     def newest(self, sub: str, limit: int) -> Iterator[dict[str, Any]]:
         yield from self._posts(sub, lambda s: s.new(limit=limit))
@@ -220,104 +243,3 @@ class RedditReader:
                 return [_record(c) for c in post.comments.list()]
         except Closed:
             return []
-
-
-def span_for(start: int, now: float | None = None) -> str:
-    """The shortest of Reddit's fixed periods that covers everything since the start, give or take a day."""
-    days = ((now or time.time()) - start) / 86400
-    return next((name for name, length in (("week", 8), ("month", 32), ("year", 367)) if days <= length), "all")
-
-
-def fetch(job: Job) -> None:
-    """Step 3 through the API. Every finished part is saved, so a resumed analysis continues where it stopped."""
-    run, reader, request, amount = job.run, job.reddit, job.request, AMOUNT[job.request.depth]
-    if not (dataset_id := run.get("api_dataset")):
-        dataset_id = create_dataset(job.app, job.run_id, "api")
-        run.set("api_dataset", dataset_id)
-    db = job.dataset(dataset_id)
-    writer = DatasetWriter(db, (), request.start_ts, request.end_ts)
-    subs = [s["name"] for s in run.get("subreddits") if s["chosen"]]
-    queries = job.plan.search_queries[: amount["searches"]]
-    # The end of the period is now or earlier, so Reddit's periods are counted from today.
-    span = span_for(request.start_ts)
-    done: list[str] = run.get("api_done", [])
-    kinds = [("new", ""), ("top", ""), *(("search", q) for q in queries)]
-    parts = [(kind, sub, query) for sub in subs for kind, query in kinds]
-    slow = amount["discussions"] if request.content != "posts" else 0
-    total = len(parts) + slow
-
-    def saved(step: int) -> None:
-        writer.flush()
-        job.count(fetched=db.value("SELECT COUNT(*) FROM docs"))
-        job.progress(step / total)
-
-    for index, (kind, sub, query) in enumerate(parts):
-        name = f"{kind} {sub} {query}".strip()
-        if name in done:
-            continue
-        job.stop_if_cancelled()
-        try:
-            if kind == "new":
-                _newest(job, writer, sub, amount["new"])
-            elif kind == "top":
-                writer.add_all(reader.popular(sub, span, amount["top"]))
-            else:
-                writer.add_all(reader.search(sub, query, span, amount["hits"]))
-        except Closed:
-            # It was open when the subreddits were chosen. The others can still be read.
-            closed = [*run.get("api_closed", []), sub]
-            run.set("api_closed", sorted(set(closed)))
-            job.notice("subreddits_missing", names=run.get("api_closed"))
-        done.append(name)
-        saved(index + 1)
-        run.set("api_done", done)
-
-    if slow:
-        _comments(job, writer, slow, lambda n: saved(len(parts) + n))
-    db.execute("ANALYZE")
-    update_dataset(job.app, dataset_id, "ready", describe(db))
-    if not db.value("SELECT COUNT(*) FROM docs") and run.get("api_closed"):
-        raise Paused("reddit_forbidden")
-
-
-def _newest(job: Job, writer: DatasetWriter, sub: str, limit: int) -> None:
-    """The newest posts, back to the start of the period or as far as Reddit's list goes."""
-    seen, reached = 0, False
-    for record in job.reddit.newest(sub, limit):
-        seen += 1
-        if record["created"] < job.request.start_ts:
-            reached = True
-            break
-        writer.add(record)
-    if not reached and seen >= 0.9 * limit:
-        job.notice("api_cap")
-
-
-def _comments(job: Job, writer: DatasetWriter, wanted: int, saved: Any) -> None:
-    """Read the discussions that look most relevant, evenly over the subreddits."""
-    run = job.run
-    if (posts := run.get("api_posts")) is None:
-        posts = _best_discussions(job, writer.db, wanted)
-        run.set("api_posts", posts)
-    for number in range(run.get("api_comments", 0), len(posts)):
-        job.stop_if_cancelled()
-        writer.add_all(job.reddit.comments(posts[number]))
-        saved(number + 1)
-        run.set("api_comments", number + 1)
-
-
-def _best_discussions(job: Job, db: Any, wanted: int) -> list[str]:
-    from rpf.pipeline.clean import TopicWords
-
-    rows = db.query("SELECT id, sub, title, substr(body, 1, 2000) body, comments FROM docs WHERE kind=0 AND comments>0")
-    texts = [f"{r['title']}\n{r['body']}" for r in rows]
-    words = TopicWords([*job.plan.topic_phrases, *job.plan.problem_phrases], texts[:1500])
-    scored = [
-        (-words(text) - 0.4 * math.log1p(row["comments"]), row["id"], row["sub"])
-        for text, row in zip(texts, rows, strict=True)
-    ]
-    by_sub: dict[str, list[str]] = {}
-    for _, post_id, sub in sorted(scored):
-        by_sub.setdefault(sub, []).append(post_id)
-    turns = zip_longest(*by_sub.values())
-    return [post_id for turn in turns for post_id in turn if post_id][:wanted]

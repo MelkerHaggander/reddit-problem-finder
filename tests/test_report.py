@@ -317,7 +317,7 @@ def test_an_address_is_short_and_still_leads_there():
     long = "https://www.reddit.com/r/nursing/comments/1abc23/a_very_long_title_that_nobody_types/"
     assert address(long) == "r/nursing/comments/1abc23"
     assert address("https://www.reddit.com/user/someone") == "user/someone"
-    assert address("https://example.com/r/x/comments/y/z") == "https://example.com/r/x/comments/y/z"
+    assert address("https://forum.manager.io/t/12/3") == "forum.manager.io/t/12/3"
 
 
 # Text from strangers -----------------------------------------------------------------------------------------

@@ -57,7 +57,7 @@
 <figure class="voice" id="{{ p.id }}-{{ q.id }}" tabindex="-1"{% if q.person is not none %} data-person="{{ q.person }}"{% endif %}>
   <span class="dot {{ 'plain-dot' if level is none else 'l%d' % level }}"><span class="hidden">{{ w.t('report.quote') }}</span> {{ q.id }}</span>
   <blockquote lang="">{{ before }}<mark>{{ marked }}</mark>{{ after }}</blockquote>
-  <figcaption>{% if q.link %}<a {{ outside(q.link) }}>{% endif %}{{ w.t('report.source_line', sub=q.sub, date=q.date) if q.date else 'r/' ~ q.sub }}{% if q.link %}</a>{% endif %}{% if q.indirect %}, {{ w.t('report.indirect') }}{% endif %}{% if q.opposite %}, {{ w.t('report.opposite') }}{% endif %}</figcaption>
+  <figcaption>{% if q.link %}<a {{ outside(q.link) }}>{% endif %}{{ source_line(q) }}{% if q.link %}</a>{% endif %}{% if q.indirect %}, {{ w.t('report.indirect') }}{% endif %}{% if q.opposite %}, {{ w.t('report.opposite') }}{% endif %}</figcaption>
 </figure>
 {% endmacro %}
 
@@ -340,6 +340,8 @@
   <div class="topic"><div class="fact wide"><h3>{{ w.t('method.heading.' ~ key) }}</h3><div>
     <p>{{ sentences|join(' ')|prose }}</p>
     {% if key == 'data' %}
+    {% set names, rows = w.sources() %}
+    {% if rows %}{{ plain_table(names, rows, [1, 2, 3, 4, 5], w.t('report.sources')) }}{% endif %}
     {% set names, rows = w.subreddits() %}
     {% if rows %}{{ plain_table(names, rows, [2, 3, 4, 5], w.t('report.subreddits')) }}{% endif %}
     {% if w.not_chosen() %}<p class="hint">{{ w.not_chosen() }}</p>{% endif %}

@@ -16,6 +16,18 @@
   <div class="how">{{ caller() }}</div>
 </div>
 {% endmacro %}
+{# A field for a secret. What is saved is told by its last characters only. #}
+{% macro secret(id, label, key, name, hint='', link='') %}
+<div class="cell{{ ' bad' if errors.get(id) }}">
+  <div class="what"><label for="{{ id }}">{{ label }}</label>
+    {% if hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}{% if link %} <a href="{{ link }}" rel="noreferrer" target="_blank">{{ t('settings.key.get', name='GitHub') }}</a>{% endif %}</p>{% endif %}
+    {{ key_line(key, name) }}</div>
+  <div class="how">
+    {% if key.place != 'env' %}<input type="password" id="{{ id }}" name="{{ id }}" autocomplete="off" spellcheck="false"{% if key.place %} placeholder="{{ t('settings.key.replace') }}"{% endif %} {{ m.describe(errors, id, hint) }}>{% endif %}
+    {{ m.error(t, errors, id) }}
+  </div>
+</div>
+{% endmacro %}
 {# An on and off switch. #}
 {% macro switch(name, label, on, hint='') %}
 <label class="cell switched"><span>{{ label }}{% if hint %} <span class="hint">{{ hint }}</span>{% endif %}</span> <input type="checkbox" role="switch" name="{{ name }}" value="1"{% if on %} checked{% endif %}></label>
@@ -60,7 +72,7 @@
           {{ m.choices(role ~ '_' ~ p.id, p.models, p.wanted[role]) }}
           {% endcall %}
           {% endfor %}
-          <label class="cell choice"><input type="checkbox" name="consent_{{ p.id }}" value="1"{% if p.consent %} checked{% endif %}> <span>{{ t('todo.consent', provider=p.name) }} <span class="hint">{{ t('todo.consent.reddit') }}</span></span></label>
+          <label class="cell choice"><input type="checkbox" name="consent_{{ p.id }}" value="1"{% if p.consent %} checked{% endif %}> <span>{{ t('todo.consent', provider=p.name) }} <span class="hint">{{ t('todo.consent.about') }}</span></span></label>
         </div>
       </div>
       {% endfor %}
@@ -72,6 +84,55 @@
       <span class="hint">{{ t('settings.test.hint') }}</span>
       {{ saved_line('ai') }}
     </p>
+  </form>
+</section>
+
+<section id="sources">
+  <h2>{{ t('settings.sources') }}</h2>
+  <p class="under">{{ t('settings.sources.text') }}</p>
+  <form method="post" action="/settings/sources">
+    <div class="group">
+      {% for s in sources.all %}
+      <div class="source">
+        <div class="cell switched">
+          <div class="what">
+            <label for="on_{{ s.id }}">{{ s.name }}</label>
+            <p class="hint" id="about_{{ s.id }}">{{ s.about }} {{ s.note }}{% if s.rules %} <a href="{{ s.rules }}" rel="noreferrer" target="_blank">{{ t('settings.sources.rules') }}<span class="hidden"> {{ s.name }}</span></a>{% endif %}</p>
+            {% if not s.can %}<p class="hint">{{ t('settings.reddit.off') }}</p>{% endif %}
+          </div>
+          {% if s.can %}<input type="hidden" name="shown" value="{{ s.id }}">{% endif %}
+          <input type="checkbox" role="switch" id="on_{{ s.id }}" name="on" value="{{ s.id }}" aria-describedby="about_{{ s.id }}"{% if s.on %} checked{% endif %}{% if not s.can %} disabled{% endif %}>
+        </div>
+        {% if s.id == 'discourse' %}
+        <details class="cell full">
+          <summary class="link">{{ t('settings.sources.list', n=sources.forums|length) }}</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="{{ t('settings.sources.list', n=sources.forums|length) }}">
+            <table>
+              <thead><tr><th>{{ t('settings.sources.forum') }}</th><th>{{ t('settings.sources.subject') }}</th><th>{{ t('settings.sources.licence') }}</th></tr></thead>
+              <tbody>
+              {% for f in sources.forums %}
+              <tr><td><a href="https://{{ f.name }}" rel="noreferrer" target="_blank">{{ f.name }}</a></td><td>{{ f.about }}</td><td class="nowrap">{{ f.licence }}</td></tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        {% elif s.id == 'github' %}
+        {{ secret('github_key', t('settings.github.key'), sources.github, 'github_key', t('settings.github.key.hint'), 'https://github.com/settings/personal-access-tokens/new') }}
+        {% elif s.id == 'reddit' %}
+        <details class="nest"{% if sources.has_reddit or errors.get('client_id') or errors.get('client_secret') %} open{% endif %}>
+          <summary class="cell"><span class="link">{{ t('settings.reddit.have') }}</span></summary>
+          {% for id, key, name in sources.reddit %}
+          {{ secret(id, t('settings.' ~ id), key, name) }}
+          {% endfor %}
+          <label class="cell choice"><input type="checkbox" name="rights" value="1"{% if sources.confirmed %} checked{% endif %}> <span>{{ t('settings.reddit.rights') }}</span></label>
+        </details>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <p class="hint after">{{ t('settings.sources.checked', date=sources.checked) }}</p>
+    {{ save('sources') }}
   </form>
 </section>
 
@@ -99,23 +160,6 @@
     </div>
     {{ m.error(t, errors, 'limits') }}
     {{ save('limits') }}
-  </form>
-</section>
-
-<section id="reddit">
-  <h2>{{ t('settings.reddit') }}</h2>
-  <p class="under">{{ t('settings.reddit.text') }}</p>
-  <form method="post" action="/settings/reddit">
-    <div class="group">
-      {% for id, key, name in (('client_id', reddit.id, 'reddit_client_id'), ('client_secret', reddit.secret, 'reddit_client_secret')) %}
-      <div class="cell">
-        <div class="what"><label for="{{ id }}">{{ t('settings.' ~ id) }}</label>{{ key_line(key, name) }}</div>
-        <div class="how">{% if key.place != 'env' %}<input type="password" id="{{ id }}" name="{{ id }}" autocomplete="off" spellcheck="false"{% if key.place %} placeholder="{{ t('settings.key.replace') }}"{% endif %}>{% endif %}</div>
-      </div>
-      {% endfor %}
-      <label class="cell choice"><input type="checkbox" name="rights" value="1"{% if reddit.confirmed %} checked{% endif %}> <span>{{ t('settings.reddit.rights') }}</span></label>
-    </div>
-    {{ save('reddit') }}
   </form>
 </section>
 
@@ -171,6 +215,7 @@
   <section>
     <h2>{{ t('settings.sent') }}</h2>
     <p>{{ t('settings.sent.text') }}</p>
+    <p>{{ t('settings.sent.forums') }}</p>
   </section>
   <section>
     <h2>{{ t('settings.stored') }}</h2>

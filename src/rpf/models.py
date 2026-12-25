@@ -2,28 +2,19 @@
 
 from __future__ import annotations
 
-import re
 from calendar import monthrange
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from rpf.sources import places
 
 Lang = Literal["sv", "en"]
 Mode = Literal["validate", "discover"]
 Purpose = Literal["general", "business", "product", "understanding"]
 Ranking = Literal["combined", "frequency", "severity"]
 Kind = Literal["observation", "interpretation", "hypothesis"]
-
-SUB_NAME = re.compile(r"[A-Za-z0-9_]{2,40}")
-
-
-def clean_sub(name: str) -> str:
-    """Accept nursing, r/nursing, /r/nursing/ and a full address. Returns an empty string if it is no subreddit."""
-    name = name.strip()
-    match = re.search(r"(?:^|/)r/([A-Za-z0-9_]{2,40})", name)
-    name = match.group(1) if match else name
-    return name if SUB_NAME.fullmatch(name) else ""
 
 
 class AnalysisRequest(BaseModel):
@@ -42,7 +33,9 @@ class AnalysisRequest(BaseModel):
     top_n: int = Field(10, ge=1, le=30)
     start: date
     end: date
-    source: Literal["files", "reddit", "demo"] = "files"
+    source: Literal["forums", "files", "demo"] = "forums"
+    # Which of the open sources to read (places.SOURCES). An empty list means all that are ready to use.
+    sources: list[Literal["hackernews", "lemmy", "discourse", "github", "reddit"]] = Field([], max_length=20)
     datasets: list[str] = Field([], max_length=200)
     language: Literal["all", "en", "sv"] = "all"
     geo: str = Field("", max_length=200)
@@ -56,16 +49,24 @@ class AnalysisRequest(BaseModel):
     budget_usd: float = Field(2.0, gt=0, le=1000)
     report_language: Lang = "sv"
 
+    @model_validator(mode="before")
+    @classmethod
+    def _from_before(cls, data: Any) -> Any:
+        """Until version 1.1 Reddit was a source of its own."""
+        if isinstance(data, dict) and data.get("source") == "reddit":
+            return {**data, "source": "forums", "sources": ["reddit"]}
+        return data
+
     @field_validator("include_subs", "exclude_subs")
     @classmethod
-    def _subs(cls, value: list[str]) -> list[str]:
+    def _places(cls, value: list[str]) -> list[str]:
         out = []
         for name in value:
             if name.strip():
-                if not (cleaned := clean_sub(name)):
+                if not (place := places.parse(name)):
                     raise ValueError("bad_subreddit")
-                out.append(cleaned)
-        return out
+                out.append(place)
+        return list(dict.fromkeys(out))
 
     @model_validator(mode="after")
     def _complete(self) -> AnalysisRequest:
@@ -92,6 +93,10 @@ class AnalysisRequest(BaseModel):
     def subject(self) -> str:
         return self.problem if self.mode == "validate" else self.area
 
+    def may_choose(self, source: str) -> bool:
+        """May the app itself pick forums from this source? Otherwise it reads only those that the user has named."""
+        return self.sub_mode == "auto" and (not self.sources or source in self.sources)
+
 
 def default_period(today: date | None = None, months: int = 12) -> tuple[date, date]:
     """The last months, up to today. Ends on the last day of the month when the day does not exist (29 February)."""
@@ -101,6 +106,8 @@ def default_period(today: date | None = None, months: int = 12) -> tuple[date, d
 
 
 class PlannedSubreddit(BaseModel):
+    """A subreddit or any other forum. The old word is kept inside the app, so that saved analyses can be read."""
+
     name: str
     size: Literal["broad", "focused"]
     why: str
@@ -117,7 +124,8 @@ class Plan(BaseModel):
     topic_phrases: list[str]
     problem_phrases: list[str]
     search_queries: list[str]
-    subreddits: list[PlannedSubreddit]
+    # The model is asked for "forums".
+    subreddits: list[PlannedSubreddit] = Field(validation_alias=AliasChoices("forums", "subreddits"))
     questions: list[str]
     exclude: list[str]
 
@@ -168,6 +176,8 @@ class ProblemReport(BaseModel):
     authors_known: bool = True
     general: int = 0
     discussions: int = 0
+    # How many people there would be if the same number of texts had been read on every site. None in older reports.
+    balanced: float | None = None
     # Every person once, grouped by discussion, as how hard they are hit: 0 (states no loss) to 3.
     pods: list[list[int]] = []
     subreddits: list[dict[str, Any]] = []

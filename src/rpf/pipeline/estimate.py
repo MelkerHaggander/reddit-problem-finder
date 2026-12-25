@@ -77,7 +77,7 @@ def available_texts(request: AnalysisRequest) -> int | None:
     from rpf.pipeline.detect import DEPTH
     from rpf.sources.datasets import dataset_path, open_dataset
 
-    if request.source == "reddit" or not request.datasets:
+    if request.source != "files" or not request.datasets:
         return None
     most = DEPTH[request.depth]["read"]
     found = 0

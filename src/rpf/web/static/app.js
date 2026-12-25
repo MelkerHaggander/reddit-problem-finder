@@ -49,15 +49,19 @@ if (form) {
   const keep = () => sessionStorage.setItem(store, JSON.stringify(typed()));
   const draft = JSON.parse(sessionStorage.getItem(store) || "[]");
   if (draft.length && !form.dataset.errors && !location.search) {
-    const chosen = draft.filter(([name]) => name === "datasets").map(([, value]) => value);
+    const ticked = ["datasets", "sources"];
     for (const [name, value] of draft) {
-      if (name === "datasets") continue;
+      if (ticked.includes(name)) continue;
       const field = form.elements[name];
       if (!field) continue;
       if (field instanceof RadioNodeList) for (const one of field) one.checked = one.value === value && !one.disabled;
       else field.value = value;
     }
-    if (chosen.length) for (const box of all("[name=datasets]", form)) box.checked = chosen.includes(box.value);
+    for (const name of ticked) {
+      const chosen = draft.filter(([other]) => other === name).map(([, value]) => value);
+      if (!chosen.length) continue;
+      for (const box of all(`[type=checkbox][name=${name}]`, form)) box.checked = chosen.includes(box.value) && !box.disabled;
+    }
   }
   const panel = document.getElementById("estimate");
   let turn = 0;

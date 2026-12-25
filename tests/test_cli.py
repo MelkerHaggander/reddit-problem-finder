@@ -18,7 +18,9 @@ from rpf import __version__, engine, i18n, paths
 from rpf.cli import cli, open_db
 from rpf.embed import HashEmbedder
 from rpf.llm.providers import ProviderError
-from tests.helpers import Model, demo_records, ready_for_files
+from tests.helpers import FORUM, LEMMY, Model, choosing, demo_internet, demo_records, ready_for_files
+
+AREA = "Administrative work among nurses"
 
 
 @pytest.fixture
@@ -72,7 +74,7 @@ def test_analysis_that_stops_can_go_on(rpf, material, tmp_path, monkeypatch):
     monkeypatch.setattr(engine, "Engine", partial(engine.Engine, **parts, sleep=lambda seconds: None))
     assert rpf("import", material, "--i-have-the-rights").exit_code == 0
     # The simulated model only knows the plan for the demo's own area.
-    words = ("--area", "Administrative work among nurses", "--set", "top_n=3", "--set", "purpose=")
+    words = ("--area", AREA, "--set", "top_n=3", "--data", "nursing.jsonl")
     model.fail_at("deep", 2, ProviderError("credit", "empty"))
     result = rpf("analyze", *words, "--out", tmp_path / "a")
     assert result.exit_code == 2, result.output
@@ -85,13 +87,30 @@ def test_analysis_that_stops_can_go_on(rpf, material, tmp_path, monkeypatch):
     assert "INCOMPLETE" not in next((tmp_path / "b").glob("*.md")).read_text(encoding="utf-8")
 
 
+def test_forums_on_the_web(rpf, tmp_path, monkeypatch):
+    with open_db() as app:
+        ready_for_files(app)
+    net = demo_internet()
+    parts = {"adapters": lambda settings, keys: lambda provider: choosing(LEMMY), "embedder": HashEmbedder()}
+    monkeypatch.setattr(engine, "Engine", partial(engine.Engine, **parts, web=net.web))
+    result = rpf("analyze", "--area", AREA, "--source", "lemmy", "--forum", FORUM, "--out", tmp_path)
+    assert result.exit_code == 0, result.output
+    # The source that was asked for, and the forum that was named although its source was not.
+    assert {r.url.host for r in net.asked} == {"lemmy.world", FORUM}
+    report = json.loads(next(tmp_path.glob("*.json")).read_text(encoding="utf-8"))
+    assert {s["name"] for s in report["method"]["subreddits"] if s["read"]} == {LEMMY, FORUM}
+
+
 @pytest.mark.parametrize(
     ("words", "key"),
     [
         (["import", "gone.jsonl", "--i-have-the-rights"], "error.path_missing"),
         (["analyze"], "error.area_missing"),
         (["analyze", "--problem", "short"], "error.problem_missing"),
-        (["analyze", "--area", "nursing"], "error.no_data"),
+        (["analyze", "--area", "nursing"], "error.no_key"),
+        (["analyze", "--area", "nursing", "--set", "source=files"], "error.no_data"),
+        (["analyze", "--area", "nursing", "--source", "reddit"], "error.no_reddit_key"),
+        (["analyze", "--area", "nursing", "--forum", "???"], "error.bad_subreddit"),
         (["analyze", "--resume", "abc"], "cli.unknown_run"),
     ],
 )
@@ -106,6 +125,8 @@ def test_unknown_names_list_what_exists(rpf):
     assert result.exit_code == 1 and "colour" in result.output and "depth" in result.output
     result = rpf("analyze", "--area", "nursing", "--data", "nothing")
     assert result.exit_code == 1 and "nothing" in result.output
+    result = rpf("analyze", "--area", "nursing", "--source", "flashback")
+    assert result.exit_code == 1 and "flashback" in result.output and "hackernews, lemmy" in result.output
 
 
 def test_two_at_once_are_refused(rpf):

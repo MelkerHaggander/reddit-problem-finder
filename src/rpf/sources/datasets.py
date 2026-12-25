@@ -62,6 +62,7 @@ class DatasetWriter:
         self.after, self.before = after, before
         self.stats = ImportStats()
         self._rows: list[tuple[Any, ...]] = []
+        self._heads: list[tuple[Any, ...]] = []
 
     def add(self, record: dict[str, Any]) -> None:
         stats = self.stats
@@ -69,6 +70,10 @@ class DatasetWriter:
             stats.skipped += 1
             return
         created = record["created"]
+        if record["body"] is None:
+            if (title := clean.scrub(record["title"]).strip()) and not clean.is_removed(title):
+                self._heads.append((record["id"], record["sub"], title, created, record["comments"]))
+            return
         if (self.after and created < self.after) or (self.before and created > self.before):
             stats.skipped += 1
             return
@@ -84,16 +89,21 @@ class DatasetWriter:
         if not title and not body:
             stats.empty += 1
             return
-        prefix = "t3_" if record["is_post"] else "t1_"
-        if record["id"]:
-            doc_id = prefix + record["id"]
+        if "/" in record["id"]:
+            # The address of a text outside Reddit. See places.py.
+            doc_id = record["id"]
+        elif record["id"]:
+            doc_id = ("t3_" if record["is_post"] else "t1_") + record["id"]
         else:
             # Without an id the text can be analysed but not linked to. The x_ prefix marks that.
             doc_id = "x_" + hashlib.sha256(f"{record['sub']}|{created}|{title}|{body}".encode()).hexdigest()[:16]
-        post_id = "t3_" + record["post_id"] if record["post_id"] else doc_id
+        post_id = record["post_id"]
+        if post_id and "/" not in post_id:
+            post_id = "t3_" + post_id
         self._rows.append((
-            doc_id, POST if record["is_post"] else COMMENT, record["sub"], clean.author_code(author, self.salt),
-            created, title, body, record["score"], record["comments"], post_id, record["parent"], 0,
+            doc_id, POST if record["is_post"] else COMMENT, record["sub"],
+            clean.author_code(author, self.salt, record.get("site", "")),
+            created, title, body, record["score"], record["comments"], post_id or doc_id, record["parent"], 0,
             "t3_" + record["xpost"] if record["xpost"] else "",
         ))  # fmt: skip
         if len(self._rows) >= BATCH:
@@ -104,6 +114,9 @@ class DatasetWriter:
             self.add(record)
 
     def flush(self) -> None:
+        if self._heads:
+            self.db.many("INSERT OR REPLACE INTO heads VALUES(?,?,?,?,?)", self._heads)
+            self._heads.clear()
         if not self._rows:
             return
         with self.db.tx() as con:
@@ -126,6 +139,13 @@ class DatasetWriter:
         if created:
             stats.first = min(stats.first or created, created)
             stats.last = max(stats.last, created)
+
+
+def title_of(db: Db, post_id: str) -> str:
+    """The title of a discussion, whether or not its first text is part of the material."""
+    return db.value(
+        "SELECT title FROM docs WHERE id=? UNION ALL SELECT title FROM heads WHERE id=? LIMIT 1", (post_id, post_id), ""
+    )
 
 
 def create_dataset(app: Db, name: str, kind: str) -> str:

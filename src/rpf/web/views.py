@@ -14,12 +14,15 @@ from rpf.llm.registry import Provider
 from rpf.models import AnalysisRequest, default_period
 from rpf.pipeline.estimate import available_texts, estimate, usage
 from rpf.pipeline.job import STEPS
-from rpf.settings import REDDIT_ID, REDDIT_SECRET, KeyStore, Settings
+from rpf.settings import GITHUB_KEY, REDDIT_ID, REDDIT_SECRET, KeyStore, Settings
+from rpf.sources import forums, places
 
 # What the user can do about each reason that an analysis stopped.
 RAISE_BUDGET = ("budget", "budget_too_small")
-FIX_SETTINGS = ("auth", "credit", "permission", "model", "no_key", "no_reddit_key", "reddit_auth", "daily_limit")
-START_OVER = ("no_data_in_period", "no_subreddits")
+FIX_SETTINGS = (
+    "auth", "credit", "permission", "model", "no_key", "no_sources", "no_reddit_key", "reddit_auth", "daily_limit",
+)  # fmt: skip
+START_OVER = ("no_data_in_period", "no_subreddits", "nothing_found", "sources_closed", "reddit_forbidden")
 # The picture on the start page: the people behind the first problem of each demo, and which of them wrote the quote
 # (counted from 0). The quotes are in ui.yaml. A test compares all of it with the demos' own reports.
 EXAMPLE_PEOPLE = {
@@ -72,7 +75,7 @@ def _step_detail(step: str, counts: dict[str, Any], lang: str) -> str:
     if step == "plan" and counts.get("interpretation"):
         return counts["interpretation"]
     if step == "subreddits" and "subreddits" in counts:
-        names = ", ".join(f"r/{n}" for n in counts.get("subreddit_names", []))
+        names = ", ".join(places.label(n) for n in counts.get("subreddit_names", []))
         return names if len(counts.get("subreddit_names", [])) == counts["subreddits"] else f"{names} ..."
     if step == "collect" and "posts" in counts:
         return t("progress.collect", posts=c("posts", "posts"), comments=c("comments", "comments"))
@@ -184,7 +187,7 @@ def cost_estimate(app: Db, settings: Settings, request: AnalysisRequest, lang: s
     return {
         "cost": usd(lang, raw["cost"]), "low": usd(lang, raw["low"]), "high": usd(lang, raw["high"]),
         "budget": usd(lang, raw["budget"]), "fits": raw["fits"], "texts": i18n.count(lang, "texts", raw["texts"]),
-        "none": raw["texts"] == 0, "days": raw["days"], "steps": steps,
+        "none": raw["texts"] == 0, "days": raw["days"], "steps": steps, "fetching": request.source == "forums",
         "models": list(dict.fromkeys(raw["models"])), "measured": any(s["measured"] for s in raw["steps"]),
     }  # fmt: skip
 
@@ -207,7 +210,7 @@ def datasets(app: Db, lang: str) -> list[dict[str, Any]]:
                 posts=i18n.count(lang, "posts", stats["posts"]),
                 comments=i18n.count(lang, "comments", stats["comments"]),
                 period=i18n.text(lang, "fact.period_text", start=days[0], end=days[-1]) if days else "",
-                subs=subs[:6], more_subs=max(stats["sub_count"] - 6, 0),
+                subs=[places.label(s) for s in subs[:6]], more_subs=max(stats["sub_count"] - 6, 0),
             )  # fmt: skip
         out.append(entry)
     return out
@@ -254,9 +257,39 @@ def key_state(keys: KeyStore, name: str) -> dict[str, str]:
     return {"place": place, "tail": tail, "env": keys.env_name(name)}
 
 
-def reddit_state(settings: Settings, keys: KeyStore) -> dict[str, Any]:
+def sources(settings: Settings, keys: KeyStore, lang: str) -> list[dict[str, Any]]:
+    """The open sources: what each one is, what it allows, and whether it is used."""
+    known, ready = places.catalogue(), forums.usable(settings, keys)
+    connected = "reddit" in forums.usable(settings.model_copy(update={"sources_off": []}), keys)
+    out = []
+    for source in places.SOURCES:
+        about = known["sources"][source]
+        out.append({
+            "id": source, "link": about["link"], "rules": about["rules"], "on": source in ready,
+            "can": source != "reddit" or connected, **{k: about[k][lang] for k in ("name", "about", "note")},
+        })  # fmt: skip
+    return out
+
+
+def source_names(settings: Settings, keys: KeyStore, lang: str) -> str:
+    """The sources in use as they stand in a sentence. Empty when all are switched off."""
+    independent = i18n.text(lang, "source.independent", n=len(places.catalogue()["forums"]))
+    names = [independent if s["id"] == "discourse" else s["name"] for s in sources(settings, keys, lang) if s["on"]]
+    return i18n.listing(lang, names) if names else ""
+
+
+def source_settings(settings: Settings, keys: KeyStore, lang: str) -> dict[str, Any]:
+    """The part of the settings page that is about sources."""
+    known = places.catalogue()
+    names = {"client_id": REDDIT_ID, "client_secret": REDDIT_SECRET}
+    reddit = [(field, key_state(keys, name), name) for field, name in names.items()]
+    confirmed = settings.reddit_rights_confirmed is not None
     return {
-        "id": key_state(keys, REDDIT_ID), "secret": key_state(keys, REDDIT_SECRET),
-        "confirmed": settings.reddit_rights_confirmed is not None,
-        "ready": bool(keys.get(REDDIT_ID) and keys.get(REDDIT_SECRET)) and settings.reddit_rights_confirmed is not None,
+        "all": sources(settings, keys, lang), "github": key_state(keys, GITHUB_KEY), "reddit": reddit,
+        "confirmed": confirmed, "has_reddit": confirmed or any(key["place"] for _, key, _ in reddit),
+        "checked": known["checked"].isoformat(),
+        "forums": sorted(
+            ({"name": name, "about": f["about"][lang], "licence": f["licence"]} for name, f in known["forums"].items()),
+            key=lambda f: f["about"].lower(),
+        ),
     }  # fmt: skip

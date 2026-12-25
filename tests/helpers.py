@@ -8,6 +8,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from rpf.db import Db
@@ -19,7 +20,10 @@ from rpf.models import AnalysisRequest, Report, default_period
 from rpf.report.figures import SECTIONS, claims
 from rpf.report.words import OVERALL, Words
 from rpf.settings import KeyStore, load_settings, save_settings
+from rpf.sources import places
 from rpf.sources.demo import demo_request
+from tests import fake_forums as fake
+from tests.fake_forums import Internet, Text
 
 
 class Model(SimulatedAdapter):
@@ -67,10 +71,10 @@ class Model(SimulatedAdapter):
         self.trouble = lambda request, number: None
 
 
-def start_engine(app: Db, model: Model) -> Engine:
+def start_engine(app: Db, model: Model, **more: Any) -> Engine:
     return Engine(
         app, KeyStore(), adapters=lambda settings, keys: lambda provider: model, embedder=HashEmbedder(),
-        sleep=lambda seconds: None,
+        sleep=lambda seconds: None, **more,
     )  # fmt: skip
 
 
@@ -203,3 +207,57 @@ def gold(key: str) -> dict[str, int]:
 
 def tasks(model: Model) -> Counter[str]:
     return Counter(model.asked)
+
+
+# The demo texts on pretend forums ---------------------------------------------------------------------------
+
+HN, LEMMY, FORUM = places.HACKER_NEWS, "nursing@lemmy.world", "forum.vardfolk.org"
+WHERE = {"demo_nursing": LEMMY, "demo_sjukvard": FORUM, "demo_newgrads": HN}
+# Words that the pretend Hacker News finds the demo texts by.
+QUERIES = [
+    "supply room drawers",
+    "orientation modules",
+    "nurse report order",
+    "hours late notes",
+    "ICU spot nursing eighteen",
+]
+
+
+def demo_internet() -> Internet:
+    """The demo texts as if they were written on three sites, and two forums that nobody has written about this in."""
+    start, end = default_period()
+    first, days = datetime(start.year, start.month, start.day, tzinfo=UTC), (end - start).days
+    threads: dict[int, Text] = {}
+    found: dict[str, list[Text]] = {place: [] for place in WHERE.values()}
+    for number, text in enumerate(demo_threads()):
+        at = first + timedelta(days=(text["m"] - 1) * days / 12 + 2 + (text["post"] * 7) % 24)
+        age = (datetime.now(UTC) - at).total_seconds() / fake.DAY - number / 1000
+        item = Text(100 + number, text["b"], f"writer_{text['by']}", age, text.get("t", ""))
+        if text["is_post"]:
+            threads[number] = item
+            found[WHERE[text["sub"]]].append(item)
+        else:
+            threads[text["post"]].answers.append(item)
+    for story in found[HN]:
+        # Discussions with fewer than three answers are not worth a call.
+        story.answers += [Text(1000 * n + story.number, "Good luck.", f"kind_{n}", story.days) for n in (1, 2, 3)]
+    other = {"gardening@lemmy.world": [Text(1, "My tomatoes are ripe.", title="Tomatoes")]}
+    return Internet(
+        fake.Lemmy({LEMMY: found[LEMMY], **other}, {LEMMY: "For nurses"}), fake.HackerNews(found[HN]),
+        fake.Discourse(FORUM, found[FORUM]), fake.GitHub({}),
+        fake.Discourse("forum.manager.io", [Text(1, "How do I print?", title="Printing")]),
+    )  # fmt: skip
+
+
+def choosing(*names: str) -> Model:
+    """A model that plans to read these forums."""
+    model = Model()
+
+    def change(request, answer):
+        if request.task == "plan":
+            answer["search_queries"] = QUERIES
+            answer["subreddits"] = [{"name": n, "size": "broad", "why": "People tell about their work."} for n in names]
+        return answer
+
+    model.change = change
+    return model

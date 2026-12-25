@@ -14,6 +14,7 @@ import pytest
 from rpf import doctor, embed, paths
 from rpf.embed import MODELS, WORKERS, ModelUnavailable, SentenceModel, is_downloaded
 from rpf.settings import KeyStore, Settings
+from tests.fake_forums import Internet
 
 FILES = {"model_quantized.onnx": b"not a real model", "tokenizer.json": b"{}"}
 
@@ -66,9 +67,8 @@ def test_a_computer_that_cannot_run_the_model_downloads_nothing(asked, monkeypat
     with pytest.raises(ModelUnavailable) as stopped:
         SentenceModel("sentence")
     assert stopped.value.reason == "start" and not asked
-    told = [
-        text for state, text in doctor.checks(app_db, Settings(), KeyStore(), "sv", download=True) if "jämför" in text
-    ]
+    found = doctor.checks(app_db, Settings(), KeyStore(), "sv", download=True, web=Internet().web())
+    told = [text for state, text in found if "jämför" in text]
     assert len(told) == 2 and all("Visual C++" in text for text in told)
 
 

@@ -35,7 +35,7 @@ from rpf.report.layout import (
     space,
     tall,
 )  # fmt: skip
-from rpf.report.words import Words, split_quote
+from rpf.report.words import Words, source_line, split_quote
 
 BODY = Style()
 STRONG = Style(font="bold")
@@ -381,9 +381,8 @@ class Writer(Paper):
         quote, t = voice.quote, self.words.t
         before, said, after = split_quote(quote)
         text = self.lines([(before, AROUND), (said, QUOTED), (after, AROUND)], width - SAID, 1.42, fit="pretty")
-        place = t("report.source_line", sub=quote.sub, date=quote.date) if quote.date else f"r/{quote.sub}"
         notes = [t("report.indirect")] * quote.indirect + [t("report.opposite")] * quote.opposite
-        source: list[Run] = [(place, replace(SOURCE, link=quote.link, underline=bool(quote.link)))]
+        source: list[Run] = [(source_line(quote), replace(SOURCE, link=quote.link, underline=bool(quote.link)))]
         source += [(f", {', '.join(notes)}", SOURCE)] if notes else []
         name = f"{voice.owner}-{quote.id}"
 

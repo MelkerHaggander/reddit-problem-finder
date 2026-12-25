@@ -1,0 +1,270 @@
+# The open sources that the app can read, what is discussed there, and what each one allows.
+#
+# Every rule was read at the source on the date below. Rules change, so the app also asks each forum's own robots.txt
+# and terms again before it reads anything (src/rpf/sources/permission.py). docs/sources.md tells how the choice was
+# made and which sources were left out.
+#
+# rules: where they were read.
+# allows: what the source itself says about
+#   collect     fetching texts automatically
+#   store       keeping them for a while on the user's own computer
+#   ai          letting an AI model read them
+#   commercial  using them in business
+# Each is yes, limits, unclear or no. "no" means not without permission. "unclear" means that we found nothing about it,
+# not that it is allowed.
+
+checked: 2026-12-25
+
+sources:
+  hackernews:
+    name: {en: Hacker News, sv: Hacker News}
+    link: https://news.ycombinator.com/
+    about:
+      en: >-
+        Large general discussion site for people in tech and startups. Software, work life, companies, money,
+        science, education, health and everyday tools.
+      sv: Stort diskussionsforum för folk i teknikbranschen. Mycket om arbetsliv, företagande, pengar och verktyg.
+    rules: https://www.ycombinator.com/legal/
+    allows: {collect: "yes", store: unclear, ai: unclear, commercial: "no"}
+    note:
+      en: >-
+        Programs may not read its web pages. The texts are also made public through open interfaces, and those are what
+        the app uses. Commercial use needs permission.
+      sv: >-
+        Program får inte läsa själva webbplatsen. Texterna görs också offentliga genom öppna gränssnitt, och det är dem
+        verktyget använder. Kommersiell användning kräver tillstånd.
+  lemmy:
+    name: {en: Lemmy, sv: Lemmy}
+    link: https://lemmy.world/
+    about:
+      en: A network of open servers with communities on every subject, much like subreddits.
+      sv: Ett nät av öppna servrar med grupper om alla möjliga ämnen, uppbyggt som Reddit.
+    rules: https://legal.lemmy.world/tos/
+    allows: {collect: "yes", store: unclear, ai: limits, commercial: unclear}
+    note:
+      en: Read through lemmy.world. Communities on servers that say no to AI tools are left out.
+      sv: Läses genom lemmy.world. Grupper på servrar som säger nej till AI-verktyg lämnas utanför.
+  discourse:
+    name: {en: Independent forums, sv: Fristående forum}
+    link: https://www.discourse.org/
+    about:
+      en: Forums that run on Discourse, each about its own subject. The app knows of a selection, and you can add others.
+      sv: Forum som bygger på programmet Discourse, vart och ett om sitt ämne. Verktyget känner till ett urval och du kan lägga till andra.
+    rules: ""
+    allows: {collect: limits, store: "yes", ai: limits, commercial: limits}
+    note:
+      en: >-
+        Every forum has its own rules, which are read before its texts are. The ones in the app's own list let anyone
+        reuse contributions with attribution, most of them only for non-commercial purposes.
+      sv: >-
+        Varje forum har egna regler, och de läses innan texterna hämtas. Forumen i verktygets lista låter alla
+        återanvända inläggen om källan anges, de flesta bara för icke-kommersiella syften.
+  github:
+    name: {en: GitHub, sv: GitHub}
+    link: https://github.com/
+    about:
+      en: >-
+        Error reports and requests from users of software and devices, in all public projects. Only useful when the
+        problems are about software, apps, developer tools or connected devices.
+      sv: Felanmälningar och önskemål från användare av program och uppkopplade prylar, i alla publika projekt.
+    rules: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service
+    allows: {collect: "yes", store: "yes", ai: "yes", commercial: limits}
+    note:
+      en: >-
+        Read through GitHub's own interface. Personal details may not be sold or used for unsolicited messages.
+      sv: >-
+        Läses genom GitHubs eget gränssnitt. Personuppgifter får inte säljas eller användas för oönskade utskick.
+  reddit:
+    name: {en: Reddit, sv: Reddit}
+    link: https://www.reddit.com/
+    about:
+      en: Communities on every subject.
+      sv: Grupper om alla möjliga ämnen.
+    rules: https://redditinc.com/policies/data-api-terms
+    allows: {collect: limits, store: limits, ai: limits, commercial: "no"}
+    note:
+      en: >-
+        Only with access that Reddit has approved for your use. Commercial use needs an agreement with Reddit.
+      sv: >-
+        Bara med åtkomst som Reddit har godkänt för din användning. Kommersiell användning kräver avtal med Reddit.
+
+# Forums on Discourse that keep lists and discussions open to programs, do not shut out AI tools, have no ban on
+# automated reading in their terms, and give everybody a licence to reuse contributions.
+# users: people who were active there in the last 30 days when it was checked.
+forums:
+  community.infiniteflight.com:
+    licence: CC BY-NC-SA 3.0
+    users: 41204
+    about: {en: "Flight simulator for phones, pilots and aviation fans", sv: Flygsimulator för mobilen och flygintresserade}
+  community.home-assistant.io:
+    licence: CC BY-NC-SA 3.0
+    users: 26294
+    about: {en: "Smart homes, home automation, sensors, lighting, heating and energy at home", sv: "Smarta hem, automation, sensorer, värme och energi i hemmet"}
+  forum.choiceofgames.com:
+    licence: CC BY 4.0
+    users: 6538
+    about: {en: "Interactive fiction, writing and publishing text games", sv: "Interaktiv fiktion, att skriva och ge ut textspel"}
+  community.roonlabs.com:
+    licence: CC BY-NC-SA 3.0
+    users: 4593
+    about: {en: "Music streaming at home, hi-fi equipment and home networks", sv: "Musik i hemmet, hifi och hemnätverk"}
+  elektronauts.com:
+    licence: CC BY-NC-SA 3.0
+    users: 4395
+    about: {en: "Making electronic music, synthesizers, samplers and live performance", sv: "Att göra elektronisk musik, syntar, samplare och spelningar"}
+  discourse.mcneel.com:
+    licence: CC BY-NC-SA 3.0
+    users: 3614
+    about: {en: "3D modelling and CAD for architects, industrial designers and jewellers (Rhino, Grasshopper)", sv: "3D-modellering och CAD för arkitekter, formgivare och guldsmeder (Rhino)"}
+  forum.level1techs.com:
+    licence: CC BY-NC-SA 3.0
+    users: 2686
+    about: {en: "Building computers, servers, storage, networks, Linux and work in IT", sv: "Datorbygge, servrar, lagring, nätverk, Linux och jobb inom IT"}
+  discourse.nixos.org:
+    licence: CC BY-NC-SA 3.0
+    users: 2370
+    about: {en: "NixOS, Linux packages and reproducible development environments", sv: NixOS och paket för Linux}
+  community.brave.com:
+    licence: CC BY-NC-SA 3.0
+    users: 2369
+    about: {en: "Web browser problems, ad blocking, sync, online privacy and digital wallets", sv: "Problem med webbläsare, annonsblockering, synkning och integritet på nätet"}
+  community.hubitat.com:
+    licence: CC BY-NC-SA 3.0
+    users: 1953
+    about: {en: "Smart homes with local control, automation rules, sensors and locks", sv: "Smarta hem med lokal styrning, regler, sensorer och lås"}
+  discuss.python.org:
+    licence: CC BY-NC-SA 3.0
+    users: 1819
+    about: {en: "The Python language, packaging, beginners' questions and how the community works", sv: "Programspråket Python, paketering och nybörjarfrågor"}
+  community.e.foundation:
+    licence: CC BY-NC-SA 3.0
+    users: 1362
+    about: {en: "Phones without Google, privacy on mobile, apps and older devices", sv: "Mobiler utan Google, integritet i mobilen och äldre telefoner"}
+  community.bunpro.jp:
+    licence: CC BY-NC-SA 3.0
+    users: 1188
+    about: {en: "Learning Japanese, study habits, motivation and language exams", sv: "Att lära sig japanska, studievanor, motivation och språkprov"}
+  forum.snapmaker.com:
+    licence: CC BY-NC-SA 3.0
+    users: 1186
+    about: {en: "3D printing, laser engraving and small CNC machines at home", sv: "3D-utskrift, lasergravyr och små CNC-maskiner hemma"}
+  discuss.pixls.us:
+    licence: CC BY-NC-SA 4.0
+    users: 1086
+    about: {en: "Photography, raw development and photo editing with free software", sv: "Fotografering, råbilder och bildbehandling med fria program"}
+  tradingqna.com:
+    licence: CC BY-NC-SA 3.0
+    users: 939
+    about: {en: "Trading and investing in India: shares, funds, taxes, brokers and beginners' mistakes", sv: "Aktiehandel och sparande i Indien, skatt, mäklare och nybörjarmisstag"}
+  talk.macpowerusers.com:
+    licence: CC BY-NC-SA 3.0
+    users: 767
+    about: {en: "Mac, iPhone and iPad for work, productivity, notes, tasks, email and organising your life", sv: "Mac, iPhone och iPad i arbetet, produktivitet, anteckningar, uppgifter och mail"}
+  forum.notarycafe.com:
+    licence: CC BY-NC-SA 3.0
+    users: 724
+    about: {en: "Notaries and loan signing agents in the USA: fees, clients, late payment and appointments", sv: "Notarier i USA: arvoden, kunder, sena betalningar och bokningar"}
+  forum.quartertothree.com:
+    licence: CC BY-NC-SA 3.0
+    users: 691
+    about: {en: "Video games, films, books, politics and everyday life among adults", sv: "Datorspel, film, böcker, politik och vardag bland vuxna"}
+  forum.gcaptain.com:
+    licence: CC BY-NC-SA 3.0
+    users: 655
+    about: {en: "Work at sea: mariners, licences, shipping companies, crewing, safety and life on board", sv: "Arbete till sjöss: behörigheter, rederier, bemanning, säkerhet och livet ombord"}
+  community.letsencrypt.org:
+    licence: CC BY-NC-SA 3.0
+    users: 574
+    about: {en: "Website certificates, web hosting and server set-up", sv: "Certifikat för webbplatser, webbhotell och servrar"}
+  forum.manager.io:
+    licence: CC BY-NC-SA 3.0
+    users: 555
+    about: {en: "Bookkeeping and invoicing for small businesses, VAT, payroll and accounting software", sv: "Bokföring och fakturering i småföretag, moms, löner och bokföringsprogram"}
+  discourse.joplinapp.org:
+    licence: CC BY-NC-SA 3.0
+    users: 537
+    about: {en: "Taking notes, sync between devices and note apps", sv: "Anteckningar, synkning mellan enheter och anteckningsappar"}
+  forum.psaudio.com:
+    licence: CC BY-NC-SA 3.0
+    users: 493
+    about: {en: "Hi-fi equipment, records, listening rooms and streaming", sv: "Hifi, skivor, lyssningsrum och strömmad musik"}
+  forum.snapcraft.io:
+    licence: CC BY-NC-SA 3.0
+    users: 397
+    about: {en: "Publishing and installing apps on Ubuntu and other Linux systems", sv: Att ge ut och installera program på Ubuntu och annan Linux}
+  forum.posit.co:
+    licence: CC BY-NC-SA 3.0
+    users: 392
+    about: {en: "Data analysis and statistics in R, RStudio, reports and teaching", sv: "Dataanalys och statistik i R, rapporter och undervisning"}
+  forum.ghost.org:
+    licence: CC BY-NC-SA 3.0
+    users: 345
+    about: {en: "Running a newsletter, blog or membership site, email delivery and themes", sv: "Att driva nyhetsbrev, blogg eller medlemssida, utskick och teman"}
+  forum.headphones.com:
+    licence: CC BY-NC-SA 3.0
+    users: 304
+    about: {en: "Headphones, earphones, amplifiers, comfort and sound", sv: "Hörlurar, förstärkare, komfort och ljud"}
+  community.grafana.com:
+    licence: CC BY-NC-SA 3.0
+    users: 278
+    about: {en: "Monitoring of IT systems, dashboards, alerts and logs", sv: "Övervakning av IT-system, instrumentpaneler, larm och loggar"}
+  forums.kartpulse.com:
+    licence: CC BY-NC-SA 3.0
+    users: 207
+    about: {en: "Go-kart racing, engines, tyres, costs, tracks and parents of young drivers", sv: "Karting, motorer, däck, kostnader, banor och föräldrar till unga förare"}
+  forum.f-droid.org:
+    licence: CC BY-NC-SA 3.0
+    users: 201
+    about: {en: "Free Android apps, app stores and privacy", sv: "Fria appar till Android, appbutiker och integritet"}
+  discourse.mc-stan.org:
+    licence: CC BY-NC-SA 3.0
+    users: 188
+    about: {en: "Bayesian statistics and modelling in research", sv: Bayesiansk statistik och modellering i forskning}
+  community.fibery.io:
+    licence: CC BY-NC-SA 3.0
+    users: 167
+    about: {en: "Work management in teams and companies, project tools, CRM and knowledge bases", sv: "Arbetsplanering i team och företag, projektverktyg och kunskapsbaser"}
+  forums.maslowcnc.com:
+    licence: CC BY-NC-SA 3.0
+    users: 167
+    about: {en: "Large home-built CNC machines, woodworking and workshops", sv: "Stora hembyggda CNC-maskiner, träarbete och verkstad"}
+  forum.matomo.org:
+    licence: CC BY-NC-SA 3.0
+    users: 164
+    about: {en: "Web analytics, visitor statistics, consent and data protection rules", sv: "Webbstatistik, samtycke och dataskyddsregler"}
+  community.platformio.org:
+    licence: CC BY-NC-SA 3.0
+    users: 151
+    about: {en: "Programming microcontrollers such as ESP32 and Arduino", sv: Att programmera mikrokontroller som ESP32 och Arduino}
+  www.ketogenicforums.com:
+    licence: CC BY-NC-SA 3.0
+    users: 144
+    about: {en: "Low-carb and ketogenic diets, weight loss, cravings and everyday food", sv: "Lågkolhydratkost, viktnedgång, sug och vardagsmat"}
+  discourse.gohugo.io:
+    licence: CC BY-NC-SA 3.0
+    users: 143
+    about: {en: "Building websites with the Hugo generator, templates and content", sv: Att bygga webbplatser med Hugo}
+  discourse.processing.org:
+    licence: CC BY-NC-SA 3.0
+    users: 143
+    about: {en: "Creative coding, art, teaching and beginners in programming", sv: "Kreativ programmering, konst, undervisning och nybörjare"}
+  forum.makerforums.info:
+    licence: CC BY-SA 4.0
+    users: 134
+    about: {en: "Makers: laser cutters, 3D printers, electronics and home workshops", sv: "Egna byggen: laserskärare, 3D-skrivare, elektronik och hemmaverkstad"}
+  community.cartalk.com:
+    licence: CC BY-NC-SA 3.0
+    users: 133
+    about: {en: "Car owners: faults, repairs, mechanics, costs and buying used cars", sv: "Bilägare: fel, reparationer, verkstäder, kostnader och begagnade bilar"}
+  forum.duplicati.com:
+    licence: CC BY-NC-SA 3.0
+    users: 125
+    about: {en: "Backing up computers, restoring files and cloud storage", sv: "Säkerhetskopiering, återställning av filer och molnlagring"}
+  forum.honeyflow.com:
+    licence: CC BY-NC-SA 3.0
+    users: 72
+    about: {en: "Beekeeping, hives, honey, pests and beginners", sv: "Biodling, kupor, honung, skadedjur och nybörjare"}
+  community.funnelish.com:
+    licence: CC BY-NC-SA 3.0
+    users: 50
+    about: {en: "Selling online: checkout pages, payments, orders and marketing", sv: "Näthandel: kassasidor, betalningar, ordrar och marknadsföring"}

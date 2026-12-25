@@ -7,7 +7,7 @@ import re
 from rpf.models import Quote, Report
 from rpf.report import document as d
 from rpf.report.figures import Person
-from rpf.report.words import Words, address, split_quote
+from rpf.report.words import Words, address, source_line, split_quote
 
 # Characters that would turn a stranger's text into links, images, headings or HTML.
 _SPECIAL = re.compile(r"([\\`*_\[\]<>|#~])")
@@ -175,8 +175,7 @@ def _voice(voice: d.Voice, words: Words) -> str:
     """A quote with its number, the dot of the person who wrote it, and the source on a line of its own."""
     quote: Quote = voice.quote
     notes = [words.t("report.indirect")] * quote.indirect + [words.t("report.opposite")] * quote.opposite
-    place = words.t("report.source_line", sub=quote.sub, date=quote.date) if quote.date else f"r/{quote.sub}"
-    source = f"[{escape(place)}]({quote.link})" if quote.link else escape(place)
+    source = f"[{escape(source_line(quote))}]({quote.link})" if quote.link else escape(source_line(quote))
     dot = f"{DOTS[voice.level]} " if voice.level is not None else ""
     text = f'<a id="{voice.owner.lower()}-{quote.id}"></a>**[{quote.id}]** {dot}{bold(*split_quote(quote))}'
     return f"> {text}\n>\n> {', '.join([source, *notes])}"

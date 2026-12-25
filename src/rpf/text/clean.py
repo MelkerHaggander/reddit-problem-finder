@@ -43,11 +43,14 @@ _AD_WORDS = re.compile(
 )
 
 
-def author_code(name: str, salt: str) -> str:
-    """One-way code for an author, so distinct people can be counted without storing who they are."""
+def author_code(name: str, salt: str, site: str = "") -> str:
+    """One-way code for an author, so distinct people can be counted without storing who they are.
+
+    The same name on two sites gives two codes, since they need not be the same person.
+    """
     if not name or name.lower() in REMOVED or name.lower() == "none":
         return ""
-    return hashlib.sha256((salt + name).encode()).hexdigest()[:16]
+    return hashlib.sha256((salt + (f"{site}:" if site else "") + name).encode()).hexdigest()[:16]
 
 
 def scrub(text: str) -> str:

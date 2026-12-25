@@ -53,6 +53,11 @@ def count(lang: str, unit: str, n: int) -> str:
     return (one if n == 1 else many.replace("{n}", number(lang, n))).replace(" ", "\u00a0", 1)
 
 
+def listing(lang: str, items: list[str], word: str = "and") -> str:
+    """a, b and c"""
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} {text(lang, f'word.{word}')} {items[-1]}"
+
+
 def percent(lang: str, share: float) -> str:
     value = 100 * share
     shown = number(lang, value, 1 if 0 < value < 10 else 0)

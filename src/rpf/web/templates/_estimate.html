@@ -24,7 +24,7 @@
         {% endfor %}
         </tbody>
       </table>
-      <p>{{ t('estimate.measured' if cost.measured else 'estimate.guess') }} {{ t('estimate.free_app') }}</p>
+      <p>{{ t('estimate.measured' if cost.measured else 'estimate.guess') }} {{ t('estimate.free_app') }}{% if cost.fetching %} {{ t('estimate.fetching') }}{% endif %}</p>
     </div>
   </details>
 </div>

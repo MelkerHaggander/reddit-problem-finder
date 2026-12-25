@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import secrets
+import threading
 from pathlib import Path
 from typing import Literal
 
@@ -17,8 +18,8 @@ from rpf.llm.gateway import ModelRef
 from rpf.llm.registry import Limits, Model, Provider, Registry, Role, builtin_registry, check_external_url
 
 KEYRING_SERVICE = "reddit-problem-finder"
-REDDIT_ID, REDDIT_SECRET = "reddit_client_id", "reddit_client_secret"
-ENV_NAMES = {REDDIT_ID: "REDDIT_CLIENT_ID", REDDIT_SECRET: "REDDIT_CLIENT_SECRET"}
+REDDIT_ID, REDDIT_SECRET, GITHUB_KEY = "reddit_client_id", "reddit_client_secret", "github_key"
+ENV_NAMES = {REDDIT_ID: "REDDIT_CLIENT_ID", REDDIT_SECRET: "REDDIT_CLIENT_SECRET", GITHUB_KEY: "RPF_GITHUB_KEY"}
 
 
 class CustomProvider(BaseModel):
@@ -62,6 +63,8 @@ class Settings(BaseModel):
     # Provider id -> time when the user accepted that text excerpts are sent there.
     consents: dict[str, float] = {}
     reddit_rights_confirmed: float | None = None
+    # Sources that the user has switched off.
+    sources_off: list[str] = []
 
     def registry(self) -> Registry:
         providers = dict(builtin_registry().providers)
@@ -156,12 +159,17 @@ class KeyStore:
             paths.write_private(self._file, json.dumps(keys))
 
 
+_making_secret = threading.Lock()
+
+
 def local_secret(name: str) -> str:
     """A random value created once and kept on this computer: the salt for author codes, the UI token."""
     path = paths.home() / "secrets" / name
-    with contextlib.suppress(OSError):
-        if value := path.read_text(encoding="utf-8").strip():
-            return value
-    value = secrets.token_urlsafe(32)
-    paths.write_private(path, value)
-    return value
+    # Several sources are read at once, and they must all get the same value.
+    with _making_secret:
+        with contextlib.suppress(OSError):
+            if value := path.read_text(encoding="utf-8").strip():
+                return value
+        value = secrets.token_urlsafe(32)
+        paths.write_private(path, value)
+        return value

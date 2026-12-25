@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import platform
 import shutil
 from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Literal
 
 from rpf import __version__, i18n, paths
@@ -15,6 +17,9 @@ from rpf.engine import adapter_factory
 from rpf.llm.gateway import Paused
 from rpf.llm.providers import ProviderError
 from rpf.settings import REDDIT_ID, REDDIT_SECRET, KeyStore, Settings
+from rpf.sources import forums, places
+from rpf.sources.reader import Reader
+from rpf.sources.web import Closed, Down, Web
 
 # ok, note: works but worth knowing, bad: must be fixed before an analysis can run
 State = Literal["ok", "note", "bad"]
@@ -22,7 +27,7 @@ MB = 1024 * 1024
 
 
 def checks(
-    app: Db, settings: Settings, keys: KeyStore, lang: str, download: bool = False
+    app: Db, settings: Settings, keys: KeyStore, lang: str, download: bool = False, web: Web | None = None
 ) -> Iterator[tuple[State, str]]:
     t = i18n.translator(lang)
     yield "ok", t("doctor.version", app=__version__, python=platform.python_version(), system=platform.system())
@@ -31,7 +36,8 @@ def checks(
     yield ("ok", t("doctor.database")) if fine else ("bad", t("doctor.database.damaged", path=app.path))
     yield _key(settings, keys, t)
     yield from _sentence_models(t, download)
-    yield _reddit(settings, keys, t)
+    with contextlib.closing(web or Web(tries=1)) as way_out:
+        yield from _sources(app, settings, keys, lang, way_out)
 
 
 def _folder(t: Callable[..., str]) -> tuple[State, str]:
@@ -76,14 +82,34 @@ def _sentence_models(t: Callable[..., str], download: bool) -> Iterator[tuple[St
             yield "ok", t("doctor.model", use=use, name=source.name)
 
 
-def _reddit(settings: Settings, keys: KeyStore, t: Callable[..., str]) -> tuple[State, str]:
-    client_id, secret = keys.get(REDDIT_ID), keys.get(REDDIT_SECRET)
-    if not client_id or not secret:
-        return "note", t("doctor.reddit.none")
-    from rpf.sources.reddit_api import RedditReader
+def _sources(app: Db, settings: Settings, keys: KeyStore, lang: str, web: Web) -> Iterator[tuple[State, str]]:
+    """One small call to each source, all at the same time."""
+    t = i18n.translator(lang)
 
-    try:
-        RedditReader(client_id, secret).check_key()
-    except Paused as stop:
-        return "bad", f"{t(f'pause.{stop.reason}.title')}. {t(f'pause.{stop.reason}.text')}"
-    return "ok", t("doctor.reddit")
+    def reddit() -> Reader:
+        from rpf.sources.reddit_api import RedditReader
+
+        return RedditReader(keys.get(REDDIT_ID) or "", keys.get(REDDIT_SECRET) or "")
+
+    readers = forums.open_sources(app, forums.usable(settings, keys), keys, web, reddit).readers
+
+    def trouble(source: str) -> str:
+        try:
+            readers[source].check()
+        except (Closed, Down, Paused) as exc:
+            return forums.REASONS.get(exc.reason, exc.reason)
+        return ""
+
+    with ThreadPoolExecutor(len(places.SOURCES)) as pool:
+        found = dict(zip(readers, pool.map(trouble, readers), strict=True))
+    # An analysis does without a source that is down, as long as there is another.
+    state: State = "note" if "" in found.values() else "bad"
+    for source in places.SOURCES:
+        name = places.catalogue()["sources"][source]["name"][lang]
+        if source not in found:
+            off = source in settings.sources_off
+            yield "note", t("doctor.source.off", name=name) if off else t("doctor.reddit.none")
+        elif reason := found[source]:
+            yield state, t("doctor.source.no", name=name, reason=t(f"reason.{reason}"))
+        else:
+            yield "ok", t("doctor.source", name=name)

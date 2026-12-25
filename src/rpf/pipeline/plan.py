@@ -8,9 +8,10 @@ from typing import Any
 import numpy as np
 
 from rpf.llm.gateway import BadOutput, Paused
-from rpf.models import Plan, PlannedSubreddit, clean_sub
+from rpf.models import AnalysisRequest, Plan, PlannedSubreddit
 from rpf.pipeline import prompts
 from rpf.pipeline.job import Job
+from rpf.sources import forums, places
 from rpf.text.clean import tidy
 from rpf.text.signals import features, topic_score
 
@@ -18,7 +19,6 @@ from rpf.text.signals import features, topic_score
 SHOWN_SUBS, SAMPLE_TITLES = 80, 3
 # Texts per subreddit that its content is judged on. With many subreddits there are fewer from each.
 SAMPLE_TEXTS, SAMPLE_TEXTS_MIN, SAMPLE_TOTAL = 40, 10, 800
-API_SUBS = {"quick": 6, "standard": 12, "deep": 20}
 
 
 def period_filter(job: Job) -> tuple[str, tuple[int, int]]:
@@ -70,6 +70,10 @@ def _titles(job: Job, name: str) -> list[str]:
     return [t[:90].replace("\n", " ") for t in titles if t][:SAMPLE_TITLES]
 
 
+def _wish(request: AnalysisRequest) -> str:
+    return " ".join(filter(None, (request.subject(), request.audience, request.focus)))[:600]
+
+
 def _narrow(job: Job, subs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """A dump with hundreds of subreddits does not fit in one question. Keep those closest to the assignment."""
     if len(subs) <= SHOWN_SUBS:
@@ -77,9 +81,8 @@ def _narrow(job: Job, subs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     request = job.request
     pool = subs[:2000]
     embedder = job.embedder()
-    wish = " ".join(filter(None, (request.subject(), request.audience, request.focus)))[:600]
     texts = [f"{s['name']}: " + "; ".join(_titles(job, s["name"])) for s in pool]
-    closeness = embedder.embed(texts) @ embedder.embed([wish])[0]
+    closeness = embedder.embed(texts) @ embedder.embed([_wish(request)])[0]
     wanted = {s.lower() for s in request.include_subs}
     order = sorted(range(len(pool)), key=lambda i: (pool[i]["name"].lower() not in wanted, -closeness[i]))
     return [pool[i] for i in order[:SHOWN_SUBS]]
@@ -93,15 +96,26 @@ def _check(plan: Plan) -> str | None:
     return None
 
 
-def make_plan(job: Job) -> None:
+def _available(job: Job) -> list[dict[str, Any]]:
+    """What the planning model may choose from: the forums that are open, or what the imported files hold."""
+    request = job.request
+    if job.sources:
+        offered = forums.on_offer(job, _wish(request)) if request.sub_mode == "auto" else []
+        job.run.set("offered", [place["name"].lower() for place in offered])
+        return offered
     subs = survey(job)
     job.run.set("survey", subs)
-    if job.request.datasets and not subs:
+    if request.datasets and not subs:
         raise Paused("no_data_in_period")
     shown = _narrow(job, subs)
     for sub in shown:
         sub["titles"] = _titles(job, sub["name"])
-    user = prompts.plan_user(job.request, shown)
+    return shown
+
+
+def make_plan(job: Job) -> None:
+    shown = _available(job)
+    user = prompts.plan_user(job.request, shown, tuple(job.sources.readers) if job.sources else ())
     try:
         plan = job.gateway.call(
             "strong", "plan", prompts.PLAN_SYSTEM, user, Plan,
@@ -122,11 +136,11 @@ def make_plan(job: Job) -> None:
     job.count(interpretation=plan.interpretation)
 
 
-# Subreddits --------------------------------------------------------------------------------------------------
+# Forums ------------------------------------------------------------------------------------------------------
 
 
 def choose_subreddits(job: Job) -> None:
-    candidates = _from_reddit(job) if job.request.source == "reddit" else _from_data(job)
+    candidates = _from_forums(job) if job.sources else _from_data(job)
     chosen = [c for c in candidates if c["chosen"]]
     if not chosen:
         raise Paused("no_subreddits")
@@ -208,57 +222,60 @@ _UNRELATED = [
 ]
 
 
-def _from_reddit(job: Job) -> list[dict[str, Any]]:
-    """Check which suggested subreddits exist and are active. Needs the user's own approved API access."""
+def _from_forums(job: Job) -> list[dict[str, Any]]:
+    """Look at the forums that the plan and the user suggest, and choose the ones that fit best in each source."""
     request, plan = job.request, job.plan
     exclude = {s.lower() for s in request.exclude_subs}
-    suggestions: dict[str, PlannedSubreddit | None] = {}
-    if request.sub_mode == "auto":
-        for item in plan.subreddits:
-            if name := clean_sub(item.name):
-                suggestions.setdefault(name.lower(), item)
-        for name in job.reddit.search_subreddits(plan.search_queries[:4]):
-            suggestions.setdefault(name.lower(), None)
-    out: dict[str, dict[str, Any]] = {}
     include = {s.lower() for s in request.include_subs}
-    names = [*sorted(include), *(n for n in suggestions if n not in include)]
-    missing = []
-    for index, name in enumerate(names):
-        job.stop_if_cancelled()
-        if name in exclude:
-            continue
-        info = job.reddit.look_at(name)
-        job.progress((index + 1) / len(names))
-        planned = suggestions.get(name)
-        if info is None:
-            if name in include:
-                missing.append(name)
-            continue
-        out[name] = {
-            "name": info["name"], "chosen": False, "by_user": name in include,
-            "size": planned.size if planned else None, "why": planned.why if planned else "",
-            "members": info["members"], "sample": info["texts"], "posts_per_day": info["posts_per_day"],
-        }  # fmt: skip
-    if missing:
-        job.notice("subreddits_missing", names=missing)
+    names = {s.lower(): s for s in request.include_subs}
+    planned: dict[str, PlannedSubreddit] = {}
+    if request.sub_mode == "auto":
+        offered = set(job.run.get("offered", []))
+        # Subreddits are suggested freely, since there is no list of them. Whether they exist shows below.
+        reddit = forums.free(job, "reddit")
+        for item in plan.subreddits:
+            place = places.parse(item.name)
+            if place.lower() in offered or (reddit and place and places.source_of(place) == "reddit"):
+                planned.setdefault(place.lower(), item)
+                names.setdefault(place.lower(), place)
+        for place in forums.found_by_search(job, plan.search_queries):
+            names.setdefault(place.lower(), place)
+    wanted = [name for key, name in names.items() if key not in exclude]
+    seen, refused = forums.look_at_all(job, wanted, forums.need_of(job, plan.search_queries))
+    # That a subreddit from the model's memory does not exist is no news to the user.
+    forums.closed(job, {n: r for n, r in refused.items() if n.lower() in include or places.source_of(n) != "reddit"})
+    out = []
+    for asked, info in seen.items():
+        by_plan = planned.get(asked.lower())
+        out.append({
+            "name": info["name"], "source": places.source_of(info["name"]), "chosen": False,
+            "by_user": asked.lower() in include, "size": by_plan.size if by_plan else None,
+            "why": by_plan.why if by_plan else "", "members": info["members"], "posts_per_day": info["posts_per_day"],
+            "sample": info["texts"],
+        })  # fmt: skip
     if out:
         embedder = job.embedder()
         phrases = embedder.embed([*plan.topic_phrases, *plan.problem_phrases])
         zero = float(topic_score(embedder.embed(_UNRELATED), phrases).mean())
-        for entry in out.values():
+        for entry in out:
             texts = [tidy(t)[:500] for t in entry.pop("sample") if t.strip()]
             entry["sampled"] = len(texts)
             if texts:
                 closeness = float(topic_score(embedder.embed(texts), phrases).mean())
                 entry["relevance"] = round(float(np.clip((closeness - zero) / max(1 - zero, 0.1), 0, 1)), 3)
                 entry["first_person"] = round(float(np.mean([features(t)[4] > 0 for t in texts])), 3)
-    room = max(API_SUBS[request.depth], len(include))
-    # Closeness to the topic decides. Activity only separates equals, so a small specialised subreddit can win.
-    ranked = sorted(
-        out.values(),
-        key=lambda e: (not e["by_user"], -e.get("relevance", 0) - 0.02 * min(e["posts_per_day"], 5)),
-    )
-    for entry in ranked[:room]:
-        # The planning model knows what its suggestions are for. A search hit has only its texts to speak for it.
-        entry["chosen"] = entry["by_user"] or entry.get("relevance", 0) > (0 if entry["why"] else 0.05)
-    return ranked
+    # Closeness to the topic decides. Activity only separates equals, so a small specialised forum can win.
+    out.sort(key=lambda e: (not e["by_user"], -e.get("relevance", 0) - 0.02 * min(e["posts_per_day"], 5), e["name"]))
+    for source, room in forums.PLACES[request.depth].items():
+        own = [e for e in out if e["source"] == source]
+        for entry in own[: max(room, sum(e["by_user"] for e in own))]:
+            entry["chosen"] = entry["by_user"] or _fits(entry)
+    return sorted(out, key=lambda e: not e["chosen"])
+
+
+def _fits(entry: dict[str, Any]) -> bool:
+    """What was found in a search has only its texts to speak for it. A forum that the planning model chose from the
+    list is known to be about the subject, but a subreddit that it only remembers must show it."""
+    if entry["why"] and entry["source"] != "reddit":
+        return True
+    return entry.get("relevance", 0) > (0 if entry["why"] else 0.05)

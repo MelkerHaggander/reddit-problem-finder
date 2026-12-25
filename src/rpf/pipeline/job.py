@@ -18,6 +18,7 @@ from rpf.llm.gateway import Cancelled, Gateway
 from rpf.llm.registry import Role
 from rpf.models import AnalysisRequest, Plan
 from rpf.settings import Settings
+from rpf.sources import places
 from rpf.sources.datasets import open_dataset
 from rpf.text.signals import ProblemModel
 
@@ -43,12 +44,15 @@ class Job:
         gateway: Gateway,
         cancel: threading.Event | None = None,
         embedder: Embedder | None = None,
-        reddit: Any = None,
+        sources: Any = None,
     ):
         self.app, self.run_id, self.request, self.settings = app, run_id, request, settings
         self.gateway = gateway
         self.cancel = cancel or gateway.cancel
-        self.reddit = reddit
+        # The open sources that this analysis may read. None when it reads files.
+        self.sources = sources
+        # Held while something in the run's state is read, changed and written back.
+        self.lock = threading.RLock()
         self.run = Db(run_dir(run_id) / "run.db", RUN_SCHEMA)
         self.step = ""
         self._embedder = embedder
@@ -73,21 +77,34 @@ class Job:
         return [*self.request.datasets, *([own] if own else [])]
 
     def dataset(self, dataset_id: str) -> Db:
-        if dataset_id not in self._datasets:
-            self._datasets[dataset_id] = open_dataset(dataset_id)
-        return self._datasets[dataset_id]
+        with self.lock:
+            if dataset_id not in self._datasets:
+                self._datasets[dataset_id] = open_dataset(dataset_id)
+            return self._datasets[dataset_id]
+
+    def sites(self) -> dict[str, list[str]]:
+        """The sites that this analysis reads, each with its chosen forums. Files count as one site."""
+        out: dict[str, list[str]] = {}
+        for forum in self.run.get("subreddits", []):
+            if forum["chosen"]:
+                site = places.site_of(forum["name"]) if self.request.source == "forums" else ""
+                out.setdefault(site, []).append(forum["name"])
+        return out
 
     def notice(self, code: str, **values: Any) -> None:
         """Something the reader of the report must know. Each code is stored once, with its latest values."""
-        notices = [n for n in self.run.get("notices", []) if n["code"] != code]
-        self.run.set("notices", [*notices, {"code": code, **values}])
+        with self.lock:
+            notices = [n for n in self.run.get("notices", []) if n["code"] != code]
+            self.run.set("notices", [*notices, {"code": code, **values}])
 
     def drop_notice(self, code: str) -> None:
-        self.run.set("notices", [n for n in self.run.get("notices", []) if n["code"] != code])
+        with self.lock:
+            self.run.set("notices", [n for n in self.run.get("notices", []) if n["code"] != code])
 
     def count(self, **values: Any) -> None:
         """Numbers for the progress page and the method section."""
-        self.run.set("counts", {**self.run.get("counts", {}), **values})
+        with self.lock:
+            self.run.set("counts", {**self.run.get("counts", {}), **values})
 
     def progress(self, share: float | None = None, force: bool = False) -> None:
         now = time.monotonic()

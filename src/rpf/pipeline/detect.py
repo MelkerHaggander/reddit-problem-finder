@@ -1,7 +1,8 @@
 """Step 5: let the cheap model read the most promising texts and record the problems in them.
 
 Reading order: a free local score. How far: until the user's depth or budget is reached, or until almost no new
-problems turn up. A random sample of the unread texts shows what the order may have missed.
+problems turn up. When several sites are read, each gets a part of the reading, and more where problems are found.
+A random sample of the unread texts shows what the order may have missed.
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from rpf.llm.providers import rough_tokens
 from rpf.pipeline import prompts
 from rpf.pipeline.clean import TOPIC_WEIGHT
 from rpf.pipeline.job import Job
+from rpf.sources import places
+from rpf.sources.datasets import title_of
 from rpf.text import clean
 from rpf.text.signals import ReadingOrder, topic_score
 
@@ -47,6 +50,8 @@ CHUNK = 200
 PER_THREAD, PER_AUTHOR = 25, 5
 # Stop reading when two chunks in a row give fewer than this share of texts with a problem that fits.
 STOP_BELOW = 0.04
+# This part of the reading is split evenly between the sites. The rest goes to where problems turn up.
+EVENLY = 0.3
 
 Label = Literal["P", "C", "Q", "J", "H", "T", "X"]
 Dimension = Literal[
@@ -158,9 +163,8 @@ class Judge:
         for row in rows:
             post = row["post_id"]
             if row["kind"] == 1 and post not in self.titles and post not in new:
-                found = self.job.dataset(row["dataset"]).one("SELECT title FROM docs WHERE id=?", (post,))
-                if found and found["title"]:
-                    new[post] = clean.tidy(found["title"])
+                if title := clean.tidy(title_of(self.job.dataset(row["dataset"]), post)):
+                    new[post] = title
                 else:
                     self.titles[post] = -1.0
         if new:
@@ -221,10 +225,10 @@ def pick(job: Job, wanted: int, chunk: int, probe: bool = False) -> list[int]:
         context: dict[str, str] = {}
         if row["kind"] == 1:
             db = job.dataset(row["dataset"])
-            post = db.one("SELECT title FROM docs WHERE id=?", (row["post_id"],))
-            if post and post["title"]:
-                context["discussion"] = clean.tidy(post["title"])[:200]
-            if doc["parent_id"].startswith("t1_"):
+            if discussion := clean.tidy(title_of(db, row["post_id"])):
+                context["discussion"] = discussion[:200]
+            # What the comment answers, when that is another comment and not the first text.
+            if doc["parent_id"] not in ("", row["post_id"]) and not doc["parent_id"].startswith("t3_"):
                 parent = db.one("SELECT body FROM docs WHERE id=?", (doc["parent_id"],))
                 if parent:
                     context["answers"] = clean.tidy(parent["body"])[:220].replace("\n", " ")
@@ -235,31 +239,66 @@ def pick(job: Job, wanted: int, chunk: int, probe: bool = False) -> list[int]:
 
 
 def _best(job: Job, wanted: int) -> list[int]:
-    """The next texts by score, but not too many from the same discussion or the same person.
+    """The next texts by score, but not too many from the same discussion, the same person or the same site.
 
     A long thread or a very active writer would otherwise fill the reading list without adding new people.
     """
-    rows = job.run.query(
-        "SELECT n, thread, author FROM docs WHERE picked=0 AND score IS NOT NULL ORDER BY score DESC, n LIMIT ?",
-        (wanted * 6,),
-    )
     used: dict[str, Counter[str]] = {}
     for column in ("thread", "author"):
         counted = job.run.query(f"SELECT {column}, COUNT(*) FROM docs WHERE picked>0 AND {column}<>'' GROUP BY 1")
         used[column] = Counter(dict(tuple(r) for r in counted))
-    first, later = [], []
-    for row in rows:
-        full = used["thread"][row["thread"]] >= PER_THREAD or used["author"][row["author"]] >= PER_AUTHOR
-        if full:
-            later.append(row["n"])
-            continue
-        first.append(row["n"])
-        used["thread"][row["thread"]] += 1
-        if row["author"]:
-            used["author"][row["author"]] += 1
-        if len(first) >= wanted:
-            break
-    return first + later[: wanted - len(first)]
+    first: dict[int, None] = {}
+    later: dict[int, None] = {}
+
+    def take(forums: list[str], room: int) -> None:
+        """The best texts in these forums, or in all of them when none are named."""
+        within = f"AND sub COLLATE NOCASE IN ({','.join('?' * len(forums))}) " if forums else ""
+        rows = job.run.query(
+            f"SELECT n, thread, author FROM docs WHERE picked=0 AND score IS NOT NULL {within}"
+            "ORDER BY score DESC, n LIMIT ?",
+            (*forums, wanted * 6),
+        )
+        for row in rows:
+            if room <= 0:
+                return
+            if row["n"] in first:
+                continue
+            if used["thread"][row["thread"]] >= PER_THREAD or used["author"][row["author"]] >= PER_AUTHOR:
+                later[row["n"]] = None
+                continue
+            first[row["n"]] = None
+            room -= 1
+            used["thread"][row["thread"]] += 1
+            if row["author"]:
+                used["author"][row["author"]] += 1
+
+    for forums, room in _shares(job, wanted):
+        take(forums, room)
+    if len(first) < wanted:
+        take([], wanted - len(first))
+    return [*first, *(n for n in later if n not in first)][:wanted]
+
+
+def _shares(job: Job, wanted: int) -> list[tuple[list[str], int]]:
+    """How many of the next texts to take from each site, as forums and a number. Empty when there is only one site."""
+    sites = job.sites()
+    if len(sites) < 2:
+        return []
+    read, found = Counter(), Counter()
+    for row in job.run.query(
+        "SELECT d.sub, COUNT(DISTINCT d.n) texts, COUNT(DISTINCT m.n) hits FROM docs d LEFT JOIN mentions m ON m.n=d.n "
+        "AND m.kind='problem' AND m.fit<>'off' AND m.dropped IS NULL WHERE d.label IS NOT NULL GROUP BY d.sub"
+    ):
+        site = places.site_of(row["sub"])
+        read[site] += row["texts"]
+        found[site] += row["hits"]
+    # Before anything is read, all sites are thought to be equally good.
+    rate = {site: (found[site] + 2) / (read[site] + 20) for site in sites}
+    total = sum(rate.values())
+    return [
+        (forums, int(wanted * (EVENLY / len(sites) + (1 - EVENLY) * rate[site] / total)))
+        for site, forums in sites.items()
+    ]
 
 
 def _batches(job: Job, room: Room) -> list[list[dict[str, Any]]]:

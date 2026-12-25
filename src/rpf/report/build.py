@@ -16,8 +16,9 @@ from rpf.pipeline.deepdive import evidence_for, excerpt, mentions_of, whole
 from rpf.pipeline.detect import find_quote, plain
 from rpf.pipeline.estimate import usage
 from rpf.pipeline.job import Job
-from rpf.pipeline.rank import PURPOSE_WEIGHTS, add_scores, counted, order, person_of, pods
+from rpf.pipeline.rank import PURPOSE_WEIGHTS, add_scores, counted, main_mentions, order, person_of, pods
 from rpf.report.figures import in_reading_order
+from rpf.sources import places
 
 # Quotes shown for each problem when the claims cite fewer.
 QUOTES, LINKS = 6, 40
@@ -28,14 +29,6 @@ BULK_STEPS = ("extract", "members", "support")
 
 def day(created: int | None) -> str:
     return datetime.fromtimestamp(created, UTC).strftime("%Y-%m-%d") if created else ""
-
-
-def reddit_link(sub: str, post_id: str, doc_id: str = "") -> str:
-    """Address of a post or comment. Empty when the material holds no real id."""
-    if not post_id.startswith("t3_"):
-        return ""
-    base = f"https://www.reddit.com/r/{sub}/comments/{post_id[3:]}/"
-    return f"{base}_/{doc_id[3:]}/" if doc_id.startswith("t1_") else base
 
 
 def build(job: Job, complete: bool = True) -> Report:
@@ -119,7 +112,7 @@ def _verdict(rows: Iterable[Any], counts: dict[str, Any], minimum: int) -> dict[
 
 
 def _quote(row: Any, number: int, demo: bool, person: int | None = None) -> Quote:
-    link = "" if demo or row["id_text"].startswith("x_") else reddit_link(row["sub"], row["post_id"], row["id_text"])
+    link = "" if demo else places.link(row["sub"], row["post_id"], row["id_text"])
     return Quote(
         id=str(number), text=row["quote"], context=plain(excerpt(row["text"], row["quote"])),
         summary=row["statement"], sub=row["sub"], date=day(row["created"]),
@@ -154,8 +147,8 @@ def _problem(job: Job, row: Any, measures: dict[str, Any], name: str, demo: bool
     used = {mentions[m]["thread"] for m in shown}
     links: dict[str, str] = {}
     for item in mentions.values():
-        if item["thread"] not in used and not demo and (link := reddit_link(item["sub"], item["post_id"])):
-            links.setdefault(item["thread"], link)
+        if item["thread"] not in used and not demo:
+            links.setdefault(item["thread"], places.link(item["sub"], item["post_id"], item["post_id"]))
     groups = pods(rows)
     dots = {who: number for number, (who, _) in enumerate(chain.from_iterable(groups))}
     writer = {m: dots[person_of(mentions[m])] if counted(mentions[m]) else None for m in shown}
@@ -173,7 +166,7 @@ def _problem(job: Job, row: Any, measures: dict[str, Any], name: str, demo: bool
         sections=claims,
         missing=deep.get("missing", []),
         quotes=[_quote(mentions[m], int(numbers[m]), demo, writer[m]) for m in shown],
-        links=list(links.values())[:LINKS],
+        links=[link for link in links.values() if link][:LINKS],
         deep=bool(sections),
         deep_failed=deep.get("failed", False),
     )
@@ -201,7 +194,7 @@ def _method(job: Job, counts: dict[str, Any]) -> dict[str, Any]:
     subs = run.get("subreddits", [])
     chosen = [s for s in subs if s["chosen"]]
     read = {name.lower(): n for name, n in run.get("material", {}).get("read_by_sub", {}).items()}
-    fields = ("name", "size", "why", "by_user", "docs", "relevance", "first_person", "members")
+    fields = ("name", "source", "size", "why", "by_user", "docs", "relevance", "first_person", "members")
     kept = {r[0].lower(): r[1] for r in run.query("SELECT sub, COUNT(*) FROM docs GROUP BY sub")}
     models: dict[str, list[str]] = {"bulk": [], "strong": []}
     registry = job.settings.registry()
@@ -214,18 +207,20 @@ def _method(job: Job, counts: dict[str, Any]) -> dict[str, Any]:
         if name not in models[role]:
             models[role].append(name)
     names = {r["id"]: r["name"] for r in job.app.query("SELECT id, name FROM datasets")}
+    forums = [
+        {
+            "docs": kept.get(s["name"].lower(), 0), **{k: s[k] for k in fields if s.get(k) is not None},
+            "read": read.get(s["name"].lower(), 0),
+        }
+        for s in chosen
+    ]  # fmt: skip
     return {
         "source": request.source,
         "files": [names[d] for d in request.datasets if d in names] if request.source == "files" else [],
+        "sources": _sources_read(job, forums) if request.source == "forums" else [],
         "counts": counts,
         "reading": run.get("reading", {}),
-        "subreddits": [
-            {
-                "docs": kept.get(s["name"].lower(), 0), **{k: s[k] for k in fields if s.get(k) is not None},
-                "read": read.get(s["name"].lower(), 0),
-            }
-            for s in chosen
-        ],
+        "subreddits": forums,
         "not_chosen": [s["name"] for s in subs if not s["chosen"]][:12],
         "not_chosen_count": max(counts.get("subreddits_available", len(subs)) - len(chosen), 0),
         "models": models,
@@ -235,6 +230,24 @@ def _method(job: Job, counts: dict[str, Any]) -> dict[str, Any]:
         "min_evidence": request.min_evidence,
         "depth": request.depth,
     }  # fmt: skip
+
+
+def _sources_read(job: Job, forums: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The open sources that gave texts, and how many people in each describe the problems."""
+    people: dict[str, set[str]] = {}
+    for mention in main_mentions(job.run):
+        if counted(mention):
+            people.setdefault(places.source_of(mention["sub"]), set()).add(person_of(mention))
+    out = []
+    for source in places.SOURCES:
+        own = [f for f in forums if places.source_of(f["name"]) == source and f["docs"]]
+        if own:
+            out.append({
+                "name": source, "forums": len(own), "docs": sum(f["docs"] for f in own),
+                "read": sum(f["read"] for f in own), "people": len(people.get(source, ())),
+                "sites": len({places.site_of(f["name"]) for f in own if f["read"]}),
+            })  # fmt: skip
+    return out
 
 
 # Checks ------------------------------------------------------------------------------------------------------

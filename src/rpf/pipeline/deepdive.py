@@ -17,6 +17,7 @@ from rpf.pipeline import prompts
 from rpf.pipeline.clean import month_of
 from rpf.pipeline.job import Job
 from rpf.pipeline.rank import MENTION_SQL, main_mentions, person_of
+from rpf.sources import places
 
 log = logging.getLogger("rpf")
 
@@ -113,14 +114,14 @@ def evidence_for(job: Job, rows: list[Any], wanted: int) -> list[dict[str, Any]]
     against = sorted((r for r in rows if r["kind"] == "opposite"), key=lambda r: (-informative(r), r["id"]))
     chosen: list[Any] = []
     for group, room in ((against, max(wanted // 6, 2)), (problem, wanted)):
-        people, threads, months = Counter(), Counter(), Counter()
+        people, threads, months, sites = Counter(), Counter(), Counter(), Counter()
         pool, picked = list(group), []
         while pool and len(picked) < room:
             best = min(
                 pool,
                 key=lambda r: (
                     people[person_of(r)], threads[r["thread"]] > 2, months[month_of(r["created"])] > wanted // 4,
-                    -informative(r), r["id"],
+                    sites[places.site_of(r["sub"])] > wanted // 2, -informative(r), r["id"],
                 ),
             )  # fmt: skip
             pool.remove(best)
@@ -128,6 +129,7 @@ def evidence_for(job: Job, rows: list[Any], wanted: int) -> list[dict[str, Any]]
             people[person_of(best)] += 1
             threads[best["thread"]] += 1
             months[month_of(best["created"])] += 1
+            sites[places.site_of(best["sub"])] += 1
         chosen = picked + chosen if group is problem else picked
     writers: dict[str, int] = {}
     out = []
@@ -299,7 +301,7 @@ def deepdive(job: Job) -> None:
 def _numbers_line(job: Job, measures: dict[str, Any]) -> str:
     return (
         f"people: {measures['authors']}, discussions: {measures['discussions']}, "
-        f"subreddits: {len(measures['subreddits'])}, opposite experiences: {measures['opposite']}, "
+        f"forums: {len(measures['subreddits'])}, opposite experiences: {measures['opposite']}, "
         f"severity: {round(measures['severity'])} of 100, evidence: {measures['evidence_level']}, "
         f"trend: {measures['trend']['status']}"
     )
@@ -332,7 +334,7 @@ def overall(job: Job) -> dict[str, Any]:
     questions = job.plan.questions
     if not problems:
         return {"claims": {}, "answers": [], "tally": {}}
-    facts = [f"texts read by a model: {material['read']}", f"subreddits: {len(material['read_by_sub'])}"]
+    facts = [f"texts read by a model: {material['read']}", f"forums: {len(material['read_by_sub'])}"]
     system = prompts.overall_system(request, questions)
     user = prompts.overall_user(request, job.plan, facts, problems, questions)
     limit = job.request_limit("strong")

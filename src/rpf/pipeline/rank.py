@@ -26,6 +26,8 @@ PART_WEIGHTS = {"impact": 0.70, "lasting": 0.22, "feeling": 0.08}
 IMPACT_WEIGHT = {"time": 1.0, "money": 1.1, "productivity": 0.9, "harm": 1.2, "goal": 1.2}
 # Pull toward this level when few people have stated a dimension, as if one silent average person were added.
 PRIOR_LEVEL, PRIOR_PEOPLE = 1.5, 1.0
+# Pull toward the whole material when little was read on a site, as if this many texts there had been like the rest.
+PRIOR_TEXTS = 100
 
 SEVERITY_WORDS = ((66, "very_high"), (52, "high"), (27, "moderate"), (0, "low"))
 
@@ -93,7 +95,21 @@ def severity_word(score: float) -> str:
     return next(word for limit, word in SEVERITY_WORDS if score >= limit)
 
 
-def frequency(people: int, most: int) -> float:
+def balanced(people: int, on_site: dict[str, int], read: dict[str, int]) -> float:
+    """How many people there would be if the same number of texts had been read on every site.
+
+    A large site would otherwise decide which problems are common. With a single site this is the number of people.
+    """
+    read = {site: texts for site, texts in read.items() if texts}
+    if len(read) < 2:
+        return people
+    total = sum(read.values())
+    usual = sum(on_site.values()) / total
+    rates = [(on_site.get(site, 0) + PRIOR_TEXTS * usual) / (texts + PRIOR_TEXTS) for site, texts in read.items()]
+    return round(total * sum(rates) / len(rates), 1)
+
+
+def frequency(people: float, most: float) -> float:
     """Logarithmic: the step from 3 to 6 people matters as much as from 30 to 60. 30 people or more can give 100."""
     return round(100 * math.log1p(people) / math.log1p(max(30, most)), 1)
 
@@ -205,19 +221,25 @@ def measure(rows: Iterable[Any], base: dict[str, Any]) -> dict[str, Any]:
         months[month_of(n["created"])] += 1
     for row in own:
         subs[row["sub"]].add(person_of(row))
-    texts_in: Counter[str] = Counter(r["sub"] for r in {r["n"]: r for r in own}.values())
     per_sub = [
         {
             "name": name, "people": len(who), "read": base["read_by_sub"].get(name, 0),
-            "per_100": round(100 * texts_in[name] / max(base["read_by_sub"].get(name, 0), 1), 1),
+            "per_100": round(100 * len(who) / max(base["read_by_sub"].get(name, 0), 1), 1),
         }
         for name, who in subs.items()
     ]  # fmt: skip
     result = severity(list(people.values()))
     texts = {r["n"] for r in problem}
+    site_of = base.get("sites", {})
+    on_site, read_on = Counter(), Counter()
+    for name, who in subs.items():
+        on_site[site_of.get(name, "")] += len(who)
+    for name, count in base["read_by_sub"].items():
+        read_on[site_of.get(name, "")] += count
     return {
         "mentions": len(texts),
         "authors": len(people),
+        "balanced": balanced(len(people), on_site, read_on),
         "authors_known": all(r["author"] for r in own),
         "general": len({r["n"] for r in problem if r["holder"] == "general"} - {r["n"] for r in own}),
         "discussions": len({r["thread"] for r in own}),
@@ -236,11 +258,13 @@ def measure(rows: Iterable[Any], base: dict[str, Any]) -> dict[str, Any]:
 
 def add_scores(items: list[dict[str, Any]], profile: str, ranking: str, minimum: int, read_subs: int) -> None:
     """Add the scores that compare problems with each other. All problems in an analysis share one scale."""
-    most = max((i["authors"] for i in items), default=0)
+    # Analyses from before several sites could be read have no balanced number.
+    people = [i.get("balanced", i["authors"]) for i in items]
+    most = max(people, default=0)
     most_discussions = max((i["discussions"] for i in items), default=0)
     weights = PURPOSE_WEIGHTS[profile]
-    for item in items:
-        item["frequency"] = frequency(item["authors"], most)
+    for item, many in zip(items, people, strict=True):
+        item["frequency"] = frequency(many, most)
         item["spread"] = spread(item["discussions"], len(item["subreddits"]), most_discussions, read_subs)
         item["evidence_level"] = evidence_level(item["authors"], item["discussions"], minimum)
         item["evidence_factor"] = evidence_factor(item["authors"], minimum)
@@ -263,15 +287,19 @@ def order(item: dict[str, Any]) -> tuple[Any, ...]:
 
 
 def material(job: Job) -> dict[str, Any]:
-    """How much was read, in total, per subreddit and per month."""
+    """How much was read, in total, per forum and per month, and which site each forum belongs to."""
     by_sub, by_month = Counter(), Counter()
+    sites = {name.lower(): site for site, names in job.sites().items() for name in names}
     for row in job.run.query(
         "SELECT sub, CASE WHEN created=0 THEN '' ELSE strftime('%Y-%m', created, 'unixepoch') END month, COUNT(*) c "
         "FROM docs WHERE label IS NOT NULL AND label<>'!' GROUP BY sub, month"
     ):
         by_sub[row["sub"]] += row["c"]
         by_month[row["month"]] += row["c"]
-    return {"read": sum(by_sub.values()), "read_by_sub": dict(by_sub), "read_by_month": dict(by_month)}
+    return {
+        "read": sum(by_sub.values()), "read_by_sub": dict(by_sub), "read_by_month": dict(by_month),
+        "sites": {name: sites.get(name.lower(), "") for name in by_sub},
+    }  # fmt: skip
 
 
 MENTION_SQL = (
