@@ -25,7 +25,7 @@
 - **How the assignment was read:** Which administrative problems nurses describe in their daily work.
 - **Period:** 2025-12-25 to 2026-12-25
 - **Material:** 94 texts read by the model, from 3 subreddits
-- **Report:** Recurring problems. Created 2026-12-25 11:51.
+- **Report:** Recurring problems. Created 2026-12-25 15:24.
 
 <a id="overview"></a>
 
@@ -50,19 +50,19 @@ _All counts and scores are computed by the program, not by the AI model._
 
 ### What people lose
 
-The number is how many people say so. The dot is the level that most of them state.
+The number is how many people say so. The dot is the level that most of them reach.
 
 | Problem | Time | Money | Productivity | Health and safety | Missed goals |
 | --- | --- | --- | --- | --- | --- |
-| [Documentation is done after the shift ends](#p1) | 9 ● | 4 ● | 1 ◑ | 3 ● |  |
-| [The same data is written in several places](#p2) | 9 ◑ |  | 1 ◑ | 2 ● | 2 ● |
+| [Documentation is done after the shift ends](#p1) | 9 ● | 4 ◑ | 1 ◑ | 3 ◑ |  |
+| [The same data is written in several places](#p2) | 9 ◑ |  | 1 ◑ | 2 ◑ | 2 ◑ |
 | [The record system is slow or down](#p3) | 6 ◑ |  | 3 ◑ | 1 ◑ |  |
 | [Discharge gets stuck in paperwork](#p4) | 5 ◑ |  | 1 ◑ | 1 ◑ |  |
-| [Information is lost at shift handover](#p5) | 2 ◑ |  |  | 4 ◑ |  |
+| [Information is lost at shift handover](#p5) | 2 ◔ |  |  | 4 ◑ |  |
 | [Rosters come late and change](#p6) |  |  |  | 4 ◔ |  |
 | [Too many logins](#p7) | 1 ◑ |  |  | 3 ◑ |  |
-| [Hard to reach the right doctor](#p8) | 3 ◔ |  |  | 2 ● |  |
-| [Incidents go unreported](#p9) | 2 ◑ |  |  | 2 ◑ |  |
+| [Hard to reach the right doctor](#p8) | 3 ◔ |  |  | 2 ◑ |  |
+| [Incidents go unreported](#p9) | 2 ◔ |  |  | 2 ◑ |  |
 | [Mandatory courses in free time](#p10) | 1 ◑ | 1 ◔ |  | 1 ◑ | 1 ◑ |
 
 <a id="answers"></a>
@@ -111,13 +111,13 @@ Nurses stay late or work at home to finish their notes.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | How often | 9 ●●●●●●●◑◑ | every day or every time |
 | Time | 9 ●●●●●●◑◑◑ | hours a day |
-| How long | 4 ●●◑◑ | for a year or more |
-| Money | 4 ●●◑◔ | large sums or a threatened economy |
-| Health and safety | 3 ●◑◔ | injury, illness or serious danger |
+| How long | 4 ●●◑◑ | for months |
+| Money | 4 ●●◑◔ | noticeable sums |
+| Health and safety | 3 ●◑◔ | clear strain or risk |
 | Frustration | 3 ◑◑◔ | clearly upset |
 | Productivity | 1 ◑ | other work is left undone |
 
@@ -249,14 +249,14 @@ Nurses have to enter the same data on paper, in the record and in several forms.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | How often | 10 ●●●●●●●●●● | every day or every time |
 | Time | 9 ●●◑◑◑◑◑◑◑ | hours a week |
 | Frustration | 6 ●◑◑◑◑◔ | clearly upset |
 | How long | 4 ●●●◑ | for a year or more |
-| Health and safety | 2 ●◑ | injury, illness or serious danger |
-| Missed goals | 2 ●◑ | they give up something important |
+| Health and safety | 2 ●◑ | clear strain or risk |
+| Missed goals | 2 ●◑ | an important goal is missed |
 | Lack of a solution | 2 ◑◑ | what they tried hardly helps |
 | Productivity | 1 ◑ | other work is left undone |
 
@@ -426,7 +426,7 @@ The electronic record freezes, is slow or stops working, and that disturbs care.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | Time | 6 ●●◑◑◑◔ | hours a week |
 | How often | 5 ●●●◑◔ | every day or every time |
@@ -543,7 +543,7 @@ Patients who are ready wait for forms, signatures and contact between units.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | Time | 5 ●●◑◑◑ | hours a week |
 | How often | 5 ●●◑◑◑ | now and then |
@@ -641,12 +641,12 @@ The handover between shifts has no fixed structure, and important information is
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | How often | 4 ●●●◑ | every day or every time |
 | Health and safety | 4 ●◑◑◔ | clear strain or risk |
-| Lack of a solution | 2 ●◑ | nothing works |
-| Time | 2 ◑◔ | hours a week |
+| Lack of a solution | 2 ●◑ | what they tried hardly helps |
+| Time | 2 ◑◔ | minutes now and then |
 | Frustration | 1 ◑ | clearly upset |
 
 The texts say nothing about money, productivity, missed goals or how long it has lasted.
@@ -752,12 +752,12 @@ The roster is published late or changed at short notice, so private life cannot 
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | How often | 5 ●●●●◑ | every day or every time |
 | Health and safety | 4 ●◑◔◔ | mild strain |
 | How long | 3 ●●◑ | for a year or more |
-| Frustration | 2 ◑◔ | clearly upset |
+| Frustration | 2 ◑◔ | irritated |
 
 The texts say nothing about time, money, productivity, missed goals or lack of a solution.
 
@@ -845,9 +845,9 @@ Every system and computer needs its own login, and staff get locked out.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
-| How often | 4 ●●◑◑ | every day or every time |
+| How often | 4 ●●◑◑ | now and then |
 | Health and safety | 3 ◑◑◔ | clear strain or risk |
 | Lack of a solution | 1 ● | nothing works |
 | Time | 1 ◑ | hours a week |
@@ -935,13 +935,13 @@ Nurses spend a long time getting hold of a doctor, even in simple matters.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | How often | 3 ●●◔ | every day or every time |
 | Time | 3 ◑◔◔ | minutes now and then |
-| Health and safety | 2 ●◑ | injury, illness or serious danger |
+| Health and safety | 2 ●◑ | clear strain or risk |
 | Lack of a solution | 2 ◑◑ | what they tried hardly helps |
-| Frustration | 2 ◑◔ | clearly upset |
+| Frustration | 2 ◑◔ | irritated |
 
 The texts say nothing about money, productivity, missed goals or how long it has lasted.
 
@@ -1018,12 +1018,12 @@ Reports take long and give no feedback, so people stop filing them.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
-| Lack of a solution | 2 ●◑ | nothing works |
+| Lack of a solution | 2 ●◑ | what they tried hardly helps |
 | Health and safety | 2 ◑◑ | clear strain or risk |
 | How long | 2 ◑◑ | for months |
-| Time | 2 ◑◔ | hours a week |
+| Time | 2 ◑◔ | minutes now and then |
 | Frustration | 1 ◔ | irritated |
 
 The texts say nothing about money, productivity, missed goals or how often it happens.
@@ -1092,10 +1092,10 @@ Mandatory training is done on days off and teaches little.
 
 #### How hard it hits them
 
-| It is about | People | Most of them say |
+| It is about | People | Most say at least |
 | --- | --- | --- |
 | How often | 2 ◑◑ | now and then |
-| Frustration | 2 ◑◔ | clearly upset |
+| Frustration | 2 ◑◔ | irritated |
 | How long | 1 ● | for a year or more |
 | Time | 1 ◑ | hours a week |
 | Health and safety | 1 ◑ | clear strain or risk |

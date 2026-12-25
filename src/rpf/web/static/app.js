@@ -220,13 +220,21 @@ if (contents) {
   const early = ([seen]) => bar.classList.toggle("early", seen.isIntersecting);
   new IntersectionObserver(early, { rootMargin: "-56px 0px 0px" }).observe(document.querySelector(".report > header"));
   contents.addEventListener("click", (event) => event.target.closest("a") && (contents.open = false));
-  document.addEventListener("click", (event) => contents.contains(event.target) || (contents.open = false));
-  contents.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape" || !contents.open) return;
-    contents.open = false;
-    contents.querySelector("summary").focus();
+}
+
+// What floats over the page closes when the user goes on with something else.
+const floating = "details:is(.above, .confirm, .contents)[open]";
+for (const kind of ["click", "focusin"]) {
+  document.addEventListener(kind, (event) => {
+    for (const box of all(floating)) if (!box.contains(event.target)) box.open = false;
   });
 }
+document.addEventListener("keydown", (event) => {
+  const box = event.key === "Escape" && document.querySelector(floating);
+  if (!box) return;
+  box.open = false;
+  box.querySelector("summary").focus();
+});
 
 // What is folded away belongs to the report, so on paper it is shown.
 let folded = [];

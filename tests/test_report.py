@@ -13,7 +13,7 @@ from pypdf import PdfReader
 
 from rpf import i18n
 from rpf.db import APP_SCHEMA, Db
-from rpf.models import Claim, Quote, Report
+from rpf.models import Claim, Quote, Report, SeverityPart
 from rpf.report import document as d
 from rpf.report import figures
 from rpf.report.layout import FULL, LEFT, LOW, TOP
@@ -277,6 +277,19 @@ def test_a_report_from_before_shows_only_what_was_saved(reports):
     assert not re.search("[●◑◔○]", text.split("## The problems")[1].split("#### How hard")[0])
     portrait = next(b for b in d.document(report, Words(report)) if isinstance(b, d.Portrait))
     assert portrait.people.groups == [[None] * report.problems[0].authors]
+    # Only the average was saved, so nothing is said about most of them.
+    assert portrait.hits.columns[-1] == "On average" and "the average level" in text
+    assert not re.search("most say|most of them", text, re.I)
+
+
+@pytest.mark.parametrize(
+    ("levels", "expected"),
+    [([1, 1, 2], 2), ([1, 2, 4], 3), ([2, 2, 0], 1), ([1, 3, 0], 2), ([2, 1, 1], 1), ([0, 0, 1], 3)],
+)
+def test_most_people_are_more_than_half(levels, expected):
+    """Two of four who lose a lot are not most people."""
+    part = SeverityPart(dim="money", level=2.0, people=sum(levels), levels=levels)
+    assert figures.typical(part) == expected
 
 
 @pytest.mark.parametrize("name", ALL)

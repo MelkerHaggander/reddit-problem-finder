@@ -5,7 +5,7 @@
 {% endblock %}
 {% block main %}
 <h1>{{ run.title }}</h1>
-<p class="lead">{{ t('report.mode_' ~ run.mode) }}. {{ run.period }}.{% if run.demo %} {{ t('run.demo') }}{% endif %}</p>
+<p class="lead">{{ t('report.mode_' ~ run.mode) }}. {{ run.period|prose }}.{% if run.demo %} {{ t('run.demo') }}{% endif %}</p>
 {% include "_state.html" %}
 {% if run.active %}
 <p class="hidden" role="status" data-say></p>

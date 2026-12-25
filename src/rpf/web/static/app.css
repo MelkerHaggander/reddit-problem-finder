@@ -66,7 +66,7 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.0625re
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
 h1, h2, h3, h4 { font-weight: 600; text-wrap: balance; }
 p, li, dd, blockquote { text-wrap: pretty; }
-h1 { font-size: clamp(2.125rem, 1.35rem + 3.3vw, 3.5rem); line-height: 1.07; letter-spacing: -0.02em; word-spacing: 0.04em; }
+h1 { font-size: clamp(1.75rem, 1rem + 4vw, 3.5rem); line-height: 1.07; letter-spacing: -0.02em; word-spacing: 0.04em; }
 h2 { font-size: clamp(1.375rem, 1.25rem + 0.55vw, 1.625rem); line-height: 1.16; letter-spacing: -0.012em; word-spacing: 0.03em; }
 h3 { font-size: 1.1875rem; line-height: 1.25; letter-spacing: -0.008em; }
 h4 { font-size: 1.0625rem; line-height: 1.35; }
@@ -177,7 +177,7 @@ input[type=radio], input[type=checkbox] { width: 1.25rem; height: 1.25rem; margi
 .cell .end { text-align: right; }
 .cell.choice { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; }
 div.cell.choice { cursor: default; }
-.choice > span, .choice > div { flex: 1; }
+.choice > span, .choice > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .choice .hint { display: block; }
 .choice:has(> :disabled) { cursor: default; }
 .nested .cell { padding-left: 3.25rem; }
@@ -204,7 +204,6 @@ fieldset.cell legend { float: left; }
 .switch :focus-visible + span { outline: 3px solid color-mix(in srgb, var(--blue) 75%, var(--page)); outline-offset: 1px; }
 .new:has([value=validate]:checked) [data-mode=discover], .new:has([value=discover]:checked) [data-mode=validate] { display: none; }
 .ask { margin-top: 2rem; overflow-x: clip; --big: clamp(1.4375rem, 1.1rem + 1.5vw, 2.125rem); }
-@media (max-width: 22rem) { .ask { --big: 1.3125rem; } }
 .claim { margin-bottom: 1.5rem; }
 .claim label { font-size: var(--big); font-weight: 600; letter-spacing: -0.016em; line-height: 1.2; }
 .claim textarea { margin-top: 0.875rem; font-size: 1.3125rem; border-radius: 18px; padding: 1rem 1.25rem; }
@@ -270,10 +269,12 @@ fieldset.cell legend { float: left; }
 .runs progress { margin-top: 0.5rem; max-width: 22rem; }
 .state { min-width: 10rem; font-weight: 500; }
 .state.paused, .state.failed { color: var(--alert); }
+.confirm { position: relative; grid-column: -2 / -1; }
 .confirm > summary { color: var(--link); text-align: right; }
 .confirm > summary:hover { text-decoration: underline; text-underline-offset: 0.16em; text-decoration-thickness: 1px; }
-.confirm form { margin-top: 0.75rem; max-width: 17rem; font-size: 0.875rem; }
-.confirm .danger { margin-top: 0.75rem; font-size: 0.9375rem; min-height: 2.375rem; padding: 0.5rem 1rem; }
+.confirm form { position: absolute; z-index: 3; right: -0.5rem; top: calc(100% + 0.5rem); width: min(19rem, 100vw - 2 * var(--gutter) - 1.5rem); padding: 1rem 1.25rem 1.125rem; background: var(--raised); border-radius: 18px; box-shadow: var(--lift); font-size: 0.875rem; }
+.confirm .whom { font-weight: 600; font-size: 0.9375rem; margin-bottom: 0.125rem; overflow-wrap: anywhere; hyphens: auto; }
+.confirm .danger { margin-top: 0.875rem; font-size: 0.9375rem; min-height: 2.375rem; padding: 0.5rem 1rem; }
 .stopped { margin-top: 1.75rem; }
 .stopped p { margin-top: 0.375rem; max-width: 42rem; }
 .stopped .row { margin-top: 1.125rem; }
@@ -510,6 +511,7 @@ tbody th { font-size: inherit; color: inherit; vertical-align: top; font-weight:
   .top .running { display: inline-block; width: 0.4375rem; height: 0.4375rem; border-radius: 50%; background: var(--link); overflow: hidden; text-indent: 1rem; vertical-align: 0.1em; }
 }
 @media (max-width: 45.99rem) {
+  h1 { hyphens: auto; hyphenate-limit-chars: 16 6 6; }
   .top { flex-wrap: wrap; padding-top: 0.5rem; position: static; }
   .top nav { order: 3; width: 100%; margin: 0; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; font-size: 0.8125rem; }
   .top form { margin-left: auto; }
@@ -538,19 +540,26 @@ tbody th { font-size: inherit; color: inherit; vertical-align: top; font-weight:
   .brief tbody tr:last-child { border: 0; }
   .brief tr > * { padding-block: 0 !important; border: 0; }
   .brief thead th:last-child { display: none; }
+  .brief tr > :nth-child(4) { padding-right: 0; }
   .brief .quoted { grid-column: 2 / -1; width: auto; margin-top: 0.5rem; }
   .lost :is(th, td):not(:first-child) { width: auto; }
-  .hits thead { display: none; }
   .flow .num { width: 1%; }
   .flow .bar { width: 33%; }
-  .hits tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 8.75rem; gap: 0 0.625rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+  .hits tr { display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(0, var(--picture, 8.75rem)); gap: 0 0.625rem; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+  .hits thead tr { padding-top: 0; border: 0; }
+  .hits thead th:nth-child(2) { grid-column: 2 / -1; }
   .hits :is(th, td) { padding: 0; border: 0; }
-  .hits tbody th { white-space: normal; }
-  .hits .num { width: auto; }
-  .hits td:last-child { grid-column: 1 / -1; color: var(--soft); }
+  .hits tbody th { white-space: normal; overflow-wrap: normal; }
+  .hits :is(.num, .spread) { width: auto; }
+  .hits :is(th, td):last-child { grid-column: 1 / -1; color: var(--soft); }
 }
 /* The PDF file is made for paper. This is for those who print the page itself. */
 @page { margin: 16mm 14mm; }
+@media (max-width: 22rem) {
+  .ask { --big: 1.3125rem; }
+  .hits { --picture: 7rem; }
+  .hits .dots { --dot: 0.5625rem; }
+}
 @media print {
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   html { font-size: 80%; }

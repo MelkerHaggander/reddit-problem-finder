@@ -14,7 +14,7 @@
       <p class="error">{{ m.icon('stop') }}{{ d.problem }}</p>
       {% if d.left_out %}<p class="hint">{{ t('data.left_out', what=d.left_out) }}</p>{% endif %}
       {% else %}
-      <p class="hint">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</p>
+      <p class="hint">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period|prose }}{% endif %}</p>
       <p class="hint">{% for name in d.subs %}r/{{ name }}{% if not loop.last %}, {% endif %}{% endfor %}{% if d.more_subs %} {{ t('data.more_subs', n=d.more_subs) }}{% endif %}</p>
       {% if d.left_out %}<p class="hint">{{ t('data.left_out', what=d.left_out) }}</p>{% endif %}
       {% endif %}

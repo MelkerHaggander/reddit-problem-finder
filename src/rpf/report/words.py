@@ -23,9 +23,10 @@ class Loss:
     people: int
     # How many of them are at level 1, 2 and 3. Empty in reports from before it was saved.
     levels: list[int]
-    # The level that most of them state, as a number and in words.
+    # The level that most of them reach, as a number and in words, and the heading for those words.
     typical: int
     words: str
+    says: str
 
 
 # A problem and what it costs people, with None for every kind of loss that nobody mentions.
@@ -149,7 +150,8 @@ class Words:
     def _loss(self, part: SeverityPart) -> Loss:
         typical = figures.typical(part)
         name = _first_upper(self.t(f"{'loss' if i18n.has(f'loss.{part.dim}') else 'dim'}.{part.dim}"))
-        return Loss(name, part.people, part.levels, typical, self.t(f"level.{part.dim}.{typical}"))
+        says = self.t("report.most_say" if any(part.levels) else "report.on_average")
+        return Loss(name, part.people, part.levels, typical, self.t(f"level.{part.dim}.{typical}"), says)
 
     def unsaid(self, p: ProblemReport) -> str:
         """The kinds of loss that no text mentions. They are unknown, not zero."""
@@ -165,6 +167,10 @@ class Words:
             parts = {s.dim: s for s in p.severity_parts}
             rows.append((p, [self._loss(parts[d]) if d in parts and parts[d].people else None for d in IMPACT]))
         return [_first_upper(self.t(f"dim.{d}")) for d in IMPACT], rows
+
+    def lost_intro(self, rows: list[LossRow]) -> str:
+        known = any(any(loss.levels) for _, losses in rows for loss in losses if loss)
+        return self.t("report.lost_intro" if known else "report.lost_intro.average")
 
     def listing(self, items: list[str], word: str = "and") -> str:
         """a, b and c"""

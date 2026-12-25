@@ -357,7 +357,7 @@ def _overview(ranked: list[ProblemReport], words: Words) -> Iterator[Block]:
     columns, rows = words.what_is_lost(ranked)
     if len(rows) > 1:
         yield Heading(3, t("report.lost"))
-        yield Para(t("report.lost_intro"), "intro")
+        yield Para(words.lost_intro(rows), "intro")
         yield Table(
             [t("report.problem"), *columns],
             [
@@ -448,7 +448,7 @@ def _portrait(p: ProblemReport, words: Words) -> Portrait:
         else:
             picture = Bar(figures.segments(counted, p.authors))
         rows.append([Name(loss.name), People(words.n(loss.people), picture, words.n(most)), loss.words])
-    columns = [t("report.loss"), t("report.people"), t("report.most_say")]
+    columns = [t("report.loss"), t("report.people"), losses[0].says if losses else ""]
     return Portrait(
         p.id, figures.people(p) if known else _crowd(p.authors, p.pods, size, p.authors), size, words.frequency_line(p),
         " ".join(words.frequency_details(p)), facts, t("report.hits"),

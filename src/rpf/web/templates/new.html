@@ -95,7 +95,7 @@
       {% set ready = datasets|selectattr('status', 'equalto', 'ready')|list %}
       {% for d in ready %}
       <label class="cell choice"><input type="checkbox" name="datasets" value="{{ d.id }}"{% if d.id in v.datasets %} checked{% endif %}>
-        <span>{{ d.name }} <span class="hint">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period }}{% endif %}</span></span></label>
+        <span>{{ d.name }} <span class="hint">{{ d.posts }}, {{ d.comments }}{% if d.period %}, {{ d.period|prose }}{% endif %}</span></span></label>
       {% endfor %}
       <div class="cell">
         <p>{% if not ready %}{{ t('source.none') }}{% endif %}</p>

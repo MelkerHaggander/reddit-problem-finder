@@ -55,10 +55,11 @@ def level(p: ProblemReport, quote: Quote) -> int | None:
 
 
 def typical(part: SeverityPart) -> int:
-    """The level that most people state. The higher one when two are equally common."""
-    if not any(part.levels):
-        return round(part.level or 0)
-    return max((n, level) for level, n in enumerate(part.levels, 1))[1]
+    """The highest level that more than half of the people reach. The average one if only that was saved."""
+    for least in (3, 2, 1):
+        if 2 * sum(part.levels[least - 1 :]) > sum(part.levels):
+            return least
+    return round(part.level or 0)
 
 
 def voices(p: ProblemReport) -> tuple[dict[str, list[Quote]], list[Quote]]:

@@ -62,6 +62,8 @@ The pictures in the report show the counted people themselves.
 
 The colour shows only what people lose. The severity score also counts how lasting the problem is and how it feels.
 
+"Most say at least" in the tables is the highest level that more than half of the people reach. If two of four lose large sums, one noticeable sums and one small sums, the table says noticeable sums.
+
 ## Rank
 
 Score = evidence factor · (weights · scores). Consequences = share of the people who name a concrete consequence or a loss of level 2 or more. Spread = 60 % discussions (logarithmic) and 40 % share of the read subreddits.

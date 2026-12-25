@@ -79,7 +79,7 @@
 {% set rows = w.losses(p) %}
 {% if rows %}
 <table>
-  <thead><tr><th scope="col">{{ w.t('report.loss') }}</th><th scope="col" colspan="2">{{ w.t('report.people') }}</th><th scope="col">{{ w.t('report.most_say') }}</th></tr></thead>
+  <thead><tr><th scope="col">{{ w.t('report.loss') }}</th><th scope="col" colspan="2">{{ w.t('report.people') }}</th><th scope="col">{{ rows[0].says }}</th></tr></thead>
   <tbody>
   {% for row in rows %}
   <tr><th scope="row">{{ row.name }}</th><td class="num">{{ w.n(row.people) }}</td>
@@ -246,7 +246,7 @@
     <div class="tile"><h3>{{ w.t('report.know_first') }}</h3>{{ points(w.know_first()) }}</div>
   </div>
   <h3>{{ w.t('fact.assignment') }}</h3>
-  <dl class="sheet">{% for label, value in w.facts() %}<div><dt>{{ label }}</dt><dd>{{ value|prose }}</dd></div>{% endfor %}<div><dt>{{ w.t('fact.made') }}</dt><dd>{{ w.kind() }}. {{ w.t('report.created', date=r.created) }}.</dd></div></dl>
+  <dl class="sheet">{% for label, value in w.facts() %}<div><dt>{{ label }}</dt><dd>{{ value|prose }}</dd></div>{% endfor %}<div><dt>{{ w.t('fact.made') }}</dt><dd>{{ w.kind() }}. {{ w.t('report.created', date=r.created)|prose }}.</dd></div></dl>
 </section>
 
 {% if ranked %}
@@ -277,12 +277,12 @@
   {% set names, rows = w.what_is_lost(ranked) %}
   {% if rows|length > 1 %}
   <h3>{{ w.t('report.lost') }}</h3>
-  <p class="hint">{{ w.t('report.lost_intro') }}</p>
+  <p class="hint">{{ w.lost_intro(rows) }}</p>
   <div class="scroll" tabindex="0" role="group" aria-label="{{ w.t('report.lost') }}">
   <table class="lost">
     <thead><tr><th scope="col">{{ w.t('report.problem') }}</th>{% for name in names %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
     <tbody>{% for p, losses in rows %}<tr><th scope="row"><a href="#{{ p.id }}">{{ p.title }}</a></th>
-      {% for loss in losses %}<td>{% if loss %}<span class="level l{{ loss.typical }}" title="{{ loss.words }}">{{ w.n(loss.people) }}</span><span class="hidden"> {{ loss.words }}</span>{% endif %}</td>{% endfor %}</tr>
+      {% for loss in losses %}<td>{% if loss %}<span class="level l{{ loss.typical }}" title="{{ loss.says }} {{ loss.words }}">{{ w.n(loss.people) }}</span><span class="hidden">. {{ loss.says }} {{ loss.words }}</span>{% endif %}</td>{% endfor %}</tr>
     {% endfor %}</tbody>
   </table>
   </div>

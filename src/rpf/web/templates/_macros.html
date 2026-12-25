@@ -58,11 +58,12 @@
 </span>
 {% endmacro %}
 
-{# A question before something is deleted. Opens in place and works without scripts. #}
+{# A question before something is deleted. It floats over the list and works without scripts. #}
 {% macro confirm(action, label, name, text, yes) %}
 <details class="confirm">
   <summary>{{ label }}<span class="hidden"> {{ name }}</span></summary>
   <form method="post" action="{{ action }}">
+    <p class="whom">{{ name }}</p>
     <p>{{ text }}</p>
     <button class="danger">{{ yes }}</button>
   </form>
