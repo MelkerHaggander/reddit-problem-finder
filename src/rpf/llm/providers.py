@@ -116,11 +116,15 @@ _CREDIT = re.compile(
     r"|payment required",
     re.I,
 )
+# Gemini answers 400 and OVHcloud 403 to a key they do not know. The others answer 401.
+_BAD_KEY = re.compile(
+    r"authentication failed|(in)?valid api.?key|incorrect api.?key|api.?key (not valid|expired)", re.I
+)
 _BROKEN_SCHEMA = re.compile(r"json_validate_failed|does not match the expected schema|failed to generate json", re.I)
 
 
 def classify_status(status: int, message: str) -> ErrorKind:
-    if status == 401:
+    if status == 401 or (status in (400, 403) and _BAD_KEY.search(message)):
         return "auth"
     if status == 402 or (status in (400, 403, 429) and _CREDIT.search(message)):
         return "credit"
@@ -182,9 +186,7 @@ class OpenAIAdapter:
             raise ProviderError("network", type(exc).__name__) from None
         if response.status_code != 200:
             message = _error_text(response).replace(self._key, "***")
-            kind = classify_status(response.status_code, message)
-            # Gemini answers 400 to a key it does not know.
-            raise ProviderError("auth" if kind == "request" else kind, message, status=response.status_code)
+            raise ProviderError(classify_status(response.status_code, message), message, status=response.status_code)
         return True
 
     def _body(self, model_id: str, model: Model, request: LLMRequest) -> dict[str, Any]:

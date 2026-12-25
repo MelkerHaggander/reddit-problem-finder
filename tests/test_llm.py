@@ -106,6 +106,9 @@ def test_schema_is_strict_and_flat():
     ("response", "reason"),
     [
         (error(401, "bad key sk-secret-123"), "auth"),
+        # What Gemini and OVHcloud answered to a made-up key on 2026-12-25.
+        (httpx.Response(400, json=[{"error": {"code": 400, "message": "Please pass a valid API key"}}]), "auth"),
+        (error(403, "Forbidden: authentication failed.  Please generate a new one at https://kepler.ai"), "auth"),
         (error(403), "permission"),
         (error(404), "model"),
         (error(402), "credit"),

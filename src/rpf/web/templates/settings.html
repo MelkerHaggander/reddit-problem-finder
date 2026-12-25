@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m %}
 {% block title %}{{ t('nav.settings') }}{% endblock %}
+{# What the user typed when it could not be saved, otherwise what is saved. Keys never come back this way. #}
+{% macro was(name, stored) %}{{ typed.get(name, stored|plain) }}{% endmacro %}
 {% macro saved_line(name) %}{% if saved == name %}<p class="ok" role="status">{{ t('settings.saved') }}</p>{% endif %}{% endmacro %}
 {% macro key_line(key, name) %}
 {% if key.place == 'env' %}<p class="hint">{{ t('settings.key.env', name=key.env) }}</p>
@@ -75,12 +77,12 @@
       <div class="field">
         <label for="budget_usd">{{ t('settings.budget') }}</label>
         <p class="hint">{{ t('settings.budget.hint') }}</p>
-        <input class="short" id="budget_usd" name="budget_usd" value="{{ s.budget_usd|plain }}" inputmode="decimal">
+        <input class="short" id="budget_usd" name="budget_usd" value="{{ was('budget_usd', s.budget_usd) }}" inputmode="decimal">
       </div>
       <div class="field">
         <label for="parallel_calls">{{ t('settings.parallel') }}</label>
         <p class="hint">{{ t('settings.parallel.hint') }}</p>
-        <input class="short" id="parallel_calls" name="parallel_calls" value="{{ s.parallel_calls }}" inputmode="numeric">
+        <input class="short" id="parallel_calls" name="parallel_calls" value="{{ was('parallel_calls', s.parallel_calls) }}" inputmode="numeric">
       </div>
     </div>
     {% for p in providers if p.chosen %}
@@ -89,7 +91,7 @@
       <p class="hint">{{ t('settings.rates.hint') }}</p>
       <div class="grid4">
         {% for name in ('rpm', 'rpd', 'tpm', 'tpd') %}
-        <div><label for="limit_{{ name }}">{{ t('settings.' ~ name) }}</label><input id="limit_{{ name }}" name="limit_{{ name }}" value="{{ p.limits[name] or '' }}" inputmode="numeric"></div>
+        <div><label for="limit_{{ name }}">{{ t('settings.' ~ name) }}</label><input id="limit_{{ name }}" name="limit_{{ name }}" value="{{ was('limit_' ~ name, p.limits[name] or '') }}" inputmode="numeric"></div>
         {% endfor %}
       </div>
     </fieldset>
@@ -126,14 +128,17 @@
     {% set c = s.custom %}
     <div class="pair">
       {% for name, value in (('name', c.name if c), ('model_id', c.model_id if c)) %}
-      <div class="field"><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ value or '' }}" spellcheck="false" autocapitalize="none"></div>
+      <div class="field"><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ was('custom_' ~ name, value or '') }}" spellcheck="false" autocapitalize="none"></div>
       {% endfor %}
     </div>
-    <div class="field"><label for="custom_base_url">{{ t('settings.custom.base_url') }}</label><p class="hint">{{ t('settings.custom.base_url.hint') }}</p><input id="custom_base_url" name="custom_base_url" value="{{ c.base_url if c }}" inputmode="url" spellcheck="false" autocapitalize="none"></div>
-    <div class="grid4">
-      {% for name, value in (('price_in', c.price_in if c else ''), ('price_out', c.price_out if c else ''), ('context', c.context if c else 128000), ('max_out', c.max_out if c else 16000)) %}
-      <div><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ value }}" inputmode="decimal"></div>
-      {% endfor %}
+    <div class="field"><label for="custom_base_url">{{ t('settings.custom.base_url') }}</label><p class="hint">{{ t('settings.custom.base_url.hint') }}</p><input id="custom_base_url" name="custom_base_url" value="{{ was('custom_base_url', c.base_url if c else '') }}" inputmode="url" spellcheck="false" autocapitalize="none"></div>
+    <div class="field">
+      <p class="hint">{{ t('settings.custom.units') }}</p>
+      <div class="grid4">
+        {% for name, value in (('price_in', c.price_in if c else ''), ('price_out', c.price_out if c else ''), ('context', c.context if c else 128000), ('max_out', c.max_out if c else 16000)) %}
+        <div><label for="custom_{{ name }}">{{ t('settings.custom.' ~ name) }}</label><input id="custom_{{ name }}" name="custom_{{ name }}" value="{{ was('custom_' ~ name, value) }}" inputmode="decimal"></div>
+        {% endfor %}
+      </div>
     </div>
     {{ m.error(t, errors, 'custom') }}
     <button class="primary">{{ t('settings.save') }}</button>
@@ -144,11 +149,11 @@
   <h2>{{ t('settings.privacy') }}</h2>
   {{ saved_line('privacy') }}
   <form method="post" action="/settings/privacy" class="sheet fields">
-    <label class="option"><input type="checkbox" name="keep_texts" value="1"{% if s.keep_texts %} checked{% endif %}> <span>{{ t('settings.keep_texts') }}</span></label>
+    <label class="option"><input type="checkbox" name="keep_texts" value="1"{% if ('keep_texts' in typed if 'api_cache_days' in typed else s.keep_texts) %} checked{% endif %}> <span>{{ t('settings.keep_texts') }}</span></label>
     <div class="field">
       <label for="api_cache_days">{{ t('settings.api_days') }}</label>
       <p class="hint">{{ t('settings.api_days.hint') }}</p>
-      <input class="short" id="api_cache_days" name="api_cache_days" value="{{ s.api_cache_days }}" inputmode="numeric">
+      <input class="short" id="api_cache_days" name="api_cache_days" value="{{ was('api_cache_days', s.api_cache_days) }}" inputmode="numeric">
     </div>
     {{ m.error(t, errors, 'privacy') }}
     <button class="primary">{{ t('settings.save') }}</button>

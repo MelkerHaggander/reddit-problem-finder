@@ -9,7 +9,7 @@
     {% if n.action == 'budget' %}
     <form method="post" action="/analyses/{{ run.id }}/resume" class="row">
       <label class="inline" for="new_budget">{{ t('pause.new_budget') }}</label>
-      <input class="short" id="new_budget" name="budget_usd" value="{{ n.suggest }}" inputmode="decimal">
+      <input class="short" id="new_budget" name="budget_usd" value="{{ n.suggest|plain }}" inputmode="decimal">
       <button class="primary">{{ t('pause.raise') }}</button>
     </form>
     {% elif n.action == 'again' %}

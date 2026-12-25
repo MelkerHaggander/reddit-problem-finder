@@ -3,6 +3,7 @@
 #
 # claims: [section, kind, authors, Swedish, English]. kind: o observation, i interpretation, h hypothesis.
 # A star after the kind means that the sources support the claim only in part.
+# A name stands for the writer's first text about the problem, and a name with a plus for all of them.
 
 plan:
   area: administrative work in nursing
@@ -75,13 +76,14 @@ problems:
     title: ["Samma uppgift skrivs på flera ställen", "The same data is written in several places"]
     definition: ["Sjuksköterskor måste föra in samma uppgifter på papper, i journalen och i flera formulär.", "Nurses have to enter the same data on paper, in the record and in several forms."]
     claims:
-      - [description, o, a1 a2 s1, "Sjuksköterskor skriver samma uppgifter på flera ställen under ett pass, till exempel på papper och i journalen.", "Nurses write the same data in several places during a shift, for example on paper and in the record."]
-      - [description, i, a3 a37 a61, "Nya rutiner och verktyg läggs till utan att de gamla tas bort.", "New routines and tools are added without removing the old ones."]
+      - [description, o, a1+ a2 s1, "Sjuksköterskor skriver samma uppgifter på flera ställen under ett pass, till exempel på papper och i journalen.", "Nurses write the same data in several places during a shift, for example on paper and in the record."]
+      - [description, i, a37 a61, "Nya rutiner och verktyg läggs till utan att de gamla tas bort.", "New routines and tools are added without removing the old ones."]
       - [arises, o, a38 s2, "Uppgifterna finns i system som inte är kopplade, så de måste skrivas om för hand.", "The data sits in systems that are not connected, so it has to be retyped by hand."]
       - [who, o, a1 s1, "Sjuksköterskor på vårdavdelningar.", "Nurses on hospital wards."]
       - [situations, o, a1 a2 s1, "Mätvärden skrivs både vid sängen och i journalen varje pass.", "Vital signs are written both at the bedside and in the record every shift."]
       - [situations, o, a60, "En skribent fyllde i vikt, längd och allergier fyra gånger under samma inskrivning.", "One writer filled in weight, height and allergies four times during the same admission."]
       - [causes, o, a1, "En skribent uppger att ledningen vill ha papper som reserv.", "One writer says that management wants paper as a backup."]
+      - [causes, o, a3, "En avdelning tog tillbaka pappret efter det första avbrottet.", "One ward brought paper back after the first outage."]
       - [causes, o, a37, "En skribent säger att varje granskning lägger till ett formulär och att inget tas bort.", "One writer says that every audit adds a form and that none is ever removed."]
       - [short_term, o, a2, "Siffror kan bli fel när samma värde skrivs för tredje gången.", "Numbers can get swapped when the same value is written for the third time."]
       - [short_term, i, a50 s19, "Tiden vid tangentbordet tränger undan tiden med patienterna.", "Time at the keyboard displaces time with patients."]
@@ -109,7 +111,7 @@ problems:
       - [short_term, o, a8, "Mindre tid med familjen på kvällen.", "Less time with the family in the evening."]
       - [short_term, o, a9 a52 s5, "Tiden efter passet blir obetald.", "The time after the shift goes unpaid."]
       - [long_term, o, a53, "En skribent gick ner till deltid på grund av kvällarna.", "One writer went part time because of the evenings."]
-      - [long_term, i*, a8 a43, "Sena kvällar blir det normala.", "Late evenings become normal."]
+      - [long_term, i*, a8+ a43, "Sena kvällar blir det normala.", "Late evenings become normal."]
       - [coping, o, a9, "Anteckningar skrivs hemma trots att det inte är tillåtet.", "Notes are written at home although it is not allowed."]
       - [solutions, o, a10, "En chef rådde till bättre planering av tiden.", "A manager advised better time management."]
       - [shortcomings, i, a10, "Rådet ändrar inte att det är för många patienter per person.", "The advice does not change that there are too many patients per person."]

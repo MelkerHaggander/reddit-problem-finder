@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import io
 import json
 import re
@@ -276,6 +277,12 @@ def test_upload_import_and_delete(browser, engine):
     assert not list((paths.home() / "datasets").glob("*.db"))
 
 
+def test_an_import_with_an_error_keeps_what_was_typed(browser):
+    form = {"paths": "/no/such/<file>.jsonl", "subs": "nursing, Teachers"}
+    page = browser.post("/data/import", data=form).text
+    assert typed(page, "subs") == "nursing, Teachers" and "/no/such/&lt;file&gt;.jsonl</textarea>" in page
+
+
 def test_imports_need_rights_and_a_real_file(browser, engine, tmp_path):
     answer = browser.post("/data/import", data={"paths": str(tmp_path / "gone.jsonl")})
     assert answer.status_code == 422
@@ -337,6 +344,33 @@ def test_limits_and_own_provider(browser, engine):
     assert load_settings(engine.app).custom.price_in == 0.1
     answer = browser.post("/settings/custom", data={**own, "custom_base_url": "http://localhost:11434/v1"})
     assert answer.status_code == 422 and i18n.has("error.url_not_https")
+
+
+def typed(page: str, name: str) -> str:
+    return re.search(rf'<input[^>]* name="{name}"[^>]* value="([^"]*)"', page)[1]
+
+
+def test_what_was_typed_stays_when_it_cannot_be_saved(browser):
+    own = {
+        "custom_name": "My <own>", "custom_base_url": "http://api.example.com/v1", "custom_model_id": "m-1",
+        "custom_price_in": "0,1", "custom_price_out": "x",
+    }  # fmt: skip
+    page = browser.post("/settings/custom", data=own).text
+    assert {name: html.unescape(typed(page, name)) for name in own} == own and "<own>" not in page
+    page = browser.post("/settings/limits", data={"budget_usd": "abc", "parallel_calls": "3"}).text
+    assert (typed(page, "budget_usd"), typed(page, "parallel_calls")) == ("abc", "3")
+    page = browser.post("/settings/privacy", data={"api_cache_days": "99", "keep_texts": "1"}).text
+    assert typed(page, "api_cache_days") == "99" and re.search(r'name="keep_texts" value="1" checked', page)
+    page = browser.post("/settings/ai", data={"provider": "openai", "key_openai": "sk secret"}).text
+    assert "sk secret" not in page
+
+
+def test_numbers_in_fields_are_written_as_the_user_would(browser):
+    browser.post("/settings/limits", data={"budget_usd": "0,75", "parallel_calls": "2"})
+    swedish = {"accept-language": "sv"}
+    assert typed(browser.get("/settings").text, "budget_usd") == "0.75"
+    assert typed(browser.get("/settings", headers=swedish).text, "budget_usd") == "0,75"
+    assert typed(browser.get("/", headers=swedish).text, "budget_usd") == "0,75"
 
 
 def test_a_new_address_needs_a_new_consent(browser, engine):

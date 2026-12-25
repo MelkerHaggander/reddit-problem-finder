@@ -17,7 +17,8 @@ from urllib.parse import parse_qs, quote
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, pass_context
+from jinja2.runtime import Context
 from starlette.datastructures import FormData, Headers, MutableHeaders
 from starlette.requests import ClientDisconnect
 
@@ -114,6 +115,15 @@ def _closed_door() -> Response:
     return HTMLResponse((HERE / "templates" / "closed.html").read_text(encoding="utf-8"), 403)
 
 
+@pass_context
+def _plain(context: Context, value: Any) -> Any:
+    """A number as the user would type it: 2.5, or 2,5 in Swedish."""
+    if not isinstance(value, float):
+        return value
+    text = f"{value:g}"
+    return text.replace(".", ",") if context["lang"] == "sv" else text
+
+
 async def _form(request: Request) -> FormData:
     return await request.form(max_files=0, max_fields=2000)
 
@@ -138,7 +148,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         loader=FileSystemLoader(HERE / "templates"), autoescape=True, undefined=StrictUndefined,
         trim_blocks=True, lstrip_blocks=True,
     )  # fmt: skip
-    templates.filters["plain"] = lambda value: f"{value:g}" if isinstance(value, float) else value
+    templates.filters["plain"] = _plain
     templates.globals.update(version=__version__, split_quote=split_quote, SECTIONS=SECTIONS, OVERALL=OVERALL)
 
     # Helpers -----------------------------------------------------------------------------------------------
@@ -305,10 +315,12 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     def data(request: Request) -> Response:
         return data_page(request, {})
 
-    def data_page(request: Request, errors: dict[str, str], status: int = 200, typed: str = "") -> HTMLResponse:
+    def data_page(
+        request: Request, errors: dict[str, str], status: int = 200, typed: FormData | None = None
+    ) -> HTMLResponse:
         found = views.datasets(db, language(request))
         return page(
-            request, "data.html", status, datasets=found, errors=errors, typed=typed,
+            request, "data.html", status, datasets=found, errors=errors, typed=typed or {},
             importing=any(d["status"] == "importing" for d in found),
         )  # fmt: skip
 
@@ -365,7 +377,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         if not all(subs):
             errors["subs"] = "bad_subreddit"
         if errors:
-            return data_page(request, errors, 422, str(form.get("paths", "")))
+            return data_page(request, errors, 422, form)
         importer.start(files, subs, own)
         return go("/data")
 
@@ -381,17 +393,19 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     def settings_page(request: Request) -> Response:
         return show_settings(request, load_settings(db), {})
 
-    def show_settings(request: Request, settings: Settings, errors: dict[str, str], status: int = 200) -> HTMLResponse:
+    def show_settings(
+        request: Request, settings: Settings, errors: dict[str, str], status: int = 200, typed: FormData | None = None
+    ) -> HTMLResponse:
         lang = language(request)
         saved, tested = request.query_params.get("saved", ""), request.query_params.get("tested", "")
         return page(
-            request, "settings.html", status, s=settings, errors=errors, saved=saved, tested=tested,
+            request, "settings.html", status, s=settings, errors=errors, typed=typed or {}, saved=saved, tested=tested,
             providers=views.providers(db, settings, keys, lang), reddit=views.reddit_state(settings, keys),
             checked=settings.registry().checked, folder=str(home()),
         )  # fmt: skip
 
-    def refuse(request: Request, settings: Settings, field: str, code: str) -> HTMLResponse:
-        return show_settings(request, settings, {field: code}, 422)
+    def refuse(request: Request, settings: Settings, field: str, code: str, form: FormData) -> HTMLResponse:
+        return show_settings(request, settings, {field: code}, 422, form)
 
     @app.post("/settings/ai")
     def save_ai(request: Request, form: Form) -> Response:
@@ -399,7 +413,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         chosen = str(form.get("provider", ""))
         provider = settings.registry().providers.get(chosen)
         if provider is None:
-            return refuse(request, settings, "provider", "bad_value")
+            return refuse(request, settings, "provider", "bad_value", form)
         settings.provider = chosen
         for role in ("bulk", "strong"):
             wanted = str(form.get(f"{role}_{chosen}", ""))
@@ -413,7 +427,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         save_settings(db, settings)
         if key := str(form.get(f"key_{chosen}", "")).strip():
             if re.search(r"\s", key) or len(key) < 8:
-                return refuse(request, settings, f"key_{chosen}", "bad_key")
+                return refuse(request, settings, f"key_{chosen}", "bad_key", form)
             keys.set(chosen, key)
         return test_key(chosen) if form.get("test") else go("/settings?saved=ai#ai")
 
@@ -450,9 +464,9 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
             changed = Settings.model_validate({**settings.model_dump(), "budget_usd": budget, "parallel_calls": calls})
             limits = forms.read_limits(form)
         except ValueError:
-            return refuse(request, settings, "limits", "bad_limit")
+            return refuse(request, settings, "limits", "bad_limit", form)
         if budget <= 0:
-            return refuse(request, settings, "limits", "bad_limit")
+            return refuse(request, settings, "limits", "bad_limit", form)
         provider_id = settings.model_ref("bulk").provider_id
         builtin = Settings(custom=settings.custom).registry().providers[provider_id].limits
         changed.limits.pop(provider_id, None)
@@ -467,7 +481,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         try:
             settings.custom = forms.read_custom(form)
         except ValueError as exc:
-            return refuse(request, settings, "custom", str(exc))
+            return refuse(request, settings, "custom", str(exc), form)
         if settings.custom is None and settings.provider == "custom":
             settings.provider = "anthropic"
         # A new address is a new recipient, so an earlier consent does not cover it.
@@ -490,7 +504,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         settings = load_settings(db)
         days = forms.number(str(form.get("api_cache_days", "")))
         if not days.isdigit() or int(days) > 30:
-            return refuse(request, settings, "privacy", "bad_days")
+            return refuse(request, settings, "privacy", "bad_days", form)
         settings.api_cache_days, settings.keep_texts = int(days), bool(form.get("keep_texts"))
         save_settings(db, settings)
         return go("/settings?saved=privacy#privacy")

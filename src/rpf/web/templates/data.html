@@ -18,18 +18,18 @@
         <input type="file" id="files" multiple aria-describedby="files-hint">
       </div>
       {# Open for those who browse without scripts, since the file field needs one. #}
-      <details open{% if not typed and errors.get('paths') != 'path_missing' %} data-js-closed{% endif %}>
+      <details open{% if not typed.get('paths') and errors.get('paths') != 'path_missing' %} data-js-closed{% endif %}>
         <summary>{{ t('data.paths') }}</summary>
         <p class="hint" id="paths-hint">{{ t('data.paths.hint') }}</p>
-        <textarea id="paths" name="paths" rows="2" spellcheck="false" autocapitalize="none" aria-label="{{ t('data.paths') }}" {{ m.describe(errors, 'paths', true) }}>{{ typed }}</textarea>
+        <textarea id="paths" name="paths" rows="2" spellcheck="false" autocapitalize="none" aria-label="{{ t('data.paths') }}" {{ m.describe(errors, 'paths', true) }}>{{ typed.get('paths', '') }}</textarea>
       </details>
       {{ m.error(t, errors, 'paths') }}
     </div>
     {% call m.field(t, errors, 'subs', t('data.subs'), t('need.optional'), t('data.subs.hint')) %}
-    <input id="subs" name="subs" autocapitalize="none" spellcheck="false" {{ m.describe(errors, 'subs', true) }}>
+    <input id="subs" name="subs" value="{{ typed.get('subs', '') }}" autocapitalize="none" spellcheck="false" {{ m.describe(errors, 'subs', true) }}>
     {% endcall %}
     <div class="field{{ ' bad' if errors.get('rights') }}">
-      <label class="option"><input type="checkbox" name="rights" id="rights" value="1" {{ m.describe(errors, 'rights') }}> <span>{{ t('data.rights') }}</span></label>
+      <label class="option"><input type="checkbox" name="rights" id="rights" value="1" required {{ m.describe(errors, 'rights') }}> <span>{{ t('data.rights') }}</span></label>
       {{ m.error(t, errors, 'rights') }}
     </div>
     <div class="row">

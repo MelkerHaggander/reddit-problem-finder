@@ -268,9 +268,11 @@ class Writer(FPDF):
         runs: list[Run] = [(line.text + " ", BODY)]
         if line.mark:
             runs.append((f"({line.mark}) ", replace(SMALL, size=8.5)))
-        for ref in line.refs:
+        for number, ref in enumerate(line.refs, 1):
             target = self.anchor(f"{owner}-{ref}" if owner else ref)
-            runs.append((f"{ref} ", Style(size=7.5, bold=True, color=PEN, link=target)))
+            # The commas keep 1, 11 and 8 from being read as 1118.
+            comma = "," if number < len(line.refs) else ""
+            runs.append((f"{ref}{comma} ", Style(size=7.5, bold=True, color=PEN, link=target)))
         return runs
 
     def _quote(self, quote: Quote, owner: str) -> None:
@@ -300,6 +302,12 @@ class Writer(FPDF):
         widths = [w * scale for w in table.widths]
         head = Style(size=7.5, bold=True, color=MUTED)
         cell = Style(size=8.5)
+        for i, name in enumerate(table.columns):
+            # Room for the longest word of the heading, in any language. The widest column gives it.
+            missing = max((self._width(head, word) for word in name.split()), default=0) + 3.1 - widths[i]
+            if missing > 0:
+                widths[widths.index(max(widths))] -= missing
+                widths[i] += missing
 
         def row(values: list[str], style: Style, target: str = "", anchor: str = "") -> None:
             wrapped = []

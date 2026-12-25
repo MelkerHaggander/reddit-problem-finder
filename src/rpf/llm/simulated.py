@@ -192,12 +192,16 @@ class SimulatedAdapter:
         key = self._titles().get(context["problem"]["title"], "double")
         key = key if key in answers()["problems"] else "double"
         source = answers()["problems"][key]
-        by: dict[str, list[str]] = {}
-        for item in context["evidence"]:
-            by.setdefault(_by_statement()[item["statement"]]["by"], []).append(item["id"])
+        evidence = {item["statement"]: item["id"] for item in context["evidence"]}
+        by: dict[str, list[str | None]] = {}
+        for statement, row in _by_statement().items():
+            if row["p"] == key:
+                by.setdefault(row["by"], []).append(evidence.get(statement))
         claims = []
         for section, kind, authors, *texts in source["claims"]:
-            ids = [i for a in authors.split() for i in by.get(a, [])]
+            # A name stands for the writer's first text about the problem, and a name with a plus for all of them.
+            cited = [by.get(a.rstrip("+"), [])[: None if a.endswith("+") else 1] for a in authors.split()]
+            ids = [i for some in cited for i in some if i]
             if ids:
                 claims.append({"section": section, "text": texts[at], "evidence": ids, "kind": KIND[kind[0]]})
         return {"claims": claims, "missing": [m[at] for m in source["missing"]]}

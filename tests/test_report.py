@@ -13,7 +13,7 @@ from rpf import i18n
 from rpf.db import APP_SCHEMA, Db
 from rpf.models import Claim, Quote, Report
 from rpf.report.markdown import bold, markdown
-from rpf.report.pdf import pdf
+from rpf.report.pdf import Writer, pdf
 from rpf.report.words import SECTIONS, Words, split_quote
 from rpf.sources.demo import demo_request
 from tests.helpers import Model, file_request, import_demo, ready_for_files, run, start_engine
@@ -202,6 +202,23 @@ def test_markdown_from_strangers_stays_text(reports):
 )
 def test_bold_words_in_markdown_keep_the_text_as_it_was(parts, expected):
     assert bold(*parts) == expected
+
+
+def test_no_word_is_cut_in_a_narrow_pdf_column(reports, monkeypatch):
+    whole = Writer.wrap
+    cut = set()
+
+    def wrap(self, runs, width):
+        runs = list(runs)
+        lines = whole(self, runs, width)
+        words = {word for text, style in runs for word in self._clean(style.font, text).split()}
+        cut.update({word.strip() for line in lines for word, _, _ in line} - words - {""})
+        return lines
+
+    monkeypatch.setattr(Writer, "wrap", wrap)
+    for report in reports.values():
+        pdf(report)
+    assert cut == set()
 
 
 def test_pdf_copes_with_any_character(reports):
