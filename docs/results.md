@@ -160,8 +160,11 @@ Checked on 2026-12-25 with version 1.1.0 and the demo's texts.
 | Rules for accessibility (axe-core 4.14.1): 15 pages, each in light and dark and at 1,280 and 390 pixels | No faults |
 | Contrast of every text on 12 of these pages, in the same four looks | All above the limit of WCAG AA |
 | 8 pages at 11 widths from 320 to 1,920 pixels | Nothing outside the page, cut off or on top of something else |
+| Words and dates on 14 pages at 5 widths from 320 to 1,280 pixels | None broken without a hyphen, except names of files and folders |
 
 Only tried in Chromium, which Chrome and Edge are built on. Not tried in Firefox or Safari, or with a screen reader.
+
+[Mozilla's table of browser support](https://github.com/mdn/browser-compat-data) (8.1.14) says that Firefox and Safari know every style that shapes the pages on screen. Fields that grow with their text need Firefox 152 or Safari 26.2. In older versions they keep a fixed width, which was tried.
 
 ## Not measured
 
