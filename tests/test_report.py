@@ -523,6 +523,14 @@ def test_no_word_is_cut_in_a_narrow_pdf_column(reports, monkeypatch):
     assert cut == set()
 
 
+@pytest.mark.parametrize("number", ["1\u00a0034", "1\u00a0111", "620\u00a0175", "11\u00a0111\u00a0111", "1,1"])
+def test_a_number_is_never_cut_in_a_pdf_table(reports, number):
+    # Digits of equal width take more room than the usual ones, most of all the figure one.
+    writer = Writer(reports["discover-en"], Words(reports["discover-en"]))
+    rows = [writer._table(d.Table(["Forum", "Read"], [["a", text]], {0: 1}, {1}), 120)[1] for text in ("7", number)]
+    assert rows[0].height == rows[1].height
+
+
 def test_a_word_wider_than_its_column_is_cut_with_a_hyphen(reports):
     words = Words(reports["discover-en"])
     writer = Writer(reports["discover-en"], words)

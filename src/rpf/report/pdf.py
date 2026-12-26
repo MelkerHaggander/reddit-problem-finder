@@ -493,7 +493,7 @@ class Writer(Paper):
         """The width of a cell on a single line."""
         match cell:
             case str():
-                return self._width(look, cell)
+                return max(self._width(look, cell), self._width(self.even(cell, look), cell))
             case d.Name(text) | d.Aside(text):
                 return self._width(replace(look, font="bold"), text)
             case d.Level(people):

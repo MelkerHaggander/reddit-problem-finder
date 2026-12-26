@@ -478,7 +478,8 @@ tbody th { font-size: inherit; color: inherit; vertical-align: top; font-weight:
 .report .more .icon { color: inherit; }
 .more + .more { margin-top: 0.5rem; }
 .more > :is(.voices, .links, table) { margin: 1rem 0 0.75rem; }
-.links li { font-size: 0.875rem; overflow-wrap: anywhere; }
+.links { columns: 17rem; column-gap: 2.5rem; }
+.links li { font-size: 0.875rem; overflow-wrap: anywhere; padding: 0.1875rem 0; break-inside: avoid; }
 .chart { margin-top: 1rem; }
 .chart > svg { display: block; max-width: 100%; overflow: visible; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 .chart text { fill: var(--soft); }
@@ -564,6 +565,7 @@ tbody th { font-size: inherit; color: inherit; vertical-align: top; font-weight:
   .hits :is(th, td) { padding: 0; border: 0; }
   .hits tbody th { white-space: normal; overflow-wrap: normal; }
   .hits :is(.num, .spread) { width: auto; }
+  .hits .dots { flex-wrap: wrap; height: auto; min-height: 1.375rem; }
   .hits :is(th, td):last-child { grid-column: 1 / -1; color: var(--soft); }
 }
 /* The PDF file is made for paper. This is for those who print the page itself. */
