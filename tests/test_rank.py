@@ -60,6 +60,19 @@ def test_a_large_site_does_not_decide_what_is_common():
     assert r.balanced(0, {}, read) == 0
 
 
+def test_a_person_in_two_forums_on_one_site_is_one_person_there():
+    base = {
+        "read": 300, "read_by_month": {}, "read_by_sub": {"cars@x": 100, "vent@x": 100, "forum": 100},
+        "sites": {"cars@x": "x", "vent@x": "x", "forum": "forum"},
+    }  # fmt: skip
+    twice = r.measure(
+        [row(1, "a", "t1", sub="cars@x"), row(2, "a", "t2", sub="vent@x"), row(3, "b", sub="forum")], base
+    )
+    once = r.measure([row(1, "a", "t1", sub="cars@x"), row(3, "b", sub="forum")], base)
+    assert twice["authors"] == once["authors"] == 2
+    assert twice["balanced"] == once["balanced"] == r.balanced(2, {"x": 1, "forum": 1}, {"x": 200, "forum": 100})
+
+
 @pytest.mark.parametrize("read", [{"a": 10_000, "b": 3}, {"a": 5000, "b": 400, "c": 40, "d": 1}, {"a": 50, "b": 50}])
 def test_a_lone_voice_on_a_small_site_stays_one_voice(read):
     for site in read:

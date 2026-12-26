@@ -8,6 +8,7 @@ import json
 import pytest
 import zstandard
 
+from rpf.sources import places
 from rpf.sources.datasets import create_dataset, import_files, open_dataset
 from rpf.sources.files import UnreadableFile, normalise, read_records
 from rpf.text.clean import content_hash, is_bot, looks_like_ad, scrub, tidy
@@ -115,6 +116,54 @@ def test_simple_csv_without_ids_is_marked_as_not_linkable(app_db, tmp_path):
     _, docs = load(app_db, path)
     (doc_id,) = docs
     assert doc_id.startswith("x_")
+
+
+def test_texts_from_another_forum_keep_their_own_addresses(app_db, tmp_path):
+    """They would otherwise get links to Reddit, which would be the wrong source."""
+    path = tmp_path / "export.csv"
+    path.write_text(
+        "forum,link,thread,title,body,author,date\n"
+        "familjeliv.example.se,https://familjeliv.example.se/t/7,,Sover aldrig,Vi vaknar sex gånger varje natt,Anna,2026-05-01\n"
+        "familjeliv.example.se,https://familjeliv.example.se/t/7#2,https://familjeliv.example.se/t/7,,Samma här i två år,Bo,2026-05-02\n"
+        "forum.example.org,,,Late again,My client never pays on time,Anna,2026-05-03\n",
+        encoding="utf-8",
+    )
+    stats, docs = load(app_db, path)
+    assert (stats.posts, stats.comments, stats.skipped) == (2, 1, 0)
+    first, reply = docs["familjeliv.example.se/t/7"], docs["familjeliv.example.se/t/7#2"]
+    assert reply["post_id"] == first["post_id"] == first["id"] and reply["body"] == "Samma här i två år"
+    assert places.link(first["sub"], first["post_id"], first["id"]) == "https://familjeliv.example.se/t/7"
+    assert places.label(first["sub"]) == "familjeliv.example.se"
+    other = next(d for d in docs.values() if d["sub"] == "forum.example.org")
+    assert places.link(other["sub"], other["post_id"], other["id"]) == ""
+    # The same name on two forums can be two people.
+    assert other["author"] != first["author"]
+
+
+def test_texts_from_another_forum_with_ids_but_no_addresses(app_db, tmp_path):
+    path = tmp_path / "export.jsonl"
+    common = {"forum": "https://forum.example.org/", "created_at": "2026-05-01T10:00:00Z"}
+    path.write_bytes(lines(
+        {**common, "id": 12, "title": "Late again", "text": "My client never pays on time", "author": "a"},
+        {**common, "id": 13, "thread": 12, "text": "Mine pays after two reminders", "author": "b"},
+        {**common, "id": 14, "thread": 12, "parent_id": 13, "text": "So does mine, every month", "author": "c"},
+    ))  # fmt: skip
+    _, docs = load(app_db, path)
+    first = next(d for d in docs.values() if d["title"])
+    assert len(docs) == 3 and {d["post_id"] for d in docs.values()} == {first["id"]}
+    assert all(not places.link(d["sub"], d["post_id"], d["id"]) for d in docs.values())
+    assert next(d for d in docs.values() if "So does" in d["body"])["parent_id"] in docs
+
+
+@pytest.mark.parametrize("record", [
+    {"forum": "nursing", "id": "abc1", "title": "Charting twice", "body": "We write everything twice"},
+    {"forum": "javascript:alert(1)", "title": "Charting twice", "body": "We write everything twice"},
+])  # fmt: skip
+def test_a_forum_without_an_address_is_not_guessed(app_db, tmp_path, record):
+    path = tmp_path / "export.jsonl"
+    path.write_bytes(lines(record))
+    stats, docs = load(app_db, path)
+    assert stats.skipped == 1 and not docs
 
 
 def test_filters_for_subreddit_and_time(app_db, tmp_path):

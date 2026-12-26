@@ -1,4 +1,5 @@
-"""Read Reddit data that the user already has: archive dumps, API listings, JSON, CSV and Reddit's own data export.
+"""Read texts that the user already has: Reddit archives, API listings, Reddit's own data export, and JSON or CSV from
+any forum.
 
 Files are streamed, so size does not matter for memory. Compression is detected from the content, not the name.
 """
@@ -7,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import io
 import json
 import re
@@ -18,10 +20,13 @@ from typing import Any, BinaryIO
 
 import zstandard
 
+from rpf.sources import places
+
 ZSTD_MAGIC, GZIP_MAGIC = b"\x28\xb5\x2f\xfd", b"\x1f\x8b"
 _ID = re.compile(r"[0-9a-z]{2,13}", re.I)
 _LINK_IDS = re.compile(r"/comments/([0-9a-z]+)(?:/[^/\s]*)?(?:/([0-9a-z]+))?", re.I)
 _LINK_SUB = re.compile(r"(?:^|/)r/([A-Za-z0-9_]{2,40})")
+_ADDRESS = re.compile(r"https?://([^\s/]+/\S*)", re.I)
 # One JSON text without line breaks may be this large. Larger files must be line based.
 MAX_WHOLE_JSON = 200 * 1024 * 1024
 
@@ -161,8 +166,45 @@ def _bare_id(value: Any) -> str:
     return text if _ID.fullmatch(text) else ""
 
 
+def _body(record: dict[str, Any], first: str) -> str:
+    body = record.get(first)
+    if body is None:
+        body = next((record[k] for k in ("body", "selftext", "text", "content") if record.get(k)), "")
+    return str(body or "")
+
+
+def _elsewhere(record: dict[str, Any], forum: str) -> dict[str, Any]:
+    """A text from another forum than Reddit. It is known by its own address, so that the report links to the right
+    place. Without one it is known by its id, with the mark x_ that says that there is nothing to link to."""
+
+    def key(value: Any) -> str:
+        value = str(value or "").strip()
+        if match := _ADDRESS.fullmatch(value):
+            return match.group(1)
+        return "x_" + hashlib.sha256(f"{forum}|{value}".encode()).hexdigest()[:16] if value else ""
+
+    link = next(
+        (v for k in ("permalink", "url", "link") if _ADDRESS.fullmatch(v := str(record.get(k) or "").strip())), ""
+    )
+    own = key(link or record.get("id"))
+    thread = key(record.get("thread") or record.get("link_id"))
+    is_post = not thread or thread == own
+    return {
+        "is_post": is_post, "id": own, "sub": forum, "site": places.site_of(forum),
+        "author": str(record.get("author") or ""), "created": _timestamp(record),
+        "title": str(record.get("title") or "") if is_post else "", "body": _body(record, "body"),
+        "score": _number(record.get("score")), "comments": _number(record.get("num_comments")) if is_post else None,
+        "post_id": thread or own, "parent": key(record.get("parent_id") or record.get("parent")), "xpost": "",
+        "gone": False,
+    }  # fmt: skip
+
+
 def normalise(record: dict[str, Any], file_name: str) -> dict[str, Any]:
     """Map any known layout to one shape. Only the fields the analysis needs are kept."""
+    if not record.get("subreddit") and record.get("forum"):
+        forum = places.parse(str(record["forum"]))
+        if forum and places.source_of(forum) != "reddit":
+            return _elsewhere(record, forum)
     name = file_name.lower()
     raw_kind = str(record.get("kind") or record.get("name") or "")
     if raw_kind.startswith("t3") or (record.get("link_id") is None and record.get("title") not in (None, "")):
@@ -189,9 +231,6 @@ def normalise(record: dict[str, Any], file_name: str) -> dict[str, Any]:
         stem = re.sub(r"\.(zst|gz|jsonl|ndjson|json|csv|txt)", "", file_name, flags=re.I)
         match = re.fullmatch(r"(?:r[_-])?([A-Za-z0-9_]{2,40}?)[_-](?:submissions|posts|comments)", stem)
         sub = match.group(1) if match else ""
-    body = record.get("selftext") if is_post else record.get("body")
-    if body is None:
-        body = next((record[k] for k in ("body", "selftext", "text", "content") if record.get(k)), "")
     meta = record.get("_meta") if isinstance(record.get("_meta"), dict) else {}
     return {
         "is_post": is_post,
@@ -200,7 +239,7 @@ def normalise(record: dict[str, Any], file_name: str) -> dict[str, Any]:
         "author": str(record.get("author") or ""),
         "created": _timestamp(record),
         "title": str(record.get("title") or "") if is_post else "",
-        "body": str(body or ""),
+        "body": _body(record, "selftext" if is_post else "body"),
         "score": _number(record.get("score")),
         "comments": _number(record.get("num_comments")) if is_post else None,
         "post_id": post_id,

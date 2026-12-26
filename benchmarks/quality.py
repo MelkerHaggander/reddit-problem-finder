@@ -4,6 +4,7 @@
     python benchmarks/quality.py order
     python benchmarks/quality.py long
     python benchmarks/quality.py severity
+    python benchmarks/quality.py sites
     python benchmarks/quality.py grouping banking77_train.csv
 
 detection  Does a text describe a problem? 284 made-up texts from nine areas. Two areas were written after the word
@@ -11,6 +12,7 @@ detection  Does a text describe a problem? 284 made-up texts from nine areas. Tw
 order      Are the right texts read first? The same texts, short and joined to long posts, in one mixed pool.
 long       Is the problem still there when a long post has been shortened? One problem hidden in posts of many texts.
 severity   The severity formula against 30 examples that were judged before the formula was tuned.
+sites      Does the adjustment between large and small sites come closer to the truth? Simulated, so the truth is known.
 grouping   Real customer questions with known groups: Banking77 (PolyAI, CC BY 4.0). The file is not included. It is
            a CSV with the columns text and category.
 
@@ -307,6 +309,44 @@ def severity() -> None:
     print(f"  The word in the report agrees with the judgement for {same} of {len(rows)}")
 
 
+# Large and small sites ----------------------------------------------------------------------------------------
+
+
+def sites() -> None:
+    """Twelve problems that are more common on some sites than on others, and sites where more or fewer texts are read.
+    The truth is how many people there would be if equally many texts were read on every site."""
+    from rpf.pipeline.rank import balanced, frequency
+
+    rng = np.random.default_rng(7)
+    methods: dict[str, Callable] = {
+        "people as counted": lambda found, read: float(found.sum()),
+        "same rate, no caution": lambda found, read: read.sum() * (found / read).mean(),
+        "the adjustment": lambda found, read: balanced(int(found.sum()), dict(enumerate(found)), dict(enumerate(read))),
+    }
+    print("Mean error of the frequency score (0 to 100), and pairs of problems in the right order")
+    for sizes in ([300, 300, 300], [1200, 100], [2000, 300, 60, 25], [5000, 400, 40, 10, 5]):
+        read = np.array(sizes)
+        error: dict[str, list[float]] = {name: [] for name in methods}
+        right: dict[str, list[float]] = {name: [] for name in methods}
+        for _ in range(400):
+            common = rng.gamma(1.2, 0.012, 12)
+            share = common[:, None] * rng.gamma(2.0, 0.5, (12, len(read)))
+            found = rng.poisson(share * read)
+            seen = found.sum(1) > 0
+            truth, found = (share.mean(1) * read.sum())[seen], found[seen]
+            a, b = np.triu_indices(len(truth), 1)
+            for name, method in methods.items():
+                got = np.array([method(row, read) for row in found])
+                off = [
+                    abs(frequency(g, truth.max()) - frequency(t, truth.max())) for g, t in zip(got, truth, strict=True)
+                ]
+                error[name].append(float(np.mean(off)))
+                right[name].append(float(((got[a] > got[b]) == (truth[a] > truth[b])).mean()))
+        print(f"  Texts read on each site: {', '.join(map(str, sizes))}")
+        for name in methods:
+            print(f"    {name:<24}{np.mean(error[name]):>6.1f}{100 * np.mean(right[name]):>8.1f} %")
+
+
 # Grouping ----------------------------------------------------------------------------------------------------
 
 
@@ -366,7 +406,7 @@ def pair_marks(found, truth) -> tuple[float, float, float]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("what", choices=["detection", "order", "long", "severity", "grouping"])
+    parser.add_argument("what", choices=["detection", "order", "long", "severity", "sites", "grouping"])
     parser.add_argument("file", nargs="?", type=Path)
     args = parser.parse_args()
     if args.what == "grouping":
@@ -374,7 +414,7 @@ def main() -> None:
             sys.exit("grouping needs the path to the Banking77 CSV file")
         grouping(args.file)
     else:
-        {"detection": detection, "order": order, "long": long, "severity": severity}[args.what]()
+        {"detection": detection, "order": order, "long": long, "severity": severity, "sites": sites}[args.what]()
 
 
 if __name__ == "__main__":

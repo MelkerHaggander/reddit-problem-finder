@@ -377,7 +377,12 @@ _comparing = threading.Lock()
 
 
 def best_discussions(job: Job, db: Db, names: list[str], need: Need, wanted: int) -> list[tuple[str, str]]:
-    """Which discussions to open: the closest to the plan, with some weight on many answers, evenly over the forums."""
+    """Which discussions to open: the closest to the plan, evenly over the forums.
+
+    A headline says little about what people write below it. Where the search has given comments, what counts is the
+    closer one of the headline and the best comment, and how many comments were found. docs/results.md tells what that
+    gives on Hacker News. Elsewhere only titles are known. There the headline decides, with some weight on many answers.
+    """
     marks = ",".join("?" * len(names))
     rows = db.query(
         f"SELECT id, sub, title, substr(body, 1, 2000) body, comments FROM docs "
@@ -391,14 +396,30 @@ def best_discussions(job: Job, db: Db, names: list[str], need: Need, wanted: int
     plan = job.plan
     phrases = [*plan.topic_phrases, *plan.problem_phrases]
     texts = [f"{r['title']}\n{r['body']}".strip() for r in rows]
-    words = TopicWords(phrases, texts[:1500])
-    first = np.array([words(t) + 0.4 * math.log1p(r["comments"] or 0) for t, r in zip(texts, rows, strict=True)])
+    found: dict[str, list[str]] = {}
+    for row in db.query(
+        f"SELECT post_id, substr(body, 1, 1500) body FROM docs WHERE kind=1 AND sub IN ({marks})", names
+    ):
+        found.setdefault(row["post_id"], []).append(row["body"])
+    words = TopicWords(phrases, texts[:1500] + [body for bodies in found.values() for body in bodies][:1500])
+    scale = lambda values: (values - values.mean()) / max(float(values.std()), 1e-6)  # noqa: E731
+    close = np.array([words(text) for text in texts])
+    best = [max(found.get(row["id"], [""]), key=words) for row in rows]
+    if found:
+        many = scale(np.array([math.log1p(len(found.get(row["id"], []))) for row in rows]))
+        first = scale(np.maximum(close, [words(text) for text in best])) + many
+    else:
+        first = close + 0.4 * np.log1p([row["comments"] or 0 for row in rows])
     order = np.argsort(-first, kind="stable")[:COMPARED].tolist()
     with _comparing:
         embedder = job.embedder()
-        meaning = topic_score(embedder.embed([texts[i][:600] for i in order]), embedder.embed(phrases))
-    scale = lambda values: (values - values.mean()) / max(float(values.std()), 1e-6)  # noqa: E731
-    score = scale(first[order]) + 2 * scale(meaning)
+        asked = embedder.embed(phrases)
+        meaning = topic_score(embedder.embed([texts[i][:600] for i in order]), asked)
+        if found:
+            commented = [at for at, i in enumerate(order) if best[i]]
+            nearest = topic_score(embedder.embed([best[order[at]][:600] for at in commented]), asked)
+            meaning[commented] = np.maximum(meaning[commented], nearest)
+    score = scale(meaning) + many[order] if found else scale(first[order]) + 2 * scale(meaning)
     by_place: dict[str, list[tuple[str, str]]] = {}
     for at in np.argsort(-score, kind="stable").tolist():
         row = rows[order[at]]

@@ -89,8 +89,8 @@ class DatasetWriter:
         if not title and not body:
             stats.empty += 1
             return
-        if "/" in record["id"]:
-            # The address of a text outside Reddit. See places.py.
+        if "/" in record["id"] or record["id"].startswith("x_"):
+            # The address of a text outside Reddit, or the mark that it has none. See places.py.
             doc_id = record["id"]
         elif record["id"]:
             doc_id = ("t3_" if record["is_post"] else "t1_") + record["id"]
@@ -98,7 +98,7 @@ class DatasetWriter:
             # Without an id the text can be analysed but not linked to. The x_ prefix marks that.
             doc_id = "x_" + hashlib.sha256(f"{record['sub']}|{created}|{title}|{body}".encode()).hexdigest()[:16]
         post_id = record["post_id"]
-        if post_id and "/" not in post_id:
+        if post_id and "/" not in post_id and not post_id.startswith("x_"):
             post_id = "t3_" + post_id
         self._rows.append((
             doc_id, POST if record["is_post"] else COMMENT, record["sub"],

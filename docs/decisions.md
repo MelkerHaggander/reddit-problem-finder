@@ -1,6 +1,6 @@
 # Decisions
 
-The twelve questions the project had to answer, what was chosen, and why. Prices, terms and access rules were looked up on 2026-12-24 and change over time. Measured numbers are in [results](results.md).
+The twelve questions the project had to answer, what was chosen, and why. Prices, terms and access rules were looked up on 2026-12-24, those of the forums on 2026-12-25 and 2026-12-26. They change over time. Measured numbers are in [results](results.md).
 
 **Read this first:** no paid call was allowed during development and no API key was available. The choice of language models therefore rests on price, terms and published indexes, not on own measurements. `rpf benchmark` measures any model on labelled texts with your own key. The tool was also built by an AI assistant from Anthropic, so weigh the default provider with that in mind.
 
@@ -49,17 +49,36 @@ One local Python program with a web interface, SQLite and a pipeline of nine res
 | Own small step runner | LangChain, Celery | Budget, resume and cache are the core of the tool and need full control |
 | fpdf2 | A browser or LaTeX for PDF | Pure Python, embeds the fonts |
 
-## 4. How is Reddit material collected?
+## 4. Where do the texts come from?
 
-Import of files you may use is the main path. The official API is an option for those with approved access. Reddit closed new API access in 2026 and closes the rest in March 2027 according to the sources in [Reddit access](reddit-access.md).
+From forums that have opened an interface for programs. The first versions relied on Reddit, but Reddit closed new API access in 2026 and closes the rest in March 2027 according to the sources in [Reddit](reddit-access.md). Version 1.2 therefore works without it.
 
-| Option | Decision |
-|---|---|
-| [PRAW](https://github.com/praw-dev/praw) 8, BSD licence | Used for the API: maintained, handles limits and login |
-| Import of JSON, JSON Lines, CSV, packed or not | Main path |
-| Scraping or unofficial endpoints | Rejected. It would go around Reddit's access control. |
-| Automatic download from third-party archives | Rejected, since no licence was found. Their files can be imported if you have the right to use them. |
-| Devvit, Reddit's app platform | Rejected. Apps run on Reddit's servers, not on your computer. |
+The sources were weighed in this order: may the texts be fetched and analysed, do people describe problems of their own there, can the right discussions be found, and how many subjects are covered. Size came last. The rules, the numbers and what was left out are in [Sources](sources.md).
+
+| Source | Decision | Reason |
+|---|---|---|
+| Hacker News | Used | Everything can be searched, without a key and with generous limits |
+| Independent forums on Discourse | Used, forum by forum | The clearest descriptions of problems within a subject. Each forum has its own rules, and 44 of the 268 that were looked at passed. |
+| Lemmy | Used | The closest to Reddit in form and breadth. No key. |
+| Issues on GitHub | Used | The clearest right to use the texts, but only about software and devices |
+| Reddit's API | Kept for those with approved access | [PRAW](https://github.com/praw-dev/praw) 8 (BSD licence) is maintained and handles limits and login |
+| Files of your own | Kept | The way in for every other forum and language |
+| Stack Exchange | Left out | Its rules forbid collecting for AI tools without written consent |
+| Scraping or unofficial endpoints | Rejected | Would go around the sites' access control |
+| Automatic download from third-party archives of Reddit | Rejected | No licence was found. Their files can be imported if you have the right to use them. |
+
+How it is built:
+
+| Choice | Instead of | Reason |
+|---|---|---|
+| A list of 132 forums chosen by hand and by measuring, from which the planning model picks | Finding forums automatically by how their names and texts resemble the question | Tried first, and gave weak picks. The list costs about 2,500 tokens in one call. |
+| The forum's rules are read again every week | Trusting the list | Rules change, and you can name forums that are not in the list |
+| When the rules are unclear, the forum is left alone | Asking you to decide | You would have to read and judge the terms of every forum |
+| Searches where there is one, else lists of titles where the closest are opened | Fetching everything | Few calls, and no load on forums run by volunteers |
+| On Hacker News, discussions are chosen by the comments that the search finds in them | Choosing by the headline alone | Says more about what people write there. [Measured](results.md#are-the-right-discussions-opened) on five questions. |
+| One small class per source with the same functions | A common interface service | Each source can be switched on, off or changed without touching the others |
+| The number of people is adjusted between large and small sites | Counting straight off | A large site would decide what is common. See [Method](method.md#large-and-small-sites). |
+| People are counted on each site by itself | Comparing user names between sites | Could reveal who somebody is, and the same name can be two people |
 
 ## 5. How are problems found?
 
@@ -71,7 +90,7 @@ Compared: word signals alone, two small static models (potion) and two sentence 
 
 | Model used | For | Licence of the original | File |
 |---|---|---|---|
-| bge-small-en-v1.5 | English | MIT | [Conversion by Xenova](https://huggingface.co/Xenova/bge-small-en-v1.5), 35 MB |
+| bge-small-en-v1.5 | English, also when both languages are allowed but only forums in English are read | MIT | [Conversion by Xenova](https://huggingface.co/Xenova/bge-small-en-v1.5), 35 MB |
 | paraphrase-multilingual-MiniLM-L12-v2 | Other languages | Apache 2.0 | [Conversion by Xenova](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2), 135 MB |
 
 The files are fixed to one version and checked against a checksum. The conversions carry no licence tag of their own. Their weights use 7 of 8 bits, the form that ONNX Runtime recommends for older processors. That was read from the files but not tried on an older processor.
@@ -117,6 +136,7 @@ Every quote is looked up in its source, every mention is checked against its pro
 
 | Part | Decision | Reason |
 |---|---|---|
+| Reddit as the only source | Replaced in 1.2 | Reddit closes its open API |
 | Streaming of compressed archives | Kept, extended | Worked well. Now also JSON, CSV and Reddit's own export. |
 | One-way codes for usernames | Kept | Good protection of privacy |
 | Budget guard | Improved | Now reserves before the call and holds for parallel calls |

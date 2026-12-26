@@ -1,6 +1,6 @@
 # Administrative problems among nurses
 
-61 people described 11 problems in 94 texts read from 3 subreddits.
+61 people described 11 problems in 94 texts read from 3 forums.
 
 > **SYNTHETIC DEMO. The texts are made up and no AI model was used. The result says nothing about reality.**
 
@@ -14,7 +14,7 @@
 
 ### Most important to know
 
-- Reddit users are not a sample of the whole audience. The result applies to the texts read, not to the population.
+- People who write in forums are not a sample of the whole audience. The result applies to the texts read, not to the population.
 - Dissatisfied people write more often than satisfied ones. Problems can therefore look more common than they are.
 
 ### Assignment
@@ -23,9 +23,9 @@
 - **Audience:** Nurses
 - **Purpose:** General overview
 - **How the assignment was read:** Which administrative problems nurses describe in their daily work.
-- **Period:** 2025-12-25 to 2026-12-25
-- **Material:** 94 texts read by the model, from 3 subreddits
-- **Report:** Recurring problems. Created 2026-12-25 15:24.
+- **Period:** 2025-12-26 to 2026-12-26
+- **Material:** 94 texts read by the model, from 3 forums
+- **Report:** Recurring problems. Created 2026-12-26 09:50.
 
 <a id="overview"></a>
 
@@ -130,7 +130,7 @@ The texts say nothing about missed goals or lack of a solution.
 
 > <a id="p1-1"></a>**[1]** ◑ **Övertiden för dokumentation godkänns inte hos oss så folk stämplar ut och sätter sig igen.**
 >
-> r/demo\_sjukvard, 2026-04-07
+> r/demo\_sjukvard, 2026-04-08
 
 #### Who is affected
 
@@ -138,7 +138,7 @@ Both newly graduated and experienced nurses. [[2]](#p1-2) [[7]](#p1-7) [[9]](#p1
 
 > <a id="p1-2"></a>**[2]** ● Is it normal to stay late every shift as a new grad? I'm not slow with patients. **It's the notes, I can't start them until everyone else has gone home.**
 >
-> r/demo\_nursing, 2026-08-10
+> r/demo\_nursing, 2026-08-11
 
 #### Common situations
 
@@ -147,7 +147,7 @@ Both newly graduated and experienced nurses. [[2]](#p1-2) [[7]](#p1-7) [[9]](#p1
 
 > <a id="p1-3"></a>**[3]** ● Kvart i fyra var jag klar med patienterna. Halv sex gick jag hem. **Resten var tangentbord.**
 >
-> r/demo\_sjukvard, 2026-04-07, indirect
+> r/demo\_sjukvard, 2026-04-08, indirect
 
 #### How it arises
 
@@ -155,7 +155,7 @@ Patients come first, and the notes wait until the shift is over. _(AI interpreta
 
 > <a id="p1-4"></a>**[4]** ● Clocked out at 19:30, left at 21:10. That's the third time this week. **The patients were fine by seven, the notes were not.** My kid was asleep when I got home, again.
 >
-> r/demo\_nursing, 2026-01-27, indirect
+> r/demo\_nursing, 2026-01-28, indirect
 
 #### Causes
 
@@ -163,7 +163,7 @@ One writer points to too many patients per nurse. [[5]](#p1-5)
 
 > <a id="p1-5"></a>**[5]** ◑ Our manager told us to improve our time management. **There are eight patients and one of me, the charting gets done after the shift or not at all.**
 >
-> r/demo\_nursing, 2026-01-27
+> r/demo\_nursing, 2026-01-28
 
 #### Short-term consequences
 
@@ -172,7 +172,7 @@ One writer points to too many patients per nurse. [[5]](#p1-5)
 
 > <a id="p1-6"></a>**[6]** ● Charting after hours should be paid. **Payroll cuts us off at 19:30 no matter when the notes are done.** I added it up, 11 hours last month.
 >
-> r/demo\_nursing, 2026-10-08
+> r/demo\_nursing, 2026-10-09
 
 #### Long-term consequences
 
@@ -181,7 +181,7 @@ One writer points to too many patients per nurse. [[5]](#p1-5)
 
 > <a id="p1-7"></a>**[7]** ● Six years in and **I still budget an hour after every shift for the computer.**
 >
-> r/demo\_nursing, 2026-08-10, indirect
+> r/demo\_nursing, 2026-08-11, indirect
 
 #### How people cope today
 
@@ -189,7 +189,7 @@ Notes are written at home although it is not allowed. [[8]](#p1-8)
 
 > <a id="p1-8"></a>**[8]** ◑ **I do my notes at home some nights.** Not paid for it, not allowed to do it, still do it.
 >
-> r/demo\_nursing, 2026-01-27, indirect
+> r/demo\_nursing, 2026-01-28, indirect
 
 #### Existing solutions
 
@@ -209,9 +209,9 @@ The material does not tell how the wards are staffed.
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
-| r/demo\_nursing | 7 | 66 | 12.1 |
+| r/demo\_nursing | 7 | 66 | 10.6 |
 | r/demo\_sjukvard | 2 | 20 | 10.0 |
 | r/demo\_newgrads | 1 | 8 | 12.5 |
 
@@ -223,15 +223,15 @@ Too few mentions or months to say anything about change over time.
 
 > <a id="p1-9"></a>**[9]** ● Two hours late again. Preceptor says it gets better. **My notes from Tuesday are still not finished.**
 >
-> r/demo\_newgrads, 2026-11-16, indirect
+> r/demo\_newgrads, 2026-11-17, indirect
 
 > <a id="p1-10"></a>**[10]** ● I went part time because of this. **Could not do the evenings anymore.**
 >
-> r/demo\_nursing, 2026-10-08
+> r/demo\_nursing, 2026-10-09
 
 > <a id="p1-11"></a>**[11]** ● Same as in my post in winter. **Nothing changed, I just stopped counting.**
 >
-> r/demo\_nursing, 2026-10-08, indirect
+> r/demo\_nursing, 2026-10-09, indirect
 
 <a id="p2"></a>
 
@@ -269,7 +269,7 @@ The texts say nothing about money.
 
 > <a id="p2-1"></a>**[1]** ◑ Does anyone else write everything twice? Med-surg here. **I chart vitals on the paper flowsheet and then again in the computer**, every single patient, every shift. Management says the paper is a backup.
 >
-> r/demo\_nursing, 2025-12-27
+> r/demo\_nursing, 2025-12-28
 
 #### Who is affected
 
@@ -277,7 +277,7 @@ Nurses on hospital wards. [[1]](#p2-1) [[2]](#p2-2)
 
 > <a id="p2-2"></a>**[2]** ◑ Dubbeldokumentation, är det bara vi? Avdelning i mellanstor stad. **Vi skriver samma värden i journalen och på pappersjournalen vid sängen.** Varje pass.
 >
-> r/demo\_sjukvard, 2026-02-08
+> r/demo\_sjukvard, 2026-02-09
 
 #### Common situations
 
@@ -286,7 +286,7 @@ Nurses on hospital wards. [[1]](#p2-1) [[2]](#p2-2)
 
 > <a id="p2-3"></a>**[3]** ◑ Three places on my unit. **Vitals go in the EHR, the whiteboard and the handoff sheet.** By the third time I'm on autopilot and that is when numbers get swapped.
 >
-> r/demo\_nursing, 2025-12-27, indirect
+> r/demo\_nursing, 2025-12-28, indirect
 
 #### How it arises
 
@@ -294,7 +294,7 @@ The data sits in systems that are not connected, so it has to be retyped by hand
 
 > <a id="p2-4"></a>**[4]** ◑ Tre system hos oss som inte pratar med varandra. **Jag har slutat räkna hur många gånger jag skriver personnumret.**
 >
-> r/demo\_sjukvard, 2026-02-08, indirect
+> r/demo\_sjukvard, 2026-02-09, indirect
 
 #### Causes
 
@@ -304,7 +304,7 @@ The data sits in systems that are not connected, so it has to be retyped by hand
 
 > <a id="p2-5"></a>**[5]** ○ **Every audit adds a form and no audit ever removes one.**
 >
-> r/demo\_nursing, 2026-07-16, indirect
+> r/demo\_nursing, 2026-07-17, indirect
 
 #### Short-term consequences
 
@@ -313,7 +313,7 @@ The data sits in systems that are not connected, so it has to be retyped by hand
 
 > <a id="p2-6"></a>**[6]** ● Only a third? **I touched the keyboard more than I touched patients today.**
 >
-> r/demo\_nursing, 2026-09-10, indirect
+> r/demo\_nursing, 2026-09-11, indirect
 
 #### Long-term consequences
 
@@ -321,7 +321,7 @@ One writer left bedside work because of repeated documentation. [[7]](#p2-7)
 
 > <a id="p2-7"></a>**[7]** ● Left bedside for this reason alone. **I did not study four years to be a typist.**
 >
-> r/demo\_nursing, 2026-11-29, indirect
+> r/demo\_nursing, 2026-11-30, indirect
 
 #### How people cope today
 
@@ -329,7 +329,7 @@ One writer retypes their own note into the care plan. [[8]](#p2-8)
 
 > <a id="p2-8"></a>**[8]** ◑ Copy paste is blocked in ours for safety so **I retype my own note into the care plan.**
 >
-> r/demo\_nursing, 2026-07-16
+> r/demo\_nursing, 2026-07-17
 
 #### Existing solutions
 
@@ -337,7 +337,7 @@ A fully electronic record where the monitors send vital signs straight in. [[9]]
 
 > <a id="p2-9"></a>**[9]** **We went fully electronic two years ago and nobody has touched a paper flowsheet since.** Monitors push vitals straight in. It works.
 >
-> r/demo\_nursing, 2025-12-27, opposite experience
+> r/demo\_nursing, 2025-12-28, opposite experience
 
 #### Why they fall short
 
@@ -345,7 +345,7 @@ Tablets became one more place to write instead of replacing the old one. [[10]](
 
 > <a id="p2-10"></a>**[10]** ◑ We are piloting tablets. **So now it's the tablet and the computer.**
 >
-> r/demo\_nursing, 2026-11-29, indirect
+> r/demo\_nursing, 2026-11-30, indirect
 
 #### What speaks against it
 
@@ -353,7 +353,7 @@ Other writers say that the double work disappeared when paper was removed. [[9]]
 
 > <a id="p2-11"></a>**[11]** **Hos oss försvann pappret när vi fick nya systemet.** Funkar bra faktiskt.
 >
-> r/demo\_sjukvard, 2026-02-08, opposite experience
+> r/demo\_sjukvard, 2026-02-09, opposite experience
 
 #### Opportunities to improve
 
@@ -367,48 +367,32 @@ Other writers say that the double work disappeared when paper was removed. [[9]]
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
-| r/demo\_nursing | 9 | 66 | 15.2 |
+| r/demo\_nursing | 9 | 66 | 13.6 |
 | r/demo\_sjukvard | 3 | 20 | 15.0 |
 
 #### Change over time
 
-No clear change. The share of texts was 13% in the first half of the period and 16% in the second.
-
-| Month | Share |  |
-| --- | ---: | --- |
-| 2025-12 | 43% | ████████████████ |
-| 2026-01 | 0% |  |
-| 2026-02 | 29% | ███████████ |
-| 2026-03 | 0% |  |
-| 2026-04 | too few texts |  |
-| 2026-05 | 0% |  |
-| 2026-06 | 0% |  |
-| 2026-07 | 38% | ██████████████ |
-| 2026-08 | 0% |  |
-| 2026-09 | too few texts |  |
-| 2026-10 | 0% |  |
-| 2026-11 | 33% | ████████████ |
-| 2026-12 | too few texts |  |
+Too few mentions or months to say anything about change over time.
 
 #### More voices
 
 > <a id="p2-12"></a>**[12]** ◑ Update on the double charting. Asked again. **Now the skin assessment is a separate form as well, with the same fields as the admission note.**
 >
-> r/demo\_nursing, 2026-07-16
+> r/demo\_nursing, 2026-07-17
 
 > <a id="p2-13"></a>**[13]** ◑ Who designs these forms. **Weight, height and allergies, four times during one admission.** The patient asked me if I was okay.
 >
-> r/demo\_nursing, 2026-11-28
+> r/demo\_nursing, 2026-11-29
 
 > <a id="p2-14"></a>**[14]** ○ **We stopped the paper one in 2024 and brought it back after the first downtime.** So now it's forever I guess.
 >
-> r/demo\_nursing, 2025-12-27, indirect
+> r/demo\_nursing, 2025-12-28, indirect
 
 > <a id="p2-15"></a>**[15]** ● Läste. Kände igen mig. **Jag utbildades till att vårda och har blivit sekreterare åt fyra system.**
 >
-> r/demo\_sjukvard, 2026-11-08, indirect
+> r/demo\_sjukvard, 2026-11-09, indirect
 
 <a id="p3"></a>
 
@@ -444,7 +428,7 @@ The record system is slow, freezes or is down during the shift. [[1]](#p3-1) [[3
 
 > <a id="p3-1"></a>**[1]** ◑ **The record is so slow that I open the next patient before I walk to the room.**
 >
-> r/demo\_nursing, 2026-11-18, indirect
+> r/demo\_nursing, 2026-11-19, indirect
 
 #### Common situations
 
@@ -453,7 +437,7 @@ The record system is slow, freezes or is down during the shift. [[1]](#p3-1) [[3
 
 > <a id="p3-2"></a>**[2]** ◑ **Fourteen clicks to chart a turn. I counted.**
 >
-> r/demo\_nursing, 2026-01-31, indirect
+> r/demo\_nursing, 2026-02-01, indirect
 
 #### How it arises
 
@@ -461,7 +445,7 @@ One writer sees the system freeze in the morning when everyone logs on. [[3]](#p
 
 > <a id="p3-3"></a>**[3]** ◑ Epic froze during a med pass. Spinning wheel for about four minutes with a patient waiting for pain relief. **It does this most mornings around eight when everyone logs on.** IT closes the ticket every time.
 >
-> r/demo\_nursing, 2026-01-31
+> r/demo\_nursing, 2026-02-01
 
 #### Short-term consequences
 
@@ -470,7 +454,7 @@ One writer sees the system freeze in the morning when everyone logs on. [[3]](#p
 
 > <a id="p3-4"></a>**[4]** ● Journalsystemet låg nere hela förmiddagen. **Vi skrev på baksidan av matlistor.** Sedan satt två personer och matade in allt.
 >
-> r/demo\_sjukvard, 2026-10-19, indirect
+> r/demo\_sjukvard, 2026-10-20, indirect
 
 #### How people cope today
 
@@ -479,7 +463,7 @@ One writer sees the system freeze in the morning when everyone logs on. [[3]](#p
 
 > <a id="p3-5"></a>**[5]** ● Downtime again. Second outage this month. **Everything we wrote on paper today has to be typed in tonight by whoever is unlucky.**
 >
-> r/demo\_nursing, 2026-11-18, indirect
+> r/demo\_nursing, 2026-11-19, indirect
 
 #### Existing solutions
 
@@ -492,7 +476,7 @@ Reports to the IT department. [[3]](#p3-3)
 
 > <a id="p3-6"></a>**[6]** ○ Moved to another hospital with a different system. **Same wheel, different colour.**
 >
-> r/demo\_nursing, 2026-11-18, indirect
+> r/demo\_nursing, 2026-11-19, indirect
 
 #### What speaks against it
 
@@ -500,7 +484,7 @@ One writer has had a fast system since an upgrade. [[7]](#p3-7)
 
 > <a id="p3-7"></a>**[7]** **Honestly ours has been fast since the upgrade in spring.** Give it a chance.
 >
-> r/demo\_nursing, 2026-01-31, opposite experience
+> r/demo\_nursing, 2026-02-01, opposite experience
 
 #### Opportunities to improve
 
@@ -512,7 +496,7 @@ The material says nothing about long-term consequences.
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 5 | 66 | 7.6 |
 | r/demo\_sjukvard | 2 | 20 | 10.0 |
@@ -525,7 +509,7 @@ Too few mentions or months to say anything about change over time.
 
 > <a id="p3-8"></a>**[8]** ◑ Det tar 40 sekunder att öppna en patient. **Gånger trettio patienter, varje dag.**
 >
-> r/demo\_sjukvard, 2026-10-19, indirect
+> r/demo\_sjukvard, 2026-10-20, indirect
 
 <a id="p4"></a>
 
@@ -559,7 +543,7 @@ Discharge is delayed by paper and by systems that cannot exchange documents. [[1
 
 > <a id="p4-1"></a>**[1]** ● Discharge packet is 27 pages. The patient signs six times. **She was dressed and waiting for three hours because one form was missing a signature.** Bed blocked the whole time.
 >
-> r/demo\_nursing, 2026-05-29
+> r/demo\_nursing, 2026-05-30
 
 #### Who is affected
 
@@ -567,7 +551,7 @@ Patients who are ready to go home and the staff who handle the discharge. [[1]](
 
 > <a id="p4-2"></a>**[2]** ● Utskrivningsklar sedan i tisdags. Kommunen väntar på ett papper, vi väntar på kommunen. **Patienten frågar varje morgon om det är i dag.**
 >
-> r/demo\_sjukvard, 2026-07-01, indirect
+> r/demo\_sjukvard, 2026-07-02, indirect
 
 #### Common situations
 
@@ -576,7 +560,7 @@ Patients who are ready to go home and the staff who handle the discharge. [[1]](
 
 > <a id="p4-3"></a>**[3]** ◑ **Transfers to rehab are worse. They want it faxed.** In this decade.
 >
-> r/demo\_nursing, 2026-05-29
+> r/demo\_nursing, 2026-05-30
 
 #### How it arises
 
@@ -584,7 +568,7 @@ Several parties wait for each other. [[2]](#p4-2) [[4]](#p4-4)
 
 > <a id="p4-4"></a>**[4]** ◑ **Vi ringer, de ber oss skriva i systemet, vi skriver, de ringer och frågar vad vi skrev.**
 >
-> r/demo\_sjukvard, 2026-07-01, indirect
+> r/demo\_sjukvard, 2026-07-02, indirect
 
 #### Causes
 
@@ -592,7 +576,7 @@ The pharmacy cannot open the document that was sent. [[5]](#p4-5)
 
 > <a id="p4-5"></a>**[5]** ◑ I print, sign, scan and upload the same summary. **Then the pharmacy calls because they cannot open it.**
 >
-> r/demo\_nursing, 2026-05-29, indirect
+> r/demo\_nursing, 2026-05-30, indirect
 
 #### Short-term consequences
 
@@ -616,7 +600,7 @@ The material does not say how many days of care are lost.
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 3 | 66 | 4.5 |
 | r/demo\_sjukvard | 2 | 20 | 10.0 |
@@ -657,7 +641,7 @@ The handover lacks a common structure, and important information is lost. [[1]](
 
 > <a id="p5-1"></a>**[1]** ● Handoff took 50 minutes today. One nurse reads the whole chart out loud, the next tells me about the patient's dog. **I still found out about the allergy from the family.**
 >
-> r/demo\_nursing, 2026-02-28
+> r/demo\_nursing, 2026-03-01
 
 #### Who is affected
 
@@ -665,7 +649,7 @@ Nurses who take over a shift, especially new ones. _(AI interpretation, partly s
 
 > <a id="p5-2"></a>**[2]** ◑ Report gives me anxiety. Every nurse wants it in a different order. **I rewrite my sheet three times before seven.**
 >
-> r/demo\_newgrads, 2026-03-07
+> r/demo\_newgrads, 2026-03-08
 
 #### Common situations
 
@@ -673,7 +657,7 @@ A task for the next shift was written on a note and missed. [[3]](#p5-3)
 
 > <a id="p5-3"></a>**[3]** ◑ Missed a dressing change because it was on a sticky note. The note was under the coffee cup. **There is no place in the system for things the next shift must do.**
 >
-> r/demo\_nursing, 2026-11-15
+> r/demo\_nursing, 2026-11-16
 
 #### How it arises
 
@@ -681,7 +665,7 @@ Everyone reports in their own way. [[1]](#p5-1) [[2]](#p5-2) [[4]](#p5-4)
 
 > <a id="p5-4"></a>**[4]** ○ **We have a template. Nobody uses the same half of it.**
 >
-> r/demo\_nursing, 2026-02-28, indirect
+> r/demo\_nursing, 2026-03-01, indirect
 
 #### Causes
 
@@ -690,7 +674,7 @@ Everyone reports in their own way. [[1]](#p5-1) [[2]](#p5-2) [[4]](#p5-4)
 
 > <a id="p5-5"></a>**[5]** ◔ Night shift here. **Half of what I get told is already wrong because it was written at noon.**
 >
-> r/demo\_nursing, 2026-02-28
+> r/demo\_nursing, 2026-03-01
 
 #### Short-term consequences
 
@@ -707,7 +691,7 @@ Bedside report in a fixed order. [[6]](#p5-6)
 
 > <a id="p5-6"></a>**[6]** **Bedside report with a fixed order fixed this for us.** Ten minutes, patient hears it too.
 >
-> r/demo\_nursing, 2026-02-28, opposite experience
+> r/demo\_nursing, 2026-03-01, opposite experience
 
 #### Why they fall short
 
@@ -727,7 +711,7 @@ The material does not say how often missed information harms patients.
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 4 | 66 | 6.1 |
 | r/demo\_newgrads | 1 | 8 | 12.5 |
@@ -767,7 +751,7 @@ Rosters come late and change at short notice. [[1]](#p6-1) [[2]](#p6-2) [[3]](#p
 
 > <a id="p6-1"></a>**[1]** ◔ Schemat är aldrig klart i tid. **Vi ska ha det två månader innan, vi får det två veckor innan.** Sedan ändras det ändå.
 >
-> r/demo\_sjukvard, 2026-08-28
+> r/demo\_sjukvard, 2026-08-29
 
 #### Who is affected
 
@@ -775,7 +759,7 @@ Nurses on rotating shifts. [[2]](#p6-2)
 
 > <a id="p6-2"></a>**[2]** ◔ Found out at 22:00 that I work tomorrow. **The schedule changed again and nobody called.** I only saw it because I opened the app to check my holidays. Third time since January.
 >
-> r/demo\_nursing, 2026-03-31
+> r/demo\_nursing, 2026-04-01
 
 #### Common situations
 
@@ -787,7 +771,7 @@ Nothing can be booked in advance. [[3]](#p6-3)
 
 > <a id="p6-3"></a>**[3]** ◑ I have not booked a dentist in a year. **You can't plan anything when the roster comes out six days ahead.**
 >
-> r/demo\_nursing, 2026-03-31
+> r/demo\_nursing, 2026-04-01
 
 #### Long-term consequences
 
@@ -795,7 +779,7 @@ One writer has missed family events. [[4]](#p6-4)
 
 > <a id="p6-4"></a>**[4]** ● Jag har missat två kalas i höst. **Sonen har slutat fråga om jag kommer.**
 >
-> r/demo\_sjukvard, 2026-08-28, indirect
+> r/demo\_sjukvard, 2026-08-29, indirect
 
 #### Existing solutions
 
@@ -803,7 +787,7 @@ Self-scheduling. [[5]](#p6-5)
 
 > <a id="p6-5"></a>**[5]** ○ **Self scheduling here means whoever refreshes the page first gets the weekends off.**
 >
-> r/demo\_nursing, 2026-03-31, indirect
+> r/demo\_nursing, 2026-04-01, indirect
 
 #### Why they fall short
 
@@ -820,7 +804,7 @@ The material does not say why the roster is late.
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 3 | 66 | 4.5 |
 | r/demo\_sjukvard | 2 | 20 | 10.0 |
@@ -861,7 +845,7 @@ Many logins take time and can lock staff out of what they need. [[1]](#p7-1) [[2
 
 > <a id="p7-1"></a>**[1]** ◑ Och glömmer du kortet i datorn på sal 4 så **står du där utan läkemedelsrum.**
 >
-> r/demo\_sjukvard, 2026-04-28
+> r/demo\_sjukvard, 2026-04-29
 
 #### Common situations
 
@@ -869,7 +853,7 @@ A nurse was locked out of the medication cabinet in the middle of the night. [[2
 
 > <a id="p7-2"></a>**[2]** ◑ I have nine passwords. All expire on different days. **Got locked out of the med cabinet at 3 am and the help desk opens at seven.**
 >
-> r/demo\_nursing, 2026-08-07
+> r/demo\_nursing, 2026-08-08
 
 #### How it arises
 
@@ -877,7 +861,7 @@ Every system or computer needs its own login. [[2]](#p7-2) [[3]](#p7-3)
 
 > <a id="p7-3"></a>**[3]** ◑ Tjänstekortet. Kortet i, kod, kortet ur, nästa dator, kortet i, kod. **Räknade till 41 inloggningar i går.**
 >
-> r/demo\_sjukvard, 2026-04-28, indirect
+> r/demo\_sjukvard, 2026-04-29, indirect
 
 #### Causes
 
@@ -893,7 +877,7 @@ Passwords are written on notes under the keyboards. [[4]](#p7-4)
 
 > <a id="p7-4"></a>**[4]** ◔ **There is a sticky note under every keyboard on this floor and everyone knows why.**
 >
-> r/demo\_nursing, 2026-08-07, indirect
+> r/demo\_nursing, 2026-08-08, indirect
 
 #### Why they fall short
 
@@ -910,7 +894,7 @@ One login for all systems. _(Hypothesis)_ [[2]](#p7-2) [[3]](#p7-3)
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 2 | 66 | 3.0 |
 | r/demo\_sjukvard | 2 | 20 | 10.0 |
@@ -951,7 +935,7 @@ It takes a long time to reach the right doctor. [[1]](#p8-1) [[2]](#p8-2)
 
 > <a id="p8-1"></a>**[1]** ● On call doctor list was from last year. **Called three people who no longer work here before someone picked up.** It was a potassium of 6.
 >
-> r/demo\_nursing, 2026-12-02
+> r/demo\_nursing, 2026-12-03
 
 #### Common situations
 
@@ -959,7 +943,7 @@ A patient waited for pain relief while the doctor was being paged. [[2]](#p8-2)
 
 > <a id="p8-2"></a>**[2]** ◑ Forty minutes for a Tylenol order. Paged twice, called the unit, called the other unit. **Patient kept asking me when it was coming and I had nothing to tell him.**
 >
-> r/demo\_nursing, 2026-05-12, indirect
+> r/demo\_nursing, 2026-05-13, indirect
 
 #### How it arises
 
@@ -967,7 +951,7 @@ There are many channels and the list is out of date. [[1]](#p8-1) [[3]](#p8-3)
 
 > <a id="p8-3"></a>**[3]** ◔ Secure chat was supposed to solve it. **Now I check the pager, the chat and the phone.**
 >
-> r/demo\_nursing, 2026-05-12, indirect
+> r/demo\_nursing, 2026-05-13, indirect
 
 #### Short-term consequences
 
@@ -979,7 +963,7 @@ One nurse keeps a private list of which doctors answer. [[4]](#p8-4)
 
 > <a id="p8-4"></a>**[4]** ○ **I keep a list of which residents answer texts and which don't.** That list is honestly the most useful document on the ward.
 >
-> r/demo\_nursing, 2026-05-12, indirect
+> r/demo\_nursing, 2026-05-13, indirect
 
 #### Existing solutions
 
@@ -1034,7 +1018,7 @@ The reports are cumbersome, and people stop filing them. [[1]](#p9-1) [[2]](#p9-
 
 > <a id="p9-1"></a>**[1]** ◑ Filed an incident report, heard nothing. It took me 35 minutes to fill in. **That was in March. I don't file the small ones anymore.**
 >
-> r/demo\_nursing, 2026-08-27, indirect
+> r/demo\_nursing, 2026-08-28, indirect
 
 #### How it arises
 
@@ -1042,7 +1026,7 @@ The form asks for data that is already on the screen next to it. [[2]](#p9-2)
 
 > <a id="p9-2"></a>**[2]** ◑ The form asks for the same patient details that are already on the screen next to it. **So people just don't.**
 >
-> r/demo\_nursing, 2026-08-27, indirect
+> r/demo\_nursing, 2026-08-28, indirect
 
 #### Causes
 
@@ -1050,7 +1034,7 @@ The person who reports gets no real answer. [[1]](#p9-1) [[3]](#p9-3)
 
 > <a id="p9-3"></a>**[3]** ○ Avvikelser. Skrev elva avvikelser i höstas. **Fick svar på en, och det var en tumme upp.**
 >
-> r/demo\_sjukvard, 2026-08-15, indirect
+> r/demo\_sjukvard, 2026-08-16, indirect
 
 #### Short-term consequences
 
@@ -1067,7 +1051,7 @@ A prefilled form and an answer to every report. _(Hypothesis)_ [[2]](#p9-2) [[3]
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 2 | 66 | 3.0 |
 | r/demo\_sjukvard | 1 | 20 | 5.0 |
@@ -1110,7 +1094,7 @@ Mandatory courses are done in free time and repeated year after year. [[1]](#p10
 
 > <a id="p10-1"></a>**[1]** ○ Same fire safety video since 2019. **I play it while I cook.**
 >
-> r/demo\_nursing, 2026-07-13, indirect
+> r/demo\_nursing, 2026-07-14, indirect
 
 #### Causes
 
@@ -1118,7 +1102,7 @@ There is no computer time during the shift. [[2]](#p10-2)
 
 > <a id="p10-2"></a>**[2]** ◑ Mandatory modules on my day off. **Eleven e-learning modules due Friday and there is no computer time on shift.** So it's Sunday at the kitchen table.
 >
-> r/demo\_nursing, 2026-07-13
+> r/demo\_nursing, 2026-07-14
 
 #### Short-term consequences
 
@@ -1126,7 +1110,7 @@ A new nurse did not know where the crash cart was despite two weeks of courses. 
 
 > <a id="p10-3"></a>**[3]** ◑ Orientation is mostly slideshows. **Two weeks of modules and I still don't know where the crash cart is.**
 >
-> r/demo\_newgrads, 2026-06-20, indirect
+> r/demo\_newgrads, 2026-06-21, indirect
 
 #### How people cope today
 
@@ -1138,7 +1122,7 @@ One writer gets paid time for the courses. [[4]](#p10-4)
 
 > <a id="p10-4"></a>**[4]** **We get four paid hours a quarter for modules.** Not a problem here at all.
 >
-> r/demo\_nursing, 2026-07-13, opposite experience
+> r/demo\_nursing, 2026-07-14, opposite experience
 
 #### Opportunities to improve
 
@@ -1151,7 +1135,7 @@ Set aside and paid time for courses. _(Hypothesis)_ [[2]](#p10-2) [[4]](#p10-4)
 
 #### Where it is written
 
-| Subreddit | People | Texts read | People per 100 read |
+| Forum | People | Texts read | People per 100 read |
 | --- | ---: | ---: | ---: |
 | r/demo\_nursing | 2 | 66 | 3.0 |
 | r/demo\_newgrads | 1 | 8 | 12.5 |
@@ -1209,9 +1193,9 @@ Notes after the shift are hard to solve with technology alone, since the number 
 
 ### Material
 
-Source: made-up example texts that come with the app. Chosen period: 2025-12-25 to 2026-12-25. The material runs from 2025-12-27 to 2026-12-19. 41 posts and 54 comments were in the chosen subreddits during the period. 94 texts remained after filtering. Left out: 1 ad.
+Source: made-up example texts that come with the app. Chosen period: 2025-12-26 to 2026-12-26. The material runs from 2025-12-28 to 2026-12-20. 41 posts and 54 comments were in the chosen forums during the period. 94 texts remained after filtering. Left out: 1 ad.
 
-| Subreddit | Why | Texts in the period | Read | Close to the topic | Write about themselves |
+| Forum | Why | Texts in the period | Read | Close to the topic | Write about themselves |
 | --- | --- | ---: | ---: | ---: | ---: |
 | r/demo\_nursing | Many nurses tell about their daily work here. | 67 | 66 | 6.9% | 62% |
 | r/demo\_sjukvard | Swedish care staff, many with first-hand experience. | 20 | 20 | 6.3% | 80% |
@@ -1221,11 +1205,11 @@ Source: made-up example texts that come with the app. Chosen period: 2025-12-25 
 
 | Month | Texts |  |
 | --- | ---: | --- |
-| 2025-12 | 7 | █████████ |
+| 2025-12 | 4 | █████ |
 | 2026-01 | 7 | █████████ |
-| 2026-02 | 7 | █████████ |
+| 2026-02 | 6 | ████████ |
 | 2026-03 | 9 | ████████████ |
-| 2026-04 | 5 | ███████ |
+| 2026-04 | 9 | ████████████ |
 | 2026-05 | 8 | ███████████ |
 | 2026-06 | 6 | ████████ |
 | 2026-07 | 8 | ███████████ |
@@ -1268,7 +1252,7 @@ Models: none. The answers in the demo were written in advance.
 
 ## Limitations
 
-- Reddit users are not a sample of the whole audience. The result applies to the texts read, not to the population.
+- People who write in forums are not a sample of the whole audience. The result applies to the texts read, not to the population.
 - Dissatisfied people write more often than satisfied ones. Problems can therefore look more common than they are.
 - The most promising texts are read first. Shares therefore apply to the texts read and are higher than in the whole material.
 - The app cannot check whether what people write is true.

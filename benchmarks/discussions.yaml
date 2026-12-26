@@ -1,0 +1,132 @@
+# Questions for discussions.py. `names` is the list of words that tells whether an answer is about the subject. The rest is
+# what the planning model would write.
+Nurses:
+  names: \bnurs|\bhospital|\bpatients?\b|\bclinic|\bdoctor|\bcharting|\bEHR|\bEMR\b|\bmedical record|\bhealthcare
+  topic:
+  - nurses documenting patient care
+  - charting in electronic health records
+  - handover between shifts
+  - medication administration records
+  - staffing and scheduling in hospitals
+  - nurse work environment
+  - hospital IT systems
+  problems:
+  - I stayed an hour late again to finish my charting
+  - We document the same thing in three different systems
+  - I spend more time on the screen than with my patients
+  - Nobody told me about the change at handover
+  - I had to call the pharmacy four times about one order
+  - We are short staffed so the paperwork waits until after the shift
+  search:
+  - nurse charting
+  - nurses documentation burden
+  - electronic health record nurse
+  - Epic EHR nurses
+  - nursing paperwork
+  - hospital staffing nurse
+  - nurse shift handover
+  - medication administration record
+Older cars:
+  names: \bcars?\b|\bvehicle|\bengine\b|\bmechanic|\bdealer|\bmileage|\bodometer|\btoyota|\bhonda|\bford\b|\bbrakes?\b|\btransmission|\bOBD|\brust\b
+  topic:
+  - repairing an old car at home
+  - finding a mechanic one can trust
+  - buying spare parts for an older model
+  - warning lights and fault codes
+  - deciding whether an old car is worth repairing
+  - rust and failed inspections
+  - buying a used car with hidden faults
+  problems:
+  - The check engine light came back two days after the repair
+  - The shop quoted me more than the car is worth
+  - I replaced three parts and it still won't start
+  - The mechanic could not find the fault and charged me anyway
+  - It failed the inspection again because of rust
+  - I bought it used and the seller hid the problem
+  search:
+  - old car repair cost
+  - mechanic ripped off
+  - check engine light
+  - car parts discontinued
+  - used car hidden problem
+  - failed inspection rust
+  - car right to repair
+  - worth repairing car
+Invoicing and bookkeeping:
+  names: \binvoic|\bbookkeep|\baccountant|\baccounting|\bquickbooks|\bxero\b|\breceipt|\btax(?:es)?\b|\bVAT\b|\bledger|\bpayroll|\bfreelanc
+  topic:
+  - sending invoices to customers
+  - keeping the books for a small business
+  - reconciling bank transactions with the accounts
+  - reporting VAT or sales tax
+  - chasing customers who pay late
+  - choosing accounting software
+  - sorting receipts and expenses before tax time
+  problems:
+  - My client still hasn't paid an invoice from two months ago
+  - I spend every Sunday evening catching up on the books
+  - The bank import never matches and I have to fix each line by hand
+  - I had to retype all the invoices because the export was broken
+  - I have no idea if I charged the right VAT to a customer in another country
+  - My accountant charges more than I make from that client
+  search:
+  - late paying clients
+  - invoicing small business
+  - bookkeeping freelancer
+  - accounting software QuickBooks
+  - bank reconciliation
+  - VAT invoice
+  - tax filing small business
+  - chasing unpaid invoices
+Tenants:
+  names: \btenan|\blandlord|\brent(?:s|al|als|ing|er|ers|ed)?\b|\blease|\bevict|\bapartment|\bflat\b|\bhousing
+  topic:
+  - renting a flat from a private landlord
+  - getting the deposit back
+  - repairs that the landlord puts off
+  - rent increases
+  - finding a flat in a large city
+  - ending a lease early
+  - noise from the neighbours
+  problems:
+  - The landlord kept my whole deposit for a few marks on the wall
+  - The heating has been broken for three weeks and nobody answers
+  - They raised the rent by a fifth with a month's notice
+  - I went to forty viewings and never heard back
+  - I am paying for two flats because the lease can't be ended
+  - There is mould in the bedroom and they tell me to open a window
+  search:
+  - landlord deposit
+  - rent increase tenant
+  - landlord won't repair
+  - finding an apartment
+  - breaking a lease
+  - eviction notice
+  - mold apartment landlord
+  - tenant screening
+Learning a language:
+  names: \bduolingo|\bvocabulary|\bfluen(?:t|cy)|\blanguage learn|\blearn(?:ing)? (?:a|the|another|new|foreign) \w*\s?language|\bgrammar|\banki\b|\bflashcard|\bnative speaker|\baccent\b|\bspanish|\bfrench|\bgerman\b|\bjapanese|\bmandarin
+  topic:
+  - learning a new language as an adult
+  - remembering vocabulary
+  - practising to speak with natives
+  - language apps and courses
+  - understanding spoken language
+  - keeping up the motivation to study a language
+  - learning grammar
+  problems:
+  - After two years with the app I still can't hold a conversation
+  - I forget the words as soon as I stop the flashcards
+  - I freeze when a native speaker talks to me
+  - They always answer me in English
+  - I have no one to practise with
+  - The course taught me sentences I will never use
+  search:
+  - learning language app
+  - Duolingo conversation
+  - vocabulary flashcards Anki
+  - speaking practice native speaker
+  - learn Spanish adult
+  - language learning motivation
+  - listening comprehension
+  - grammar study

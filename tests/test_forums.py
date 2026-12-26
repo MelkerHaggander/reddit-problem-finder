@@ -343,6 +343,25 @@ def test_discussions_are_opened_evenly_over_the_forums_of_a_site(tmp_path):
     assert "lonely" not in dict(map(reversed, chosen))
 
 
+def test_what_people_wrote_says_more_than_the_headline(tmp_path):
+    """The search found comments about the question below a headline that says nothing about it."""
+    site = "news.ycombinator.com"
+    plan = SimpleNamespace(topic_phrases=["paper charting"], problem_phrases=["charting after the shift"])
+    job = SimpleNamespace(plan=plan, embedder=HashEmbedder)
+    heads = [(f"other{n}", site, f"Weekend plans {n}", 1000, 300) for n in range(20)]
+    heads += [("merger", site, "Hospital chain buys its rival", 1000, 90), ("title", site, "Paper charting", 1000, 9)]
+    comments = [("merger", f"The paper charting is left until after the shift, ward {n}") for n in range(4)]
+    comments += [("other3", "My shift ended early so we went to the beach")]
+    with Db(tmp_path / "texts.db", DATASET_SCHEMA) as db:
+        db.many("INSERT INTO heads(id,sub,title,created,comments) VALUES(?,?,?,?,?)", heads)
+        db.many(
+            "INSERT INTO docs(id,sub,post_id,body,kind,author,created,title,parent_id) VALUES(?,?,?,?,1,'',1000,'','')",
+            [(f"c{n}", site, story, body) for n, (story, body) in enumerate(comments)],
+        )
+        chosen = [name for _, name in forums.best_discussions(job, db, [site], Need("quick", 0, 2000, [], True), 2)]
+    assert chosen == ["merger", "title"]
+
+
 def test_a_large_forum_does_not_take_all_the_reading(tmp_path):
     job = Reading(tmp_path, small=300, large=5000, found={})
     numbers = detect._best(job, 200)

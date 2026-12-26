@@ -1,8 +1,51 @@
 # Results
 
-Measured on 2026-12-25 with version 1.0.0. The scripts are in `benchmarks/`, and everything except the grouping test (needs a public file) can be repeated without internet, key or cost.
+Measured on 2026-12-24 to 2026-12-26. The scripts are in `benchmarks/` and need neither key nor money. Only the tests of [discussions](#are-the-right-discussions-opened) and [grouping](#are-the-same-problems-grouped-together) need something from the internet.
 
-**What is not measured:** the AI models and real Reddit material. No paid call was allowed and no key was available. The numbers below are about the local parts and the program around the models. See [the end of the page](#not-measured).
+**What is not measured:** the AI models. No paid call was allowed and no key was available. The numbers below are about the forums, the local parts and the program around the models. See [the end of the page](#not-measured).
+
+## Do the forums answer?
+
+Whole analyses against the real sites on 2026-12-26. A simple stand-in that goes by words took the place of the AI models, so these runs test the fetching and the program, not the problems found.
+
+| Question | Depth | Texts from | Calls, all answered | Texts | Time |
+|---|---|---|---|---|---|
+| Nurses' administrative work | Quick | Hacker News, 4 Lemmy communities | 102 | 6,718 | 1 min 4 s |
+| Invoicing and bookkeeping in small companies | Quick | Hacker News, 3 Lemmy communities, 3 forums | 206 | 6,930 | 1 min 8 s |
+| Keeping an older car running | Standard | Hacker News, 7 Lemmy communities, 1 forum | 425 | 20,844 | 3 min 42 s |
+| The same | Thorough | Hacker News, 1 forum. The others were spared. | 614 | 40,667 | 5 min 58 s |
+
+The stand-in answers at once, so the waiting time for a real AI model comes on top. The thorough one used at most 346 MB of memory. GitHub was not part of this, see [Not measured](#not-measured).
+
+**How much is about the question?** The share of the texts that have a word from the subject. For cars that is *car*, *engine*, *mechanic* and 17 more. For nurses it is *nurse* or *nursing*.
+
+| Question | Texts from | Of the fetched texts | Of those chosen for reading |
+|---|---|---|---|
+| Older car | Car Talk and 3 Lemmy communities about cars and motorcycles | 47 to 57 % | 68 to 74 % |
+| Older car | Hacker News | 26 % | 50 % |
+| Older car | Hacker News, after the change [below](#are-the-right-discussions-opened) | 33 % | 61 % |
+| Older car | 4 Lemmy communities about everyday life | 1 to 6 % | 0 to 18 % |
+| Nurses | Hacker News and 4 Lemmy communities | 2 % | 14 % |
+
+A forum about the subject is worth more than a large one about everything. The question about nurses shows the limit of these sources. Only 156 of 6,718 texts mention nurses, and about 8 seem to be written by one. Such a question needs [your own files](reddit-access.md#path-1-import-files).
+
+## Are the right discussions opened?
+
+A search on Hacker News knows of hundreds of discussions, and there is time to open some of them. For five questions, 110 of the known discussions were drawn at random and read in full. The number is how many answers about the subject the chosen ones gave, as a share of what the best possible choice would have given.
+
+| How the discussions are chosen | A tenth is opened | A fifth | A third |
+|---|---|---|---|
+| By chance | 17 % | 26 % | 37 % |
+| By the headline and the number of answers | 38 % | 50 % | 57 % |
+| **By the headline or the best comment found, and how many were found (used)** | 62 % | 65 % | 76 % |
+
+The way to choose was picked on other draws for three of the questions. On the two that were written afterwards the gain is smaller: 65, 70 and 80 %, against 56, 62 and 68 % by the headline. Taken one by one, it was better in 12 of 15 comparisons, the same in one and worse in two. Five questions are few.
+
+`python benchmarks/discussions.py FOLDER` does it again with today's discussions, in about 7 minutes.
+
+## The texts behind the rest
+
+The local parts below were measured with version 1.0.0. Order, long posts, grouping and severity were measured again with 1.2.0 and gave the same numbers.
 
 All texts used for measuring order, long posts and severity are made up and labelled by the AI assistant that built the tool. **No independent person has checked the labels.** You can read and correct them in `src/rpf/resources/benchmark/` and `src/rpf/resources/demo/` and run the scripts again. There are 141 open and 48 blind texts in English and Swedish from eight areas, and 95 texts from the demo. They are few, so small differences mean nothing.
 
@@ -77,9 +120,22 @@ Earlier comparison on the smaller test part of the same data: HDBSCAN F1 0.65 wi
 
 The word (low, moderate, high, very high) agrees in 29 of 30. The weights and limits were tuned on the same 30 examples, and the judge also wrote the formula. Expect lower numbers on new examples and with other judges.
 
+## Does the adjustment between sites help?
+
+Simulated, so that the truth is known: 12 problems that are more common on some sites than on others, 400 times for each row. The truth is how many people there would be if equally many texts were read on every site. The first number is the mean error of the frequency score (0 to 100). The second is how many pairs of problems come in the right order.
+
+| Texts read on each site | People as counted | Same rate, without caution | **The adjustment (used)** |
+|---|---|---|---|
+| 300, 300, 300 | 6.3, 89.7 % | 6.3, 89.7 % | 6.3, 89.7 % |
+| 1,200, 100 | 9.4, 85.4 % | 9.8, 86.0 % | 7.8, 87.9 % |
+| 2,000, 300, 60, 25 | 8.9, 84.5 % | 10.7, 83.8 % | 6.9, 87.7 % |
+| 5,000, 400, 40, 10, 5 | 9.0, 83.1 % | 13.9, 81.8 % | 7.1, 86.6 % |
+
+It helps a little when sites differ much in size, and changes nothing when they are equal. How much real problems differ between sites is not known. How it works is in [Method](method.md#large-and-small-sites).
+
 ## How fast is it, and how much memory does it need?
 
-One made-up archive per size, with 60 subreddits, long and short texts, and a known problem in one text of 16. The model is simulated and answers at once, so **the waiting time for a real provider comes on top**. Cloud machine with 4 cores (Intel Xeon, 2.6 GHz).
+Without the fetching. One made-up archive per size, with 60 subreddits, long and short texts, and a known problem in one text of 16. The model is simulated and answers at once, so **the waiting time for a real provider comes on top**. Cloud machine with 4 cores (Intel Xeon, 2.6 GHz).
 
 | Texts | Depth | Read by the model | Time | Highest memory | Database |
 |---|---|---|---|---|---|
@@ -104,6 +160,8 @@ Where the time goes, 100,000 texts at standard depth:
 | Group, rank, deep analysis, report | 4 | Number of problems found |
 
 The two largest steps were made faster after measuring. The compressed sentence models compare about three times as many texts per second (300 against 80). The first score went from 8.9 to 4.8 seconds per 10,000 texts without changing a single result. The same code can differ by a few seconds from one run to the next on this machine.
+
+Version 1.2.0 was measured on another day and was not slower: 13 s for 10,000 texts at quick depth, and 1 min 15 s for 100,000 at standard.
 
 ## How much AI use?
 
@@ -133,11 +191,11 @@ Alternatives that were not chosen: reading all 100,000 texts with the cheap mode
 
 ## What the automatic tests prove
 
-366 tests run on every change, on Windows, macOS and Linux and with Python 3.11, 3.13 and 3.14. They use made-up material with known answers and never call a paid API.
+538 tests run on every change, on Windows, macOS and Linux and with Python 3.11, 3.13 and 3.14. They use made-up material with known answers and never call a paid API.
 
 | Area | Proved |
 |---|---|
-| Counting | People, discussions, mentions, opposite experiences and subreddits in the report equal counts made directly from the labels, for all ten problems |
+| Counting | People, discussions, mentions, opposite experiences and forums in the report equal counts made directly from the labels, for all ten problems |
 | Repeatable | The same question twice gives the same report and no new calls. Also the same without stored answers and with answers arriving in random order. |
 | Caution | Too little evidence is never presented as confirmed. Useless answers from a model give less, never guesses. |
 | Sources | Invented quotes, unknown numbers, missing or unknown sources and rejected claims never reach the report |
@@ -146,14 +204,15 @@ Alternatives that were not chosen: reading all 100,000 texts with the cheap mode
 | API errors | Wrong or missing key, limit, timeout, network error, broken or cut answer, refusal, no credit |
 | Reports | Page, PDF, Markdown and JSON hold the same content in both languages. Links work. The demo and unfinished analyses are marked on every page. |
 | Pictures | Every counted person is one dot, in the page and in the Markdown file. Bars and tables add up to the same people. |
+| Forums | Nothing is read where the rules say no. A site that falls silent, asks for a pause or answers something strange does not stop the others, and the report says what is missing. Someone in two forums on the same site is counted once. Tested against simulated sites. |
 | Privacy and security | No writer name is stored. Keys are never shown again. Only your own browser gets in. Text from others is never run as code. |
 | Old versions | All tests also pass with the oldest versions of the libraries that the package allows. Reports saved by version 1.0 still open. |
 
-**Against the real services**, on 2026-12-25: one question with a made-up key was sent to OpenAI, Groq, OVHcloud, Gemini and OpenRouter. It costs nothing, since they refuse it. All five were reached, and the tool says that the key is wrong. That test found an error: OVHcloud answers "forbidden" and Gemini "bad request" to a wrong key, which the tool first described as something else. Anthropic was not tested this way.
+**Against the real AI services**, on 2026-12-25: one question with a made-up key was sent to OpenAI, Groq, OVHcloud, Gemini and OpenRouter. It costs nothing, since they refuse it. All five were reached, and the tool says that the key is wrong. That test found an error: OVHcloud answers "forbidden" and Gemini "bad request" to a wrong key, which the tool first described as something else. Anthropic was not tested this way.
 
 ## Can everyone read the pages?
 
-Checked on 2026-12-25 with version 1.1.0 and the demo's texts.
+Checked on 2026-12-25 with version 1.1.0 and the demo's texts. The pages that changed in 1.2.0 were checked again on 2026-12-26 in the same way, together with a report from real forums: no faults.
 
 | Check | Result |
 |---|---|
@@ -172,6 +231,7 @@ Only tried in Chromium, which Chrome and Edge are built on. Not tried in Firefox
 |---|---|---|
 | That a real provider accepts and answers the tool's questions | Needs a key. The questions follow the providers' documentation. A free question without a key was tried at OVHcloud, but the limit for that internet address was already used up. | *Save and test the key* in the settings, then `rpf benchmark` |
 | How well the AI models find, judge and describe problems | No paid calls | `rpf benchmark`, about 0.35 USD with the default models |
+| Reading from GitHub | The environment where the tool was built only reaches this project there. The search answered, and the shape of its answers was checked on this project's own pull requests. Other projects and their comments were not tried. | `rpf doctor` tests the search |
 | Real Reddit material | No approved access, and no material with a clear right to use | Import your own and check the sources in the report |
 | The connection to Reddit's API | No approved access. Tested against a simulated server with Reddit's documented answers. | `rpf doctor` tests your access |
 | Real cost | Depends on hidden reasoning, which providers bill as output | The first calls correct the estimate, and the budget is a hard limit |

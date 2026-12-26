@@ -233,15 +233,17 @@ def measure(rows: Iterable[Any], base: dict[str, Any]) -> dict[str, Any]:
     result = severity(list(people.values()))
     texts = {r["n"] for r in problem}
     site_of = base.get("sites", {})
-    on_site, read_on = Counter(), Counter()
+    # Someone who writes in two communities on the same site is one person there.
+    on_site: dict[str, set[str]] = defaultdict(set)
+    read_on: Counter[str] = Counter()
     for name, who in subs.items():
-        on_site[site_of.get(name, "")] += len(who)
+        on_site[site_of.get(name, "")] |= who
     for name, count in base["read_by_sub"].items():
         read_on[site_of.get(name, "")] += count
     return {
         "mentions": len(texts),
         "authors": len(people),
-        "balanced": balanced(len(people), on_site, read_on),
+        "balanced": balanced(len(people), {site: len(who) for site, who in on_site.items()}, read_on),
         "authors_known": all(r["author"] for r in own),
         "general": len({r["n"] for r in problem if r["holder"] == "general"} - {r["n"] for r in own}),
         "discussions": len({r["thread"] for r in own}),
