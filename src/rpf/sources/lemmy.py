@@ -6,7 +6,6 @@ a community's own server says no to AI tools, its texts are left alone here too.
 
 from __future__ import annotations
 
-import time
 from collections.abc import Iterator
 from typing import Any
 
@@ -28,8 +27,6 @@ SPANS = (
     ("TopYear", 367),
 )  # fmt: skip
 PAGES = ("/c/x", "/post/1", "/api/v3/post/list")
-# The list of communities, most active first: how many pages, and for how long it is good.
-LIST_PAGES, LIST_AGE = 12, 7 * 86400
 
 
 class Lemmy:
@@ -39,32 +36,7 @@ class Lemmy:
         self.web, self.app = web, app
 
     def check(self) -> None:
-        self.web.json(API + "community/list", {"limit": 1, "page": 1})
-
-    # Which communities there are ----------------------------------------------------------------------------
-
-    def communities(self) -> list[dict[str, Any]]:
-        """The most active communities: name, what they are about and active members a month. Kept for a week."""
-        known = self.app.get("lemmy_communities")
-        if known and time.time() - known["at"] < LIST_AGE:
-            return known["list"]
-        found = []
-        for page in range(1, LIST_PAGES + 1):
-            ask = {"type_": "All", "sort": "TopMonth", "limit": PAGE, "page": page, "show_nsfw": "false"}
-            views = self.web.json(API + "community/list", ask).get("communities", [])
-            for view in views:
-                item = view["community"]
-                if item.get("nsfw") or item.get("posting_restricted_to_mods") or item.get("removed"):
-                    continue
-                about = markup.from_markdown(item.get("description") or "").replace("\n", " ")
-                found.append({
-                    "name": _place(item), "about": f"{item.get('title') or ''}. {about}"[:240].strip(" ."),
-                    "active": view["counts"].get("users_active_month") or 0,
-                })  # fmt: skip
-            if len(views) < PAGE:
-                break
-        self.app.set("lemmy_communities", {"at": time.time(), "list": found})
-        return found
+        self.web.json(API + "post/list", {"limit": 1})
 
     def refusal(self, place: str) -> str:
         """What lemmy.world or the community's own server has against AI tools, as a code. Empty when nothing."""
@@ -98,7 +70,9 @@ class Lemmy:
         views = next(self._posts(place, "New", 1))
         if not views:
             raise Closed("missing")
-        records = [self._record(place, view) for view in views]
+        # Pinned posts come first and can be years old. They are mostly rules and news from the moderators.
+        usual = [view for view in views if not view["post"].get("featured_community")]
+        records = [self._record(place, view) for view in usual or views]
         return {
             "name": place, "members": None, "texts": [shown(r) for r in records[:40]],
             "posts_per_day": per_day([r["created"] for r in records]),
@@ -134,12 +108,6 @@ class Lemmy:
                 post_id=post_id, parent=f"{HOME}/comment/{above[-1]}" if above else "",
                 score=view["counts"].get("score"),
             )  # fmt: skip
-
-
-def _place(community: dict[str, Any]) -> str:
-    """selfhosted@lemmy.world, from the community's own address https://lemmy.world/c/selfhosted."""
-    host = str(community.get("actor_id") or "").removeprefix("https://").partition("/")[0].lower()
-    return f"{community['name']}@{host or HOME}"
 
 
 def _gone(view: dict[str, Any], kind: str) -> bool:

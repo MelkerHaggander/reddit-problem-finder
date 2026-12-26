@@ -62,13 +62,13 @@ Fields:
 {GUARD} {STYLE}"""
 
 
-def plan_user(request: AnalysisRequest, available: list[dict[str, Any]], sources: Sequence[str] = ()) -> str:
+def plan_user(
+    request: AnalysisRequest, available: list[dict[str, Any]], sources: Sequence[str] = (), english: bool = False
+) -> str:
     """`available` holds the forums to choose from: open ones when `sources` names some, else those in the files."""
     out = [_request_lines(request)]
     out.append(f"Report language: {LANGUAGE[request.report_language]}")
     languages = {"en": "English", "sv": "Swedish", "all": "English, and Swedish when the topic is Swedish"}
-    # Of the open sources, only Reddit has forums in Swedish.
-    english = sources and "reddit" not in sources and request.language == "all"
     out.append(f"Languages of the material: {languages['en' if english else request.language]}")
     out.append("\nForums")
     if sources and request.sub_mode == "manual":

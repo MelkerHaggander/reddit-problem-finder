@@ -100,7 +100,7 @@ def _available(job: Job) -> list[dict[str, Any]]:
     """What the planning model may choose from: the forums that are open, or what the imported files hold."""
     request = job.request
     if job.sources:
-        offered = forums.on_offer(job, _wish(request)) if request.sub_mode == "auto" else []
+        offered = forums.on_offer(job) if request.sub_mode == "auto" else []
         job.run.set("offered", [place["name"].lower() for place in offered])
         return offered
     subs = survey(job)
@@ -115,7 +115,8 @@ def _available(job: Job) -> list[dict[str, Any]]:
 
 def make_plan(job: Job) -> None:
     shown = _available(job)
-    user = prompts.plan_user(job.request, shown, tuple(job.sources.readers) if job.sources else ())
+    sources = tuple(job.sources.readers) if job.sources else ()
+    user = prompts.plan_user(job.request, shown, sources, job.english)
     try:
         plan = job.gateway.call(
             "strong", "plan", prompts.PLAN_SYSTEM, user, Plan,

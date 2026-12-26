@@ -15,7 +15,7 @@ from rpf.engine import missing_for
 from rpf.models import AnalysisRequest
 from rpf.paths import home as private_folder
 from rpf.pipeline import detect
-from rpf.pipeline.job import run_dir
+from rpf.pipeline.job import Job, run_dir
 from rpf.settings import KeyStore, load_settings, save_settings
 from rpf.sources import forums, places
 from rpf.sources.demo import demo_request
@@ -103,6 +103,21 @@ def test_the_plan_may_only_choose_from_what_is_on_offer(begin):
     assert net.times("forum.invented.org") == 0 and not engine.report(run_id).notices
     names = {s["name"] for s in engine.report(run_id).method["subreddits"]}
     assert LEMMY in names and "nursing" not in names
+
+
+@pytest.mark.parametrize(
+    ("changes", "sources", "english"),
+    [
+        ({}, ["lemmy", "discourse"], True),
+        # Reddit has forums in other languages, and so may a forum that the user names.
+        ({}, ["lemmy", "reddit"], False), ({"include_subs": [FORUM]}, ["lemmy"], False),
+        ({"language": "en", "include_subs": [FORUM]}, ["lemmy", "reddit"], True), ({"language": "sv"}, ["reddit"], False),
+        ({"language": "en"}, [], True), ({}, [], False),
+    ],
+)  # fmt: skip
+def test_when_everything_is_in_english(changes, sources, english):
+    job = SimpleNamespace(request=forum_request(**changes), sources=sources)
+    assert Job.english.fget(job) is english
 
 
 def test_only_the_users_own_forums(begin):

@@ -42,8 +42,6 @@ PLACES = {
     "standard": {"hackernews": 1, "github": 1, "lemmy": 8, "discourse": 6, "reddit": 12},
     "deep": {"hackernews": 1, "github": 1, "lemmy": 14, "discourse": 10, "reddit": 20},
 }
-# Communities on Lemmy that the planning model may choose from: the closest to the assignment, and the most active.
-NEAR, LARGE = 45, 15
 # Discussions on one site that are compared with the plan by meaning, after a first order by words.
 COMPARED = 800
 TWICE = 2
@@ -160,48 +158,17 @@ def free(job: Job, source: str) -> bool:
     return source in job.sources and job.request.may_choose(source)
 
 
-def on_offer(job: Job, wish: str) -> list[dict[str, str]]:
+def on_offer(job: Job) -> list[dict[str, str]]:
     """The forums that the planning model may choose from, each with a few words about what is discussed there."""
     known = places.catalogue()
     out = []
     for source, place in (("hackernews", places.HACKER_NEWS), ("github", places.GITHUB)):
         if free(job, source):
             out.append({"name": place, "about": known["sources"][source]["about"]["en"]})
-    if free(job, "discourse"):
-        out += [{"name": place, "about": forum["about"]["en"]} for place, forum in known["forums"].items()]
-    if free(job, "lemmy"):
-        _try_again(job, [places.LEMMY])
-        try:
-            out += _communities(job, wish)
-        except (Closed, Down) as exc:
-            failed(job, places.LEMMY, exc.reason)
+    for source, listed in (("discourse", known["forums"]), ("lemmy", known["communities"])):
+        if free(job, source):
+            out += [{"name": place, "about": forum["about"]["en"]} for place, forum in listed.items()]
     return out
-
-
-def _communities(job: Job, wish: str) -> list[dict[str, str]]:
-    lemmy: Any = job.sources.readers["lemmy"]
-    found = lemmy.communities()
-    if not found:
-        return []
-    # The user's own words can be in another language than the forums.
-    embedder = job.embedder("sentence-multi")
-    closeness = (
-        embedder.embed([f"{c['name'].partition('@')[0]}: {c['about']}" for c in found]) @ embedder.embed([wish])[0]
-    )
-    near = np.argsort(-closeness, kind="stable")[:NEAR].tolist()
-    # The list comes with the most active first.
-    chosen = [found[i] for i in dict.fromkeys([*near, *range(min(LARGE, len(found)))])]
-
-    def refused(place: str) -> bool:
-        try:
-            return bool(lemmy.refusal(place))
-        except Down:
-            return True
-
-    one_each = {c["name"].rpartition("@")[2]: c["name"] for c in chosen}
-    with ThreadPoolExecutor(SIDE_BY_SIDE) as pool:
-        shut = {host for host, no in zip(one_each, pool.map(refused, one_each.values()), strict=True) if no}
-    return [{"name": c["name"], "about": c["about"]} for c in chosen if c["name"].rpartition("@")[2] not in shut]
 
 
 def found_by_search(job: Job, queries: list[str]) -> list[str]:

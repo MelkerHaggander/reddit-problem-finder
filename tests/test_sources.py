@@ -322,6 +322,10 @@ def test_the_catalogue_is_complete():
     for place, forum in known["forums"].items():
         assert places.parse(place) == place and places.source_of(place) == "discourse"
         assert forum["licence"].startswith("CC BY") and all(forum["about"][lang] for lang in LANGS)
+    assert len(known["communities"]) >= 80
+    for place, community in known["communities"].items():
+        assert places.parse(place) == place and places.source_of(place) == "lemmy"
+        assert all(community["about"][lang] for lang in LANGS)
 
 
 # From markup to words ----------------------------------------------------------------------------------------
@@ -420,12 +424,8 @@ POSTS = [
 
 
 def test_lemmy(app):
-    net = Internet(fake.Lemmy({"autism@lemmy.world": POSTS}, {"autism@lemmy.world": "About **autism**."}))
+    net = Internet(fake.Lemmy({"autism@lemmy.world": POSTS}))
     lemmy, wish = Lemmy(net.web(), app), need(days=100)
-    assert lemmy.communities() == [{"name": "autism@lemmy.world", "about": "Autism. About **autism**", "active": 100}]
-    asked = len(net.asked)
-    assert lemmy.communities() and len(net.asked) == asked
-
     seen = lemmy.look_at("autism@lemmy.world", wish)
     assert seen["texts"][0] == "Forms again\nEvery form is **long**. Thanks [user]"
     assert [ids(lemmy.read("autism@lemmy.world", kind, "", wish)) for kind, _ in lemmy.parts("", wish)] == [
@@ -453,6 +453,14 @@ def test_lemmy_reads_page_after_page(app):
     before = len(net.asked)
     assert len(list(lemmy.read("busy@lemmy.world", "new", "", need(days=2.95, depth="standard")))) == 29
     assert len(net.asked) == before + 1
+
+
+def test_pinned_posts_say_nothing_about_the_pace_of_a_community(app):
+    posts = [Text(n, "Text", days=n, title=f"Post {n}") for n in range(1, 11)]
+    rules = Text(99, "Be kind.", days=900, title="Rules", more={"featured_community": True})
+    lemmy = Lemmy(Internet(fake.Lemmy({"busy@lemmy.world": [rules, *posts]})).web(), app)
+    seen = lemmy.look_at("busy@lemmy.world", need())
+    assert seen["posts_per_day"] == 1.0 and len(seen["texts"]) == 10
 
 
 def test_a_community_follows_the_rules_of_its_own_server(app):

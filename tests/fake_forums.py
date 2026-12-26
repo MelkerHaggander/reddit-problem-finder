@@ -112,26 +112,16 @@ class Lemmy(Site):
     host = "lemmy.world"
     robots = "User-Agent: *\nDisallow: /login\nDisallow: /search/\nCrawl-delay: 60\n"
 
-    def __init__(self, communities: dict[str, list[Text]], about: dict[str, str] | None = None):
-        self.communities, self.about = communities, about or {}
+    def __init__(self, communities: dict[str, list[Text]]):
+        self.communities = communities
 
     @staticmethod
     def _person(text: Text) -> dict[str, Any]:
         return {"name": text.by, "actor_id": f"https://lemmy.world/u/{text.by}", "bot_account": False}
 
-    def _community(self, place: str) -> dict[str, Any]:
-        name, _, host = place.partition("@")
-        return {
-            "community": {
-                "name": name, "title": name.title(), "description": self.about.get(place, ""), "nsfw": False,
-                "actor_id": f"https://{host}/c/{name}", "removed": False, "posting_restricted_to_mods": False,
-            },
-            "counts": {"users_active_month": 100, "subscribers": 1000},
-        }  # fmt: skip
-
     def answer(self, path: str, ask: dict[str, str]) -> Any:
-        if path == "/api/v3/community/list":
-            return {"communities": [self._community(c) for c in self.communities] if ask["page"] == "1" else []}
+        if path == "/api/v3/post/list" and "community_name" not in ask:
+            return {"posts": []}
         if path == "/api/v3/post/list":
             place = ask["community_name"]
             place = place if "@" in place else f"{place}@{self.host}"

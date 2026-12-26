@@ -41,7 +41,7 @@ _INSIDE = re.compile(
 
 @cache
 def catalogue() -> dict[str, Any]:
-    """What we know about each source and its rules, and the Discourse forums that may be read."""
+    """What we know about each source and its rules, and the forums that the app itself chooses from."""
     return yaml.safe_load(resource("sources.yaml").read_text(encoding="utf-8"))
 
 
@@ -73,6 +73,14 @@ def label(place: str) -> str:
     if place == GITHUB:
         return "GitHub"
     return f"r/{place}" if source_of(place) == "reddit" else place
+
+
+def home(place: str) -> str:
+    """The web address of a place, for a link."""
+    source = source_of(place)
+    if source == "lemmy":
+        return f"https://{LEMMY}/c/{place.removesuffix('@' + LEMMY)}"
+    return f"https://www.reddit.com/r/{place}/" if source == "reddit" else f"https://{place}"
 
 
 def parse(text: str) -> str:

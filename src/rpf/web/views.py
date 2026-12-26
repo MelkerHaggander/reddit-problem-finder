@@ -284,12 +284,17 @@ def source_settings(settings: Settings, keys: KeyStore, lang: str) -> dict[str, 
     names = {"client_id": REDDIT_ID, "client_secret": REDDIT_SECRET}
     reddit = [(field, key_state(keys, name), name) for field, name in names.items()]
     confirmed = settings.reddit_rights_confirmed is not None
+
+    def listed(found: dict[str, Any]) -> list[dict[str, str]]:
+        rows = [
+            {"name": name, "link": places.home(name), "about": f["about"][lang], "licence": f.get("licence", "")}
+            for name, f in found.items()
+        ]
+        return sorted(rows, key=lambda f: f["about"].lower())
+
     return {
         "all": sources(settings, keys, lang), "github": key_state(keys, GITHUB_KEY), "reddit": reddit,
         "confirmed": confirmed, "has_reddit": confirmed or any(key["place"] for _, key, _ in reddit),
         "checked": known["checked"].isoformat(),
-        "forums": sorted(
-            ({"name": name, "about": f["about"][lang], "licence": f["licence"]} for name, f in known["forums"].items()),
-            key=lambda f: f["about"].lower(),
-        ),
+        "listed": {"discourse": listed(known["forums"]), "lemmy": listed(known["communities"])},
     }  # fmt: skip

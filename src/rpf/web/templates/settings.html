@@ -103,15 +103,17 @@
           {% if s.can %}<input type="hidden" name="shown" value="{{ s.id }}">{% endif %}
           <input type="checkbox" role="switch" id="on_{{ s.id }}" name="on" value="{{ s.id }}" aria-describedby="about_{{ s.id }}"{% if s.on %} checked{% endif %}{% if not s.can %} disabled{% endif %}>
         </div>
-        {% if s.id == 'discourse' %}
+        {% if s.id in sources.listed %}
+        {% set found, licensed = sources.listed[s.id], s.id == 'discourse' %}
+        {% set title = t('settings.sources.list.' ~ s.id, n=found|length) %}
         <details class="cell full">
-          <summary class="link">{{ t('settings.sources.list', n=sources.forums|length) }}</summary>
-          <div class="scroll" tabindex="0" role="region" aria-label="{{ t('settings.sources.list', n=sources.forums|length) }}">
+          <summary class="link">{{ title }}</summary>
+          <div class="scroll" tabindex="0" role="region" aria-label="{{ title }}">
             <table>
-              <thead><tr><th>{{ t('settings.sources.forum') }}</th><th>{{ t('settings.sources.subject') }}</th><th>{{ t('settings.sources.licence') }}</th></tr></thead>
+              <thead><tr><th>{{ t('settings.sources.name.' ~ s.id) }}</th><th>{{ t('settings.sources.subject') }}</th>{% if licensed %}<th>{{ t('settings.sources.licence') }}</th>{% endif %}</tr></thead>
               <tbody>
-              {% for f in sources.forums %}
-              <tr><td><a href="https://{{ f.name }}" rel="noreferrer" target="_blank">{{ f.name }}</a></td><td>{{ f.about }}</td><td class="nowrap">{{ f.licence }}</td></tr>
+              {% for f in found %}
+              <tr><td><a href="{{ f.link }}" rel="noreferrer" target="_blank">{{ f.name }}</a></td><td>{{ f.about }}</td>{% if licensed %}<td class="nowrap">{{ f.licence }}</td>{% endif %}</tr>
               {% endfor %}
               </tbody>
             </table>

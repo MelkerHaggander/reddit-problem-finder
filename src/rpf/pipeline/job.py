@@ -133,11 +133,18 @@ class Job:
 
     # Models ------------------------------------------------------------------------------------------------
 
+    @property
+    def english(self) -> bool:
+        """Is everything in English? What the app finds on the web itself is, except on Reddit."""
+        if self.request.language != "all" or not self.sources:
+            return self.request.language == "en"
+        return "reddit" not in self.sources and not self.request.include_subs
+
     def embedder(self, kind: Kind | None = None) -> Embedder:
         """The sentence model for this analysis. Falls back to word overlap when nothing can be downloaded."""
         if self._embedder is not None:
             return self._embedder
-        kind = kind or ("sentence" if self.request.language == "en" else "sentence-multi")
+        kind = kind or ("sentence" if self.english else "sentence-multi")
         try:
             return get_embedder(kind)
         except ModelUnavailable as exc:

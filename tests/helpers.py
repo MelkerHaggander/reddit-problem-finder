@@ -211,7 +211,8 @@ def tasks(model: Model) -> Counter[str]:
 
 # The demo texts on pretend forums ---------------------------------------------------------------------------
 
-HN, LEMMY, FORUM = places.HACKER_NEWS, "nursing@lemmy.world", "forum.vardfolk.org"
+# One community that the app chooses from itself, and one forum that it does not know of.
+HN, LEMMY, FORUM = places.HACKER_NEWS, "jobs@lemmy.world", "forum.vardfolk.org"
 WHERE = {"demo_nursing": LEMMY, "demo_sjukvard": FORUM, "demo_newgrads": HN}
 # Words that the pretend Hacker News finds the demo texts by.
 QUERIES = [
@@ -243,7 +244,7 @@ def demo_internet() -> Internet:
         story.answers += [Text(1000 * n + story.number, "Good luck.", f"kind_{n}", story.days) for n in (1, 2, 3)]
     other = {"gardening@lemmy.world": [Text(1, "My tomatoes are ripe.", title="Tomatoes")]}
     return Internet(
-        fake.Lemmy({LEMMY: found[LEMMY], **other}, {LEMMY: "For nurses"}), fake.HackerNews(found[HN]),
+        fake.Lemmy({LEMMY: found[LEMMY], **other}), fake.HackerNews(found[HN]),
         fake.Discourse(FORUM, found[FORUM]), fake.GitHub({}),
         fake.Discourse("forum.manager.io", [Text(1, "How do I print?", title="Printing")]),
     )  # fmt: skip

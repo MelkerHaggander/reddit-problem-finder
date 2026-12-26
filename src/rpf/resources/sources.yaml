@@ -42,8 +42,12 @@ sources:
     rules: https://legal.lemmy.world/tos/
     allows: {collect: "yes", store: unclear, ai: limits, commercial: unclear}
     note:
-      en: Read through lemmy.world. Communities on servers that say no to AI tools are left out.
-      sv: Läses genom lemmy.world. Grupper på servrar som säger nej till AI-verktyg lämnas utanför.
+      en: >-
+        Read through lemmy.world. The app knows of a selection of communities, and you can add others. Those on servers
+        that say no to AI tools are left out.
+      sv: >-
+        Läses genom lemmy.world. Verktyget känner till ett urval av grupper och du kan lägga till andra. Grupper på
+        servrar som säger nej till AI-verktyg lämnas utanför.
   discourse:
     name: {en: Independent forums, sv: Fristående forum}
     link: https://www.discourse.org/
@@ -268,3 +272,96 @@ forums:
     licence: CC BY-NC-SA 3.0
     users: 50
     about: {en: "Selling online: checkout pages, payments, orders and marketing", sv: "Näthandel: kassasidor, betalningar, ordrar och marknadsföring"}
+
+# Communities on Lemmy where people tell about things they have been through themselves. When it was checked, at least 12
+# of the 50 newest posts or 18 of the 50 newest answers did so in each. Jokes, news, politics, campaigns, and small
+# support groups on sensitive subjects are left out, and so are communities on servers that say no to AI tools.
+communities:
+  asklemmy@lemmy.world: {about: {en: "Open questions to everybody about life, habits, work and opinions", sv: "Öppna frågor till alla om livet, vanor, jobb och åsikter"}}
+  nostupidquestions@lemmy.world: {about: {en: "Questions about everyday life, money, health and society that people hesitate to ask", sv: "Frågor om vardag, pengar, hälsa och samhälle som man drar sig för att ställa"}}
+  goodoffmychest@lemmy.world: {about: {en: "Personal troubles that people need to tell somebody about", sv: "Personliga bekymmer som man behöver berätta för någon"}}
+  vent@lemmy.world: {about: {en: "Complaints about life, work, family and other people", sv: "Klagomål över livet, jobbet, familjen och andra människor"}}
+  mildlyinfuriating@lemmy.world: {about: {en: "Everyday annoyances with products, services and other people", sv: "Irritation i vardagen över produkter, tjänster och andra människor"}}
+  assholedesign@lemmy.world: {about: {en: "Products and services made to trick or annoy their users", sv: "Produkter och tjänster som är gjorda för att lura eller reta användaren"}}
+  dull_mens_club@lemmy.world: {about: {en: "Small matters of everyday life: repairs, shopping, habits and hobbies", sv: "Små saker i vardagen: lagningar, inköp, vanor och hobbyer"}}
+  askmen@lemmy.world: {about: {en: "Questions among men about relationships, work, health and habits", sv: "Frågor mellan män om relationer, jobb, hälsa och vanor"}}
+  askuk@feddit.uk: {about: {en: "Questions about everyday life in the United Kingdom", sv: "Frågor om vardagen i Storbritannien"}}
+  relationship_advice@lemmy.world: {about: {en: "Trouble with partners, family and friends", sv: "Problem med partner, familj och vänner"}}
+  parenting@lemmy.world: {about: {en: "Raising children: sleep, school, screens and daily routines", sv: "Att vara förälder: sömn, skola, skärmar och rutiner"}}
+  dadforaminute@lemmy.world: {about: {en: "Support and practical advice for people who miss a parent to ask", sv: "Stöd och praktiska råd till den som saknar en förälder att fråga"}}
+  childfree@lemmy.world: {about: {en: "Living without children: family, work and what others expect", sv: "Att leva utan barn: familj, jobb och omgivningens förväntningar"}}
+  jobs@lemmy.world: {about: {en: "Looking for work, interviews, layoffs and employers", sv: "Att söka jobb, intervjuer, uppsägningar och arbetsgivare"}}
+  antiwork@lemmy.world: {about: {en: "Bad working conditions, bosses and pay", sv: "Dåliga arbetsvillkor, chefer och löner"}}
+  maliciouscompliance@lemmy.world: {about: {en: "Stories about senseless rules at work, in school and in authorities", sv: "Berättelser om meningslösa regler på jobbet, i skolan och hos myndigheter"}}
+  talesfromtechsupport@lemmy.world: {about: {en: "Stories from people who work in IT support", sv: "Berättelser från folk som jobbar med teknisk support"}}
+  sysadmin@lemmy.world: {about: {en: "Running IT at work: updates, suppliers, users and on-call duty", sv: "Att sköta IT på jobbet: uppdateringar, leverantörer, användare och jour"}}
+  programming@programming.dev: {about: {en: "Software development as a job: tools, methods and AI", sv: "Programmering som yrke: verktyg, arbetssätt och AI"}}
+  frugal@lemmy.world: {about: {en: "Living on little money and making things last", sv: "Att leva på lite pengar och få saker att hålla"}}
+  buyeuropean@feddit.uk: {about: {en: "Replacing American products and services with European ones", sv: "Att byta amerikanska produkter och tjänster mot europeiska"}}
+  homeimprovement@lemmy.world: {about: {en: "Repairs and renovation at home, tradespeople and costs", sv: "Reparationer och renovering hemma, hantverkare och kostnader"}}
+  diy@lemmy.world: {about: {en: "Building and repairing things oneself", sv: "Att bygga och laga saker själv"}}
+  tools@lemmy.world: {about: {en: "Hand and power tools: what to buy and what breaks", sv: "Verktyg: vad man köper och vad som går sönder"}}
+  gardening@lemmy.world: {about: {en: "Growing vegetables and flowers, pests and soil", sv: "Odling av grönsaker och blommor, skadedjur och jord"}}
+  permaculture@lemmy.world: {about: {en: "Growing food with nature: soil, water and small farms", sv: "Odling i samklang med naturen: jord, vatten och småbruk"}}
+  homeassistant@lemmy.world: {about: {en: "Smart homes built on Home Assistant", sv: "Smarta hem med Home Assistant"}}
+  homeautomation@lemmy.world: {about: {en: "Smart lights, locks, sensors and voice assistants", sv: "Smarta lampor, lås, sensorer och röstassistenter"}}
+  cooking@lemmy.world: {about: {en: "Cooking at home, kitchen equipment and recipes", sv: "Matlagning hemma, köksutrustning och recept"}}
+  bready@lemmy.world: {about: {en: "Baking bread at home", sv: "Att baka bröd hemma"}}
+  castiron@lemmy.world: {about: {en: "Cast iron pans: buying, care and repair", sv: "Gjutjärnspannor: köp, skötsel och lagning"}}
+  coffee@lemmy.world: {about: {en: "Making coffee at home, machines and grinders", sv: "Kaffe hemma, maskiner och kvarnar"}}
+  vegan@lemmy.world: {about: {en: "Living as a vegan: food, shops, family and restaurants", sv: "Att leva som vegan: mat, butiker, familj och restauranger"}}
+  sewing@lemmy.world: {about: {en: "Sewing and mending clothes, machines and patterns", sv: "Att sy och laga kläder, maskiner och mönster"}}
+  knitting@lemmy.world: {about: {en: "Knitting, yarn and patterns", sv: "Stickning, garn och mönster"}}
+  aquariums@lemmy.world: {about: {en: "Keeping fish, water quality and equipment", sv: "Akvarier: fiskar, vatten och utrustning"}}
+  preppers@lemmy.world: {about: {en: "Preparing for power cuts and other emergencies", sv: "Att förbereda sig för strömavbrott och andra kriser"}}
+  autism@lemmy.world: {about: {en: "Autistic adults about everyday life, work and relationships", sv: "Autistiska vuxna om vardag, jobb och relationer"}}
+  adhd@lemmy.world: {about: {en: "Living with ADHD: planning, work, studies and medication", sv: "Att leva med adhd: planering, jobb, studier och medicin"}}
+  autisticandadhd@lemmy.world: {about: {en: "Having both autism and ADHD in everyday life", sv: "Att ha både autism och adhd i vardagen"}}
+  mentalhealth@lemmy.world: {about: {en: "Mental health in everyday life and getting care", sv: "Psykisk hälsa i vardagen och att få vård"}}
+  chronicillness@lemmy.world: {about: {en: "Living with long-term illness: care, work and money", sv: "Att leva med långvarig sjukdom: vård, jobb och pengar"}}
+  fitness@lemmy.world: {about: {en: "Training, weight, injuries and gyms", sv: "Träning, vikt, skador och gym"}}
+  hiking@lemmy.world: {about: {en: "Hiking, gear and trails", sv: "Vandring, utrustning och leder"}}
+  mechanicadvice@lemmy.world: {about: {en: "Faults on cars and how to repair them", sv: "Fel på bilar och hur man lagar dem"}}
+  cars@lemmy.world: {about: {en: "Owning and buying cars, models and makers", sv: "Att äga och köpa bil, modeller och tillverkare"}}
+  motorcycles@lemmy.world: {about: {en: "Riding and looking after motorcycles", sv: "Att köra och sköta motorcykel"}}
+  bicycling@lemmy.world: {about: {en: "Cycling, repairs, parts and routes", sv: "Cykling, reparationer, delar och vägar"}}
+  bikecommuting@lemmy.world: {about: {en: "Cycling to work: weather, traffic, theft and gear", sv: "Att cykla till jobbet: väder, trafik, stöld och utrustning"}}
+  techsupport@lemmy.world: {about: {en: "People who are stuck with computers, phones and networks", sv: "Folk som har fastnat med datorer, telefoner och nätverk"}}
+  selfhosted@lemmy.world: {about: {en: "Running one's own services at home: backup, updates, mail and files", sv: "Att driva egna tjänster hemma: säkerhetskopior, uppdateringar, mail och filer"}}
+  proxmox@lemmy.world: {about: {en: "Virtual machines and home servers on Proxmox", sv: "Virtuella maskiner och hemservrar med Proxmox"}}
+  jellyfin@lemmy.world: {about: {en: "Streaming one's own films and music at home", sv: "Att strömma egna filmer och egen musik hemma"}}
+  datahoarder@lemmy.world: {about: {en: "Storing and backing up large amounts of data", sv: "Att lagra och säkerhetskopiera stora mängder data"}}
+  linux@lemmy.world: {about: {en: "Linux as the everyday computer", sv: "Linux som vardagsdator"}}
+  linux4noobs@programming.dev: {about: {en: "Beginners on Linux", sv: "Nybörjare på Linux"}}
+  linux_gaming@lemmy.world: {about: {en: "Playing games on Linux", sv: "Att spela på Linux"}}
+  macos@lemmy.world: {about: {en: "Using a Mac", sv: "Att använda Mac"}}
+  android@lemmy.world: {about: {en: "Android phones, apps and makers", sv: "Androidtelefoner, appar och tillverkare"}}
+  iphone@lemmy.world: {about: {en: "Using an iPhone: faults, settings and upgrades", sv: "Att använda iPhone: fel, inställningar och byten"}}
+  firefox@lemmy.world: {about: {en: "Using the Firefox browser", sv: "Att använda webbläsaren Firefox"}}
+  privacy@lemmy.world: {about: {en: "Protecting one's privacy against companies and authorities", sv: "Att skydda sitt privatliv mot företag och myndigheter"}}
+  protonprivacy@lemmy.world: {about: {en: "Proton's mail, VPN and cloud storage", sv: "Protons mail, VPN och molnlagring"}}
+  obsidianmd@lemmy.world: {about: {en: "Taking notes in Obsidian", sv: "Att anteckna i Obsidian"}}
+  fediverse@lemmy.world: {about: {en: "Open social networks: moderation, apps and finding people", sv: "Öppna sociala nätverk: moderering, appar och att hitta folk"}}
+  buildapc@lemmy.world: {about: {en: "Choosing parts and building a computer", sv: "Att välja delar och bygga en dator"}}
+  3dprinting@lemmy.world: {about: {en: "3D printing at home, faults and materials", sv: "3D-utskrift hemma, fel och material"}}
+  ergomechkeyboards@lemmy.world: {about: {en: "Ergonomic keyboards, typing and pain", sv: "Ergonomiska tangentbord, skrivande och värk"}}
+  budgetaudiophile@lemmy.world: {about: {en: "Good sound for little money", sv: "Bra ljud för lite pengar"}}
+  photography@lemmy.world: {about: {en: "Taking photos, cameras and lenses", sv: "Att fotografera, kameror och objektiv"}}
+  blender@lemmy.world: {about: {en: "3D graphics in Blender", sv: "3D-grafik i Blender"}}
+  virtualreality@lemmy.world: {about: {en: "VR headsets and games", sv: "VR-glasögon och spel"}}
+  learn_programming@programming.dev: {about: {en: "Learning to program", sv: "Att lära sig programmera"}}
+  gamedev@programming.dev: {about: {en: "Making and selling one's own games", sv: "Att göra och sälja egna spel"}}
+  games@lemmy.world: {about: {en: "Video games: buying, playing and what annoys", sv: "Datorspel: köp, spelande och vad som stör"}}
+  retrogaming@lemmy.world: {about: {en: "Old games and consoles, collecting and repairing", sv: "Gamla spel och konsoler, samlande och lagning"}}
+  minecraft@lemmy.world: {about: {en: "Playing and hosting Minecraft", sv: "Att spela och driva Minecraft"}}
+  dnd@lemmy.world: {about: {en: "Playing and leading Dungeons & Dragons", sv: "Att spela och leda Dungeons & Dragons"}}
+  rpg@ttrpg.network: {about: {en: "Tabletop role-playing games", sv: "Bordsrollspel"}}
+  tabletopminis@lemmy.world: {about: {en: "Painting miniatures", sv: "Att måla miniatyrer"}}
+  books@lemmy.world: {about: {en: "Reading, choosing and finding books", sv: "Att läsa, välja och hitta böcker"}}
+  keepwriting@lemmy.world: {about: {en: "Writing and getting texts finished", sv: "Att skriva och få texter färdiga"}}
+  languagelearning@lemmy.world: {about: {en: "Learning languages, courses and apps", sv: "Att lära sig språk, kurser och appar"}}
+  guitars@lemmy.world: {about: {en: "Playing and repairing guitars", sv: "Att spela och laga gitarr"}}
+  drums@lemmy.world: {about: {en: "Playing drums, gear and practice", sv: "Att spela trummor, utrustning och övning"}}
+  fountainpens@lemmy.world: {about: {en: "Fountain pens, ink and paper", sv: "Reservoarpennor, bläck och papper"}}
+  sailing@lemmy.world: {about: {en: "Sailing and living on boats", sv: "Segling och att bo på båt"}}
+  fishing@lemmy.world: {about: {en: "Fishing and gear", sv: "Fiske och utrustning"}}

@@ -399,7 +399,7 @@ def test_an_analysis_reads_the_ticked_sources_only(browser, online):
     assert online.wait(run_id, 60) == "done"
     assert [s["name"] for s in online.report(run_id).method["sources"]] == ["lemmy"]
     page = browser.get(f"/analyses/{run_id}").text
-    assert f"{LEMMY}, 20" in page and "nursing@lemmy.world" in page
+    assert f"{LEMMY}, 20" in page
     # The next analysis can start from the same choice.
     assert ticked(browser.get(f"/?from={run_id}").text, "sources") == ["lemmy", "github"]
 
