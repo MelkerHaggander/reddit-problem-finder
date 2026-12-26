@@ -26,8 +26,8 @@ PART_WEIGHTS = {"impact": 0.70, "lasting": 0.22, "feeling": 0.08}
 IMPACT_WEIGHT = {"time": 1.0, "money": 1.1, "productivity": 0.9, "harm": 1.2, "goal": 1.2}
 # Pull toward this level when few people have stated a dimension, as if one silent average person were added.
 PRIOR_LEVEL, PRIOR_PEOPLE = 1.5, 1.0
-# Pull toward the whole material when little was read on a site, as if this many texts there had been like the rest.
-PRIOR_TEXTS = 100
+# Sites are not alike. How sure the app must be of that before it adjusts for it, in people on each site.
+PRIOR_ON_SITE = 1
 
 SEVERITY_WORDS = ((66, "very_high"), (52, "high"), (27, "moderate"), (0, "low"))
 
@@ -99,13 +99,15 @@ def balanced(people: int, on_site: dict[str, int], read: dict[str, int]) -> floa
     """How many people there would be if the same number of texts had been read on every site.
 
     A large site would otherwise decide which problems are common. With a single site this is the number of people.
+    Every site is given one more person, and the number of texts in which one person is usually found. So a lone voice
+    on a small site never counts as more than one and a half.
     """
     read = {site: texts for site, texts in read.items() if texts}
-    if len(read) < 2:
+    found, total = sum(on_site.values()), sum(read.values())
+    if len(read) < 2 or not found:
         return people
-    total = sum(read.values())
-    usual = sum(on_site.values()) / total
-    rates = [(on_site.get(site, 0) + PRIOR_TEXTS * usual) / (texts + PRIOR_TEXTS) for site, texts in read.items()]
+    more = PRIOR_ON_SITE * total / found
+    rates = [(on_site.get(site, 0) + PRIOR_ON_SITE) / (texts + more) for site, texts in read.items()]
     return round(total * sum(rates) / len(rates), 1)
 
 

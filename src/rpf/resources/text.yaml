@@ -306,7 +306,8 @@ limit.ai: ["AI-modeller kan missförstå texter. Läs källorna innan du fattar 
 limit.order: ["De mest lovande texterna läses först. Andelar gäller därför de lästa texterna och är högre än i hela materialet.", "The most promising texts are read first. Shares therefore apply to the texts read and are higher than in the whole material."]
 limit.several_sites: ["Den som skriver på två webbplatser räknas som två personer. Verktyget jämför inte användarnamn mellan webbplatser.", "Someone who writes on two sites counts as two people. The app does not compare user names between sites."]
 limit.rights: ["Citaten tillhör dem som skrev dem. Ange källan om du använder dem vidare.", "The quotes belong to the people who wrote them. Name the source if you reuse them."]
-limit.commercial: ["Kommersiell användning av texterna kräver tillstånd hos {names}.", "Commercial use of the texts needs permission from {names}."]
+limit.commercial_no: ["Texterna från {names} får inte användas kommersiellt utan tillstånd.", "Texts from {names} may not be used commercially without permission."]
+limit.commercial_unclear: ["Verktyget vet inte om texterna från {names} får användas kommersiellt.", "The app does not know whether texts from {names} may be used commercially."]
 
 notice.undated: ["{texts} saknar datum och räknas inte in i utvecklingen över tid.", "No date in {texts}. Left out of change over time."]
 notice.period_gaps: ["Materialet täcker inte hela perioden. {missing} av {months} månader saknar texter. Det finns texter från {first} till {last}.", "The material does not cover the whole period. Months without texts: {missing} of {months}. There are texts from {first} to {last}."]
@@ -321,7 +322,7 @@ notice.unread: ["{texts} kunde inte läsas av modellen.", "{texts} could not be 
 notice.partial: ["Analysen stannade i steget \"{step}\". Problemen är grupperade lokalt utan AI-kontroll.", "The analysis stopped in the step \"{step}\". The problems are grouped locally without an AI check."]
 notice.api_cap: ["På Reddit hämtas de nyaste inläggen först. Listorna tar slut efter cirka 1000 inlägg, och en snabb analys hämtar färre. Äldre inlägg kan därför saknas.", "On Reddit the newest posts are fetched first. The lists end after about 1000 posts, and a quick analysis fetches fewer. Older posts can therefore be missing."]
 notice.sources_failed: ["Källor som inte svarade, eller bara gav en del av texterna: {sources}.", "Sources that did not answer, or gave only part of the texts: {sources}."]
-notice.places_closed: ["Forum som inte lästes: {places}.", "Forums that were not read: {places}."]
+notice.places_closed: ["Forum som inte lästes, eller bara delvis: {places}.", "Forums that were not read, or only in part: {places}."]
 
 # Why a forum or a source was not read. Stands within brackets after its name.
 reason.limit: [tar inte emot fler anrop just nu, takes no more calls right now]

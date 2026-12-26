@@ -77,6 +77,16 @@ def test_several_places_in_one_field():
     assert places.split(text) == ["nursing", HN, "autism@lemmy.world", "forum.manager.io"]
 
 
+@pytest.mark.parametrize(
+    ("written", "name"),
+    [("nursing", "nursing"), ("r/nursing", "nursing"), ("https://www.reddit.com/r/nursing/new", "nursing"),
+     # A file names its forums the way Reddit does. Other places cannot be in it.
+     ("nursing@lemmy.world", ""), ("forum.manager.io", ""), ("https://github.com/owner/project", "")],
+)  # fmt: skip
+def test_a_name_in_a_file_is_a_subreddit(written, name):
+    assert places.subreddit(written) == name
+
+
 def test_links_go_to_the_text_itself():
     assert places.link("nursing", "t3_a1", "t1_c1") == "https://www.reddit.com/r/nursing/comments/a1/_/c1/"
     assert places.link("nursing", "t3_a1", "t3_a1") == "https://www.reddit.com/r/nursing/comments/a1/"

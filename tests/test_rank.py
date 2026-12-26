@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import math
 
+import numpy as np
 import pytest
 import yaml
 from scipy.stats import kendalltau, spearmanr
@@ -44,6 +46,40 @@ def test_hearsay_in_general_is_shown_but_not_counted():
 def test_the_size_of_a_subreddit_is_taken_into_account():
     m = r.measure([row(1, "a"), row(2, "b"), row(3, "c", sub="z"), row(4, "d", sub="z")], BASE)
     assert [(s["name"], s["people"], s["per_100"]) for s in m["subreddits"]] == [("s", 2, 3.3), ("z", 2, 5.0)]
+
+
+def test_a_large_site_does_not_decide_what_is_common():
+    """Twenty people each time. Ten times as many texts were read on the large site as on the small one."""
+    read = {"large": 2000, "small": 200}
+    # (11 / 2110 + 11 / 310) / 2 * 2200, and (21 / 2110 + 1 / 310) / 2 * 2200.
+    assert r.balanced(20, {"large": 10, "small": 10}, read) == 44.8
+    assert r.balanced(20, {"large": 20}, read) == 14.5
+    # As common on both sites, or only one site: nothing to adjust.
+    assert r.balanced(22, {"large": 20, "small": 2}, read) == 22
+    assert r.balanced(7, {"large": 7}, {"large": 300, "small": 0}) == 7
+    assert r.balanced(0, {}, read) == 0
+
+
+@pytest.mark.parametrize("read", [{"a": 10_000, "b": 3}, {"a": 5000, "b": 400, "c": 40, "d": 1}, {"a": 50, "b": 50}])
+def test_a_lone_voice_on_a_small_site_stays_one_voice(read):
+    for site in read:
+        assert 0.8 <= r.balanced(1, {site: 1}, read) <= 1.5
+
+
+def test_the_adjusted_count_is_closer_to_the_truth():
+    """Problems that are known to be common to a certain degree, and differently common on each site."""
+    draw = np.random.default_rng(7)
+    for sizes in ([2000, 300, 60, 25], [1200, 100]):
+        read = dict(enumerate(sizes))
+        wrong = {"people": 0.0, "adjusted": 0.0}
+        for _ in range(1500):
+            rates = draw.gamma(1.2, 0.012) * draw.gamma(2.0, 0.5, len(sizes))
+            found = dict(enumerate(draw.poisson(rates * sizes).tolist()))
+            people, truth = sum(found.values()), math.log1p(rates.mean() * sum(sizes))
+            if people:
+                wrong["people"] += abs(math.log1p(people) - truth)
+                wrong["adjusted"] += abs(math.log1p(r.balanced(people, found, read)) - truth)
+        assert wrong["adjusted"] < 0.85 * wrong["people"]
 
 
 def test_a_person_who_says_it_twice_counts_with_the_worst_level():

@@ -18,13 +18,19 @@ from rpf.llm.providers import ProviderError
 from rpf.models import default_period
 from rpf.pipeline.job import run_dir
 from rpf.report.words import Words
-from rpf.settings import KeyStore, load_settings, save_settings
+from rpf.settings import GITHUB_KEY, KeyStore, load_settings, save_settings
+from rpf.sources import places
 from rpf.sources.demo import demo_request
 from rpf.web import app as web
 from rpf.web import forms, views
 from tests.helpers import (
+    FORUM,
+    HN,
+    LEMMY,
     Model,
     as_saved_before,
+    choosing,
+    demo_internet,
     demo_records,
     file_request,
     import_demo,
@@ -361,6 +367,77 @@ def test_fields_of_the_other_mode_do_not_steer(browser, engine):
     assert request.focus == "" and request.top_n == 10
 
 
+# Boxes on the start page come as one empty value and one for each that is ticked.
+FORUMS = {"mode": "discover", "area": "Nursing", "source": "forums", "budget_usd": "2", "sources": [""]}
+
+
+@pytest.fixture
+def online(engine):
+    """An app that may use the AI model and reads pretend forums."""
+    ready_for_files(engine.app)
+    engine.model.change = choosing(LEMMY, HN).change
+    engine._web = demo_internet().web
+    return engine
+
+
+def ticked(page: str, name: str) -> list[str]:
+    boxes = re.findall(rf'<input type="checkbox"[^>]* name="{name}"[^>]*>', page)
+    return [re.search(r'value="([^"]*)"', box)[1] for box in boxes if " checked" in box]
+
+
+def test_the_start_page_offers_every_source_that_can_be_read(browser):
+    page = browser.get("/").text
+    assert ticked(page, "sources") == ["hackernews", "lemmy", "discourse", "github"]
+    # Reddit needs a key and an approval first.
+    assert re.search(r'name="sources" value="reddit" disabled', page)
+    assert i18n.text("en", "source.unconnected") in page
+
+
+def test_an_analysis_reads_the_ticked_sources_only(browser, online):
+    answer = browser.post("/analyses", data={**FORUMS, "sources": ["", "lemmy", "github"]})
+    run_id = answer.headers["location"].rsplit("/", 1)[1]
+    assert online.wait(run_id, 60) == "done"
+    assert [s["name"] for s in online.report(run_id).method["sources"]] == ["lemmy"]
+    page = browser.get(f"/analyses/{run_id}").text
+    assert f"{LEMMY}, 20" in page and "nursing@lemmy.world" in page
+    # The next analysis can start from the same choice.
+    assert ticked(browser.get(f"/?from={run_id}").text, "sources") == ["lemmy", "github"]
+
+
+def test_at_least_one_source_is_needed_unless_the_forums_are_named(browser, online):
+    answer = browser.post("/analyses", data=FORUMS)
+    assert answer.status_code == 422 and i18n.text("en", "error.no_sources") in answer.text
+    assert ticked(answer.text, "sources") == []
+    named = {"sub_mode": "manual", "include_subs": f"https://{FORUM}/latest"}
+    answer = browser.post("/analyses", data={**FORUMS, **named})
+    run_id = answer.headers["location"].rsplit("/", 1)[1]
+    assert online.wait(run_id, 60) == "done"
+    assert [s["name"] for s in online.report(run_id).method["subreddits"]] == [FORUM]
+
+
+def test_a_named_forum_is_read_although_its_source_is_not_ticked(browser, online):
+    answer = browser.post("/analyses", data={**FORUMS, "sources": ["", "lemmy"], "include_subs": FORUM})
+    run_id = answer.headers["location"].rsplit("/", 1)[1]
+    assert online.wait(run_id, 60) == "done"
+    assert {s["name"] for s in online.report(run_id).method["subreddits"]} == {FORUM, LEMMY}
+
+
+def test_a_forum_whose_source_is_off_is_explained_before_the_start(browser, online):
+    for place in ("r/nursing", "autism@lemmy.world"):
+        settings = load_settings(online.app)
+        settings.sources_off = ["lemmy"]
+        save_settings(online.app, settings)
+        answer = browser.post("/analyses", data={**FORUMS, "sources": ["", "hackernews"], "include_subs": place})
+        assert answer.status_code == 422 and i18n.text("en", "error.source_off") in answer.text
+    assert online.app.value("SELECT COUNT(*) FROM runs") == 0
+
+
+def test_texts_in_swedish_are_not_promised(browser, online):
+    data = {**FORUMS, "sources": ["", "lemmy"], "language": "sv"}
+    answer = browser.post("/analyses", data=data)
+    assert answer.status_code == 422 and i18n.text("en", "error.forums_in_english") in answer.text
+
+
 def test_an_earlier_analysis_fills_the_form(browser, engine):
     run_id = engine.create(demo_request("discover", "en").model_copy(update={"top_n": 7, "exclude_subs": ["memes"]}))
     text = browser.get(f"/?from={run_id}").text
@@ -442,6 +519,48 @@ def test_a_key_that_fails_says_why(browser, monkeypatch, kind):
     page = browser.get(answer.headers["location"].split("#")[0]).text
     code = kind if i18n.has(f"settings.tested.{kind}") else "server"
     assert i18n.text("en", f"settings.tested.{code}") in page
+
+
+def test_sources_are_switched_on_and_off(browser, engine):
+    shown = ["hackernews", "lemmy", "discourse", "github"]
+    answer = browser.post("/settings/sources", data={"shown": shown, "on": ["lemmy", "discourse"]})
+    assert answer.status_code == 303 and load_settings(engine.app).sources_off == ["hackernews", "github"]
+    page = browser.get("/").text
+    assert ticked(page, "sources") == ["lemmy", "discourse"]
+    assert re.search(r'name="sources" value="github" disabled', page) and i18n.text("en", "source.off") in page
+    # Reddit was not shown as a switch, so nothing was said about it.
+    browser.post("/settings/sources", data={"shown": shown, "on": shown})
+    assert load_settings(engine.app).sources_off == []
+
+
+def test_every_source_says_what_it_allows(browser):
+    page = html.unescape(browser.get("/settings").text)
+    known = places.catalogue()
+    for source in known["sources"].values():
+        assert source["name"]["en"] in page and source["about"]["en"] in page and source["note"]["en"] in page
+        assert not source["rules"] or f'href="{source["rules"]}"' in page
+    for forum, about in known["forums"].items():
+        assert forum in page and about["licence"] in page
+
+
+def test_the_keys_for_the_sources(browser, engine):
+    everything = {"shown": "github", "on": "github"}
+    assert browser.post("/settings/sources", data={**everything, "github_key": "two words"}).status_code == 422
+    assert KeyStore().get(GITHUB_KEY) is None
+    browser.post("/settings/sources", data={**everything, "github_key": "github_pat_abcdefgh_WXYZ"})
+    page = browser.get("/settings").text
+    assert "github_pat_abcdefgh" not in page and "WXYZ" in page
+    assert KeyStore().get(GITHUB_KEY) == "github_pat_abcdefgh_WXYZ"
+    answer = browser.post("/settings/key/delete", data={"name": GITHUB_KEY})
+    assert answer.headers["location"].endswith("#sources") and KeyStore().get(GITHUB_KEY) is None
+
+    # Reddit can be ticked once there are keys and the user has confirmed the right to use it.
+    reddit = {"client_id": "abcdefghij", "client_secret": "klmnopqrstu"}
+    browser.post("/settings/sources", data={**everything, **reddit})
+    assert re.search(r'name="sources" value="reddit" disabled', browser.get("/").text)
+    browser.post("/settings/sources", data={**everything, "rights": "1"})
+    assert "reddit" in ticked(browser.get("/").text, "sources")
+    assert "klmnopqrstu" not in browser.get("/settings").text
 
 
 def test_limits_and_own_provider(browser, engine):

@@ -167,7 +167,7 @@ def said(report: Report, words: Words) -> list[str]:
     out += [part for name, lines in words.method() for part in (t(f"method.heading.{name}"), *lines)]
     out += [part for name, n, _ in words.flow() for part in (name, words.n(n))]
     ranked = [p for p in report.problems if p.kind != "main"] or report.problems
-    out += [cell for row in words.subreddits()[1] for cell in row]
+    out += [cell for table in (words.sources(), words.subreddits()) for row in table[1] for cell in row]
     out += [cell for _, row in words.scores(ranked)[1] for cell in row]
     out += [*words.limits(), *(part for _, *check in words.checks() for part in check), *words.usage()]
     out += [cell for row in words.spending()[1] for cell in row]
@@ -247,6 +247,13 @@ def demo_internet() -> Internet:
         fake.Discourse(FORUM, found[FORUM]), fake.GitHub({}),
         fake.Discourse("forum.manager.io", [Text(1, "How do I print?", title="Printing")]),
     )  # fmt: skip
+
+
+def forum_request(**changes: Any) -> AnalysisRequest:
+    """The demo's question, asked to the forums on the web."""
+    return AnalysisRequest.model_validate(
+        {**demo_request("discover", "en").model_dump(), "source": "forums", **changes}
+    )
 
 
 def choosing(*names: str) -> Model:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import re
 from collections import Counter
 from itertools import chain
@@ -13,18 +14,26 @@ from pypdf import PdfReader
 
 from rpf import i18n
 from rpf.db import APP_SCHEMA, Db
+from rpf.llm.simulated import demo_threads
 from rpf.models import Claim, Quote, Report, SeverityPart
 from rpf.report import document as d
 from rpf.report import figures
 from rpf.report.layout import FULL, LEFT, LOW, TOP
 from rpf.report.markdown import DOTS, bold, markdown
 from rpf.report.pdf import HEAD, Writer, pdf
-from rpf.report.words import Words, address, split_quote
+from rpf.report.words import Words, address, source_line, split_quote
 from rpf.sources.demo import demo_request
 from tests.helpers import (
+    FORUM,
+    HN,
+    LEMMY,
+    WHERE,
     Model,
     as_saved_before,
+    choosing,
+    demo_internet,
     file_request,
+    forum_request,
     import_demo,
     ready_for_files,
     run,
@@ -54,10 +63,18 @@ def reports(tmp_path_factory):
             assert status == "done", name
             out[name] = engine.report(run_id)
         engine.close()
+        # Three sites that answer, one that does not, and a forum that is not there.
+        net = demo_internet()
+        del net.sites["forum.manager.io"]
+        engine = start_engine(app, choosing(LEMMY, HN, "forum.manager.io"), web=net.web)
+        run_id, status = run(engine, forum_request(include_subs=[FORUM, "gone@lemmy.world"], report_language="sv"))
+        assert status == "done"
+        out["forums-sv"] = engine.report(run_id)
+        engine.close()
     return out
 
 
-ALL = ("discover-en", "discover-sv", "validate-en", "validate-sv", "files-en")
+ALL = ("discover-en", "discover-sv", "validate-en", "validate-sv", "files-en", "forums-sv")
 FOOT = re.compile(r"\n[^\n]*(Page|Sida) \d+ (of|av) \d+$")
 
 
@@ -120,9 +137,10 @@ def test_every_required_field_is_there(reports, name):
         for key in PARTS:
             if key != "section.description" or p.deep:
                 assert own.count(f"\n#### {t(f'report.{key}')}\n") == 1, key
-        assert len(re.findall(r"^> \[?r/demo\\_", own, re.M)) == len(p.quotes) > 0
-        if name == "files-en":
-            assert all(f"]({q.link})" in own for q in p.quotes)
+        lines = re.findall(r"^> (?:\[(.+)\]\((.+)\)|r/demo\\_)", own, re.M)
+        assert len(lines) == len(p.quotes) > 0
+        if name in ("files-en", "forums-sv"):
+            assert [link for _, link in lines] == [q.link for q in p.quotes]
     found = {s for p in report.problems for s in p.sections}
     assert {"who", "causes", "short_term", "solutions", "shortcomings", "opportunities"} <= found
     assert report.period["first"] and report.period["last"]
@@ -297,10 +315,15 @@ def test_the_score_can_be_computed_by_hand(reports, name):
     report = reports[name]
     ranked = [p for p in report.problems if p.kind != "main"]
     columns, rows = Words(report).scores(ranked)
-    weights = [float(re.search(r"(\d+)\s?%$", column)[1]) / 100 for column in columns[:-2]]
+    adjusted = columns[0] == i18n.text(report.language, "report.balanced")
+    # Only when several sites were read is there anything to adjust.
+    assert adjusted == (name == "forums-sv")
+    weights = [float(re.search(r"(\d+)\s?%$", column)[1]) / 100 for column in columns[adjusted:-2]]
     assert sum(weights) == pytest.approx(1) and len(rows) == len(ranked)
-    for _, cells in rows:
+    for p, cells in rows:
         *values, factor, score = (float(cell.replace(",", ".")) for cell in cells)
+        people = values.pop(0) if adjusted else p.authors
+        assert values[0] == pytest.approx(100 * math.log1p(people) / math.log1p(30), abs=0.15)
         assert factor * sum(v * w for v, w in zip(values, weights, strict=True)) == pytest.approx(score, abs=0.15)
 
 
@@ -318,6 +341,59 @@ def test_an_address_is_short_and_still_leads_there():
     assert address(long) == "r/nursing/comments/1abc23"
     assert address("https://www.reddit.com/user/someone") == "user/someone"
     assert address("https://forum.manager.io/t/12/3") == "forum.manager.io/t/12/3"
+
+
+# Several sites -----------------------------------------------------------------------------------------------
+
+
+def test_the_sources_are_compared_by_people_and_not_by_size(reports):
+    """The people are counted from the labels of the demo texts, without the program's own code."""
+    columns, rows = Words(reports["forums-sv"]).sources()
+    assert columns[0] == "Källa" and [row[0] for row in rows] == ["Hacker News", "Lemmy", "Fristående forum"]
+    for (*_, read, found, share), place in zip(rows, (HN, LEMMY, FORUM), strict=True):
+        own = [t for t in demo_threads() if WHERE[t["sub"]] == place and t["l"] == "P"]
+        people = len({t["by"] for t in own})
+        assert int(found) == people and share == f"{100 * people / int(read):.1f}".replace(".", ",")
+    # One source has nothing to be compared with.
+    assert Words(reports["files-en"]).sources()[1] == []
+
+
+def test_what_was_not_read_is_named_with_the_reason(reports):
+    report = reports["forums-sv"]
+    silent, gone = Words(report).notices()
+    assert "forum.manager.io (svarade inte)" in silent and "gone@lemmy.world (finns inte)" in gone
+    first_page = PdfReader(io.BytesIO(pdf(report))).pages[0].extract_text()
+    assert squeeze(silent) in squeeze(first_page) and squeeze(gone) in squeeze(first_page)
+
+
+def read_from(report: Report, *names: str) -> Words:
+    changed = report.model_copy(deep=True)
+    changed.method["subreddits"] = [{"name": name, "read": 5} for name in names]
+    return Words(changed, "en")
+
+
+def test_what_may_be_done_with_the_texts_follows_each_source(reports):
+    report = reports["forums-sv"]
+    quotes, *trade = Words(report, "en").rights()
+    assert quotes.startswith("The quotes belong to the people who wrote them.")
+    assert trade == [
+        "Texts from Hacker News may not be used commercially without permission.",
+        f"The app does not know whether texts from {FORUM} and Lemmy may be used commercially.",
+    ]
+    # One licence says non-commercial, the other does not. GitHub's rules leave it open to all.
+    words = read_from(report, "forum.manager.io", "forum.choiceofgames.com", "github.com")
+    assert words.rights()[1:] == ["Texts from forum.manager.io may not be used commercially without permission."]
+    words = read_from(report, "a@lemmy.world", "b@lemmy.world", "independent.example.org")
+    assert "Lemmy and independent.example.org may be" in words.rights()[1]
+    # Files are the user's own business.
+    assert Words(reports["files-en"]).rights() == Words(reports["discover-en"]).rights() == []
+
+
+def test_a_quote_from_github_names_its_project():
+    quote = Quote(id="1", text="a", context="a", summary="", sub="github.com", date="2026-05-01", link="")
+    assert source_line(quote) == "GitHub, 2026-05-01"
+    quote.link = "https://github.com/owner/project/issues/3#issuecomment-4"
+    assert source_line(quote) == "github.com/owner/project, 2026-05-01"
 
 
 # Text from strangers -----------------------------------------------------------------------------------------

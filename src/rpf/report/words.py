@@ -341,21 +341,26 @@ class Words:
         """What the reader may do with texts from open sources."""
         if not self.report.method.get("sources"):
             return []
-        known, names = places.catalogue(), []
+        known = places.catalogue()
+        told: dict[str, list[str]] = {"no": [], "unclear": []}
         for forum in self.report.method["subreddits"]:
-            # Every Discourse forum has a licence of its own. NC stands for non-commercial.
-            licence = known["forums"].get(forum["name"], {}).get("licence", "")
-            rule = known["sources"][places.source_of(forum["name"])]["allows"]["commercial"]
-            if forum["read"] and ("NC" in licence or rule == "no"):
-                names.append(places.label(forum["name"]))
-        commercial = [self.t("limit.commercial", names=self.listing(names))] if names else []
+            source = places.source_of(forum["name"])
+            if source == "discourse":
+                # Every forum has a licence of its own. NC stands for non-commercial.
+                licence = known["forums"].get(forum["name"], {}).get("licence", "")
+                name, rule = forum["name"], "no" if "NC" in licence else "yes" if licence else "unclear"
+            else:
+                name, rule = self.source(source), known["sources"][source]["allows"]["commercial"]
+            if forum["read"] and rule in told and name not in told[rule]:
+                told[rule].append(name)
+        commercial = [self.t(f"limit.commercial_{rule}", names=self.listing(n)) for rule, n in told.items() if n]
         return [self.t("limit.rights"), *commercial]
 
     def method(self) -> list[tuple[str, list[str]]]:
         """How the analysis was made, as sentences under the name of each part."""
         t, m = self.t, self.report.method
         counts, reading = m.get("counts", {}), m.get("reading") or {}
-        names = [self.source(s["name"]) for s in m.get("sources", [])]
+        names = [self.source(s["name"], inside=True) for s in m.get("sources", [])]
         data = [t(f"method.source_{m['source']}", names=self.listing(names) if names else "?")]
         if m.get("files"):
             data.append(t("method.files", names=self.listing(m["files"])))
@@ -439,8 +444,10 @@ class Words:
             found=self.n(probe["found"]), low=self.n(probe["missed_low"]), high=self.n(probe["missed_high"]),
         )  # fmt: skip
 
-    def source(self, name: str) -> str:
-        return places.catalogue()["sources"][name]["name"][self.lang]
+    def source(self, name: str, inside: bool = False) -> str:
+        """The name of a source. The independent forums have no proper name, so no capital inside a sentence."""
+        full = places.catalogue()["sources"][name]["name"][self.lang]
+        return full[:1].lower() + full[1:] if inside and name == "discourse" else full
 
     def site(self, address: str) -> str:
         """The name of a source, from its own name or from the address it is read through."""

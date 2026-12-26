@@ -3,18 +3,23 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
+from rpf.db import DATASET_SCHEMA, Db
+from rpf.embed import HashEmbedder
 from rpf.engine import missing_for
 from rpf.models import AnalysisRequest
 from rpf.paths import home as private_folder
 from rpf.pipeline import detect
 from rpf.pipeline.job import run_dir
 from rpf.settings import KeyStore, load_settings, save_settings
-from rpf.sources import places
+from rpf.sources import forums, places
 from rpf.sources.demo import demo_request
+from rpf.sources.reader import Need
 from tests.fake_forums import Internet
 from tests.helpers import (
     FORUM,
@@ -23,6 +28,7 @@ from tests.helpers import (
     Model,
     choosing,
     demo_internet,
+    forum_request,
     notice,
     ready_for_files,
     run,
@@ -50,15 +56,10 @@ def begin(ready):
         engine.close()
 
 
-def request(**changes) -> AnalysisRequest:
-    demo = demo_request("discover", "en").model_dump()
-    return AnalysisRequest.model_validate({**demo, "source": "forums", **changes})
-
-
 def test_a_whole_analysis_without_reddit(begin):
     net = demo_internet()
     engine = begin(choosing(LEMMY, HN), net)
-    run_id, status = run(engine, request(include_subs=[FORUM]))
+    run_id, status = run(engine, forum_request(include_subs=[FORUM]))
     assert status == "done", notice(engine, run_id)
     report = engine.report(run_id)
     counts = report.method["counts"]
@@ -80,7 +81,7 @@ def test_nothing_about_people_is_kept_or_sent(begin):
     net = demo_internet()
     engine = begin(choosing(LEMMY), net)
     secret = "Ask my friend Wilhelmina about the ward"
-    run_id, status = run(engine, request(include_subs=[FORUM], focus=secret))
+    run_id, status = run(engine, forum_request(include_subs=[FORUM], focus=secret))
     assert status == "done"
     sent = " ".join(f"{r.url} {dict(r.headers)}" for r in net.asked)
     assert "Wilhelmina" not in sent and "writer_" not in sent
@@ -94,7 +95,7 @@ def test_the_plan_may_only_choose_from_what_is_on_offer(begin):
     seen = []
     model.trouble = lambda request, number: seen.append(request) if request.task == "plan" else None
     engine = begin(model, net)
-    run_id, status = run(engine, request())
+    run_id, status = run(engine, forum_request())
     assert status == "done"
     offered = seen[0].context["available"]
     assert {LEMMY, "gardening@lemmy.world", HN, "github.com", "forum.manager.io"} <= {f["name"] for f in offered}
@@ -107,7 +108,7 @@ def test_the_plan_may_only_choose_from_what_is_on_offer(begin):
 def test_only_the_users_own_forums(begin):
     net = demo_internet()
     engine = begin(choosing(LEMMY), net)
-    run_id, status = run(engine, request(sub_mode="manual", include_subs=[FORUM]))
+    run_id, status = run(engine, forum_request(sub_mode="manual", include_subs=[FORUM]))
     assert status == "done"
     assert [s["name"] for s in engine.report(run_id).method["subreddits"]] == [FORUM]
     assert {r.url.host for r in net.asked} == {FORUM}
@@ -116,7 +117,7 @@ def test_only_the_users_own_forums(begin):
 def test_only_the_users_own_sources(begin):
     net = demo_internet()
     engine = begin(choosing(LEMMY), net)
-    _, status = run(engine, request(sources=["lemmy"]))
+    _, status = run(engine, forum_request(sources=["lemmy"]))
     assert status == "done" and {r.url.host for r in net.asked} == {"lemmy.world"}
 
 
@@ -124,7 +125,7 @@ def test_one_silent_site_does_not_stop_the_others(begin):
     net = demo_internet()
     del net.sites["lemmy.world"]
     engine = begin(choosing(), net)
-    run_id, status = run(engine, request(include_subs=[FORUM, LEMMY]))
+    run_id, status = run(engine, forum_request(include_subs=[FORUM, LEMMY]))
     assert status == "done"
     report = engine.report(run_id)
     assert report.notices[0] == {"code": "sources_failed", "sources": [{"name": "lemmy.world", "reason": "down"}]}
@@ -143,7 +144,7 @@ def test_a_site_that_falls_silent_while_it_is_read(begin):
         return real(path, ask)
 
     lemmy.answer = breaks
-    run_id, status = run(engine, request(include_subs=[FORUM]))
+    run_id, status = run(engine, forum_request(include_subs=[FORUM]))
     assert status == "done"
     report = engine.report(run_id)
     assert report.notices[0]["sources"] == [{"name": "lemmy.world", "reason": "down"}]
@@ -151,23 +152,31 @@ def test_a_site_that_falls_silent_while_it_is_read(begin):
     assert report.method["counts"]["posts"] == 41 and report.method["counts"]["comments"] < 54 + 18
 
 
-def test_when_every_site_is_silent_the_analysis_waits_and_goes_on_where_it_stopped(begin):
-    net = demo_internet()
-    engine = begin(choosing(LEMMY), net)
-    sites = dict(net.sites)
-    wish = request(include_subs=[FORUM], sources=["lemmy", "discourse"])
-    # Silent from the third discussion that is opened on each site.
-    for site in (sites["lemmy.world"], sites[FORUM]):
+def fall_silent(net: Internet, *hosts: str) -> None:
+    """These sites stop answering when three discussions have been opened on each."""
+    for host in hosts:
 
-        def limited(path, ask, real=site.answer, left=[3]):  # noqa: B006
+        def limited(path, ask, real=net.sites[host].answer, left=[3]):  # noqa: B006
             if "/t/" in path or "comment/list" in path:
                 left[0] -= 1
                 if left[0] < 0:
                     raise httpx.ReadTimeout("slow")
             return real(path, ask)
 
-        site.answer = limited
-    run_id, status = run(engine, wish)
+        net.sites[host].answer = limited
+
+
+def switch_off(app, *sources: str) -> None:
+    settings = load_settings(app)
+    settings.sources_off = list(sources)
+    save_settings(app, settings)
+
+
+def test_when_every_site_is_silent_the_analysis_waits_and_goes_on_where_it_stopped(begin):
+    net = demo_internet()
+    engine = begin(choosing(LEMMY), net)
+    fall_silent(net, "lemmy.world", FORUM)
+    run_id, status = run(engine, forum_request(include_subs=[FORUM], sources=["lemmy", "discourse"]))
     assert status == "paused" and notice(engine, run_id)["code"] == "sources_down"
     lists = {str(r.url) for r in net.asked if r.url.path.endswith(("post/list", "latest.json", "top.json"))}
 
@@ -186,7 +195,7 @@ def test_a_forum_that_says_no_is_named_and_left_alone(begin):
     net = demo_internet()
     net.sites[FORUM].terms = "<p>You may not automate access to the forum.</p>"
     engine = begin(choosing(LEMMY), net)
-    run_id, status = run(engine, request(include_subs=[FORUM, "missing@lemmy.world", "nursing"]))
+    run_id, status = run(engine, forum_request(include_subs=[FORUM, "missing@lemmy.world", "nursing"]))
     assert status == "done"
     assert engine.report(run_id).notices == [
         {"code": "places_closed", "places": [
@@ -201,27 +210,58 @@ def test_when_every_chosen_forum_says_no(begin):
     net = demo_internet()
     net.sites[FORUM].robots = "User-agent: *\nDisallow: /"
     engine = begin(choosing(), net)
-    run_id, status = run(engine, request(sub_mode="manual", include_subs=[FORUM]))
+    run_id, status = run(engine, forum_request(sub_mode="manual", include_subs=[FORUM]))
     assert status == "paused" and notice(engine, run_id)["code"] == "no_subreddits"
 
 
 def test_a_source_can_be_switched_off(begin, ready):
-    settings = load_settings(ready)
-    settings.sources_off = ["hackernews", "github"]
-    save_settings(ready, settings)
+    switch_off(ready, "hackernews", "github")
     net = demo_internet()
-    _, status = run(begin(choosing(LEMMY), net), request())
+    _, status = run(begin(choosing(LEMMY), net), forum_request())
     assert status == "done" and {r.url.host for r in net.asked} == {"lemmy.world"}
+
+
+def test_a_source_can_be_switched_off_while_the_analysis_waits(begin, ready):
+    net = demo_internet()
+    engine = begin(choosing(LEMMY), net)
+    fall_silent(net, "lemmy.world", FORUM)
+    run_id, status = run(engine, forum_request(include_subs=[FORUM], sources=["lemmy", "discourse"]))
+    assert status == "paused"
+    net.sites, net.asked = demo_internet().sites, []
+
+    switch_off(ready, "lemmy", "discourse")
+    engine.start(run_id)
+    assert engine.wait(run_id, 60) == "paused" and notice(engine, run_id)["code"] == "no_sources"
+    assert not net.asked
+    switch_off(ready, "lemmy")
+    engine.start(run_id)
+    assert engine.wait(run_id, 60) == "done" and {r.url.host for r in net.asked} == {FORUM}
+    report = engine.report(run_id)
+    assert report.notices == [{"code": "places_closed", "places": [{"name": LEMMY, "reason": "source_off"}]}]
+    # What had come in before is used.
+    assert all(s["read"] for s in report.method["subreddits"])
+
+
+def test_other_sources_do_not_help_when_no_chosen_forum_is_in_them(begin, ready):
+    net = demo_internet()
+    engine = begin(choosing(LEMMY), net)
+    fall_silent(net, "lemmy.world")
+    del net.sites["hn.algolia.com"]
+    run_id, status = run(engine, forum_request())
+    assert status == "paused" and notice(engine, run_id)["code"] == "sources_down"
+    switch_off(ready, "lemmy", "hackernews")
+    engine.start(run_id)
+    assert engine.wait(run_id, 60) == "paused" and notice(engine, run_id)["code"] == "no_sources"
 
 
 def test_what_must_be_arranged_first(ready):
     keys = KeyStore()
-    english = request()
+    english = forum_request()
     assert missing_for(ready, english, keys) == []
     # The open forums are in English. Swedish texts need Reddit, own forums or files.
-    assert missing_for(ready, request(language="sv"), keys) == ["forums_in_english"]
-    assert missing_for(ready, request(language="sv", include_subs=[FORUM]), keys) == []
-    assert missing_for(ready, request(sources=["reddit"]), keys) == ["no_reddit_key", "reddit_rights"]
+    assert missing_for(ready, forum_request(language="sv"), keys) == ["forums_in_english"]
+    assert missing_for(ready, forum_request(language="sv", include_subs=[FORUM]), keys) == []
+    assert missing_for(ready, forum_request(sources=["reddit"]), keys) == ["no_reddit_key", "reddit_rights"]
     settings = load_settings(ready)
     settings.sources_off = [*places.SOURCES]
     save_settings(ready, settings)
@@ -264,6 +304,28 @@ class Reading:
 
     def sites(self):
         return {"a.example.org": ["a.example.org"], "b.example.org": ["b.example.org"]}
+
+
+def test_discussions_are_opened_evenly_over_the_forums_of_a_site(tmp_path):
+    """The forums on one site share the calls. A quiet one leaves the rest of its share to the others."""
+    sizes = {"busy@lemmy.world": 60, "calm@lemmy.world": 20, "quiet@lemmy.world": 3}
+    rows = [(f"{place}/{n}", place, f"Weekend plans {n}", n % 7) for place, size in sizes.items() for n in range(size)]
+    # Nobody has answered this one, so there is nothing more to read in it.
+    rows.append(("lonely", "calm@lemmy.world", "Paper charting after the shift", 0))
+    rows.append(("best", "calm@lemmy.world", "Paper charting after the shift, every day", 2))
+    plan = SimpleNamespace(topic_phrases=["paper charting"], problem_phrases=["charting after the shift"])
+    job = SimpleNamespace(plan=plan, embedder=HashEmbedder)
+    need = Need("quick", 0, 2000, [], comments=True)
+    with Db(tmp_path / "texts.db", DATASET_SCHEMA) as db:
+        db.many(
+            "INSERT INTO docs(id,sub,title,comments,kind,author,created,body,post_id,parent_id) "
+            "VALUES(?,?,?,?,0,'',1000,'','','')",
+            rows,
+        )
+        chosen = forums.best_discussions(job, db, list(sizes), need, 22)
+    assert Counter(place for place, _ in chosen) == dict(zip(sizes, (10, 10, 2), strict=True))
+    assert next(name for place, name in chosen if place.startswith("calm")) == "best"
+    assert "lonely" not in dict(map(reversed, chosen))
 
 
 def test_a_large_forum_does_not_take_all_the_reading(tmp_path):

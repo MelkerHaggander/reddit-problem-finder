@@ -524,7 +524,11 @@ class Writer(Paper):
             needs = (self._needs(row[at], look if title else replace(name, font="bold")) for row in table.rows)
             widths.append(max([self._heading_width(title), *needs]) if at not in table.wide else 0)
         widths = [min(size, width * 0.36) for size in widths]
-        rest = max(width - sum(widths) - gap * (count - 1), 24 * len(table.wide))
+        free = width - sum(widths)
+        # Where there are many columns they move closer together, so that the wide ones have room for whole words.
+        while gap > 3 and free - gap * (count - 1) < 35 * len(table.wide):
+            gap -= 0.5
+        rest = max(free - gap * (count - 1), 24 * len(table.wide))
         whole = sum(table.wide.values())
         widths = [rest * table.wide[at] / whole if at in table.wide else size for at, size in enumerate(widths)]
         starts = [sum(widths[:at]) + gap * at for at in range(count)]
