@@ -17,6 +17,8 @@ Whole analyses against the real sites on 2026-12-26. A simple stand-in that goes
 
 The stand-in answers at once, so the waiting time for a real AI model comes on top. The thorough one used at most 346 MB of memory. GitHub was not part of this, see [Not measured](#not-measured).
 
+In one of the reports, 25 quotes were compared with the source: 5 each from Hacker News, Lemmy and 3 forums. Every link led to the text that was quoted.
+
 **How much is about the question?** The share of the texts that have a word from the subject. For cars that is *car*, *engine*, *mechanic* and 17 more. For nurses it is *nurse* or *nursing*.
 
 | Question | Texts from | Of the fetched texts | Of those chosen for reading |
