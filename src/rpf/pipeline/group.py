@@ -129,7 +129,7 @@ def _local_groups(embedder: Embedder, rows: list[Any], vectors: np.ndarray) -> l
 
 
 def group(job: Job) -> None:
-    if job.request.source == "reddit" and job.reddit:
+    if job.sources and "reddit" in job.sources:
         _drop_deleted(job)
     rows, vectors, groups = _start(job)
     job.progress(0.3, force=True)
@@ -158,12 +158,19 @@ def _finish(job: Job) -> None:
 
 
 def _drop_deleted(job: Job) -> None:
-    """Respect deletions: texts that are gone from Reddit since they were fetched are not used."""
+    """Respect deletions: texts that are gone from Reddit since they were fetched are not used.
+
+    Reddit can be asked about a hundred texts at a time. Elsewhere every text would need a call of its own, so there
+    the texts are as fresh as the last fetching. They are never kept longer than the user has set.
+    """
     ids = [
         r[0]
-        for r in job.run.query("SELECT DISTINCT d.id FROM mentions m JOIN docs d ON d.n=m.n WHERE m.dropped IS NULL")
+        for r in job.run.query(
+            "SELECT DISTINCT d.id FROM mentions m JOIN docs d ON d.n=m.n "
+            "WHERE m.dropped IS NULL AND substr(d.id, 1, 3) IN ('t1_', 't3_')"
+        )
     ]
-    gone = job.reddit.deleted(ids)
+    gone = job.sources.readers["reddit"].deleted(ids)
     for doc_id in gone:
         job.run.execute(
             "UPDATE mentions SET dropped='deleted', quote='' WHERE n=(SELECT n FROM docs WHERE id=?)", (doc_id,)

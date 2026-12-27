@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -27,6 +28,8 @@ LEFT_OUT = "\n[...]\n"
 # Longer than any post on Reddit can be.
 MAX_CHARS = 40_000
 _SENTENCE = re.compile(r"[^.!?\n]+[.!?]*\n?")
+# Words of four letters or more that say nothing about the topic.
+COMMON = frozenset(resource("common_words.txt").read_text(encoding="utf-8").split())
 
 
 @dataclass(frozen=True)
@@ -170,6 +173,32 @@ def _passages(text: str, words: int, overlap: bool = False) -> list[str]:
             moved += len(pieces[start])
             start += 1
     return out or [text[:1000]]
+
+
+class TopicWords:
+    """Counts words from the plan in a text. Rare words weigh more. Used before the slower meaning comparison."""
+
+    def __init__(self, phrases: list[str], sample: list[str]):
+        stems = Counter(self.stem(w) for p in phrases for w in re.findall(r"[^\W\d_]{4,}", p.lower()))
+        stems = {s for s in stems if s and s not in COMMON}
+        self._pattern = re.compile(r"(?<!\w)(" + "|".join(sorted(map(re.escape, stems), key=len, reverse=True)) + ")")
+        self.empty = not stems
+        seen: Counter[str] = Counter()
+        for text in sample:
+            seen.update(self._find(text))
+        self.weight = {s: math.log((len(sample) + 1) / (seen[s] + 1)) + 0.2 for s in stems}
+
+    @staticmethod
+    def stem(word: str) -> str:
+        if word in COMMON:
+            return ""
+        return word[: max(4, len(word) - 3)] if len(word) > 6 else word
+
+    def _find(self, text: str) -> set[str]:
+        return set() if self.empty else set(self._pattern.findall(text.lower()))
+
+    def __call__(self, text: str) -> float:
+        return sum(self.weight.get(s, 0.0) for s in self._find(text))
 
 
 def topic_score(vectors: np.ndarray, phrases: np.ndarray) -> np.ndarray:

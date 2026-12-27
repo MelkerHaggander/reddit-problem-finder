@@ -90,7 +90,8 @@
   <h2 id="texts">{{ t('field.source') }}</h2>
   <p class="under">{{ t('field.source.hint') }}</p>
   <fieldset class="group{{ ' bad' if errors.get('datasets') or errors.get('source') }}" id="source" aria-labelledby="texts">
-    <label class="cell choice"><input type="radio" name="source" value="files"{% if v.source != 'reddit' %} checked{% endif %}> <span>{{ t('source.files') }}</span></label>
+    <label class="cell choice"><input type="radio" name="source" value="forums"{% if v.source != 'files' %} checked{% endif %}> <span>{{ t('source.forums') }} <span class="hint">{{ t('source.forums.hint', names=source_names) if source_names else t('source.forums.none') }}</span></span></label>
+    <label class="cell choice"><input type="radio" name="source" value="files"{% if v.source == 'files' %} checked{% endif %}> <span>{{ t('source.files') }} <span class="hint">{{ t('source.files.hint') }}</span></span></label>
     <div class="nested" id="datasets">
       {% set ready = datasets|selectattr('status', 'equalto', 'ready')|list %}
       {% for d in ready %}
@@ -102,7 +103,6 @@
         <p class="end"><a class="button" href="/data">{{ t('source.import' if not ready else 'source.more') }}</a></p>
       </div>
     </div>
-    <label class="cell choice"><input type="radio" name="source" value="reddit"{% if v.source == 'reddit' %} checked{% endif %}{% if not reddit.ready %} disabled{% endif %}> <span>{{ t('source.reddit') }}{% if not reddit.ready %} <span class="hint">{{ t('source.reddit.need') }} <a href="/settings#reddit">{{ t('source.reddit.link') }}</a></span>{% endif %}</span></label>
   </fieldset>
   {{ m.error(t, errors, 'datasets') }}{{ m.error(t, errors, 'source') }}
 </section>
@@ -121,7 +121,7 @@
     <div class="cell choice{{ ' bad' if errors.get('consent') }}">
       <input type="checkbox" id="consent" name="consent" value="{{ provider.id }}" {{ m.describe(errors, 'consent', true) }}>
       <div><label for="consent">{{ t('todo.consent', provider=provider.name) }}</label>
-        <p class="hint" id="consent-hint">{{ provider.note }} {{ t('todo.consent.reddit') }}{% if provider.terms %} <a href="{{ provider.terms }}" rel="noreferrer" target="_blank">{{ t('todo.consent.terms') }}</a>{% endif %}</p>
+        <p class="hint" id="consent-hint">{{ provider.note }} {{ t('todo.consent.about') }}{% if provider.terms %} <a href="{{ provider.terms }}" rel="noreferrer" target="_blank">{{ t('todo.consent.terms') }}</a>{% endif %}</p>
         {{ m.error(t, errors, 'consent') }}</div>
     </div>
     {% endif %}
@@ -145,7 +145,7 @@
   </div>
 </section>
 
-<details class="more"{% if errors.keys()|select('in', ('include_subs', 'exclude_subs', 'min_evidence', 'budget_usd', 'geo'))|list %} open{% endif %}>
+<details class="more" id="more"{% if errors.keys()|select('in', ('depth', 'budget_usd', 'ranking', 'min_evidence', 'report_language', 'language', 'content', 'geo', 'sources', 'include_subs', 'exclude_subs'))|list %} open{% endif %}>
   <summary><h2>{{ t('new.advanced') }}</h2>{{ m.icon('down') }}</summary>
   <p class="under">{{ t('new.advanced.hint') }}</p>
   <div class="group">
@@ -175,6 +175,20 @@
     {% call m.cell(t, errors, 'geo', t('field.geo'), t('field.geo.hint')) %}
     <input id="geo" name="geo" value="{{ v.geo }}" maxlength="200" {{ m.describe(errors, 'geo', true) }}>
     {% endcall %}
+  </div>
+  <div class="group">
+    <div class="cell{{ ' bad' if errors.get('sources') }}" id="sources" role="group" aria-labelledby="sources-name" aria-describedby="sources-hint{{ ' sources-error' if errors.get('sources') }}">
+      <div class="what"><strong id="sources-name">{{ t('field.sources') }}</strong>
+        <p class="hint" id="sources-hint">{{ t('field.sources.hint') }} <a href="/settings#sources">{{ t('field.sources.link') }}</a></p></div>
+      <div class="how">
+        {# Always sent, so that no ticked box at all is seen as a choice and not as a field that is missing. #}
+        <input type="hidden" name="sources" value="">
+        {% for s in sources %}
+        <label class="choice"><input type="checkbox" name="sources" value="{{ s.id }}"{% if not s.on %} disabled{% elif s.id in v.sources or not (v.sources or errors.get('sources')) %} checked{% endif %}> <span>{{ s.name }}{% if not s.on %} <span class="hint">{{ t('source.off' if s.can else 'source.unconnected') }}</span>{% endif %}</span></label>
+        {% endfor %}
+        {{ m.error(t, errors, 'sources') }}
+      </div>
+    </div>
     <fieldset class="cell">
       <legend>{{ t('field.sub_mode') }}</legend>
       <div class="how">

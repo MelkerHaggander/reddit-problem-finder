@@ -12,6 +12,8 @@ from rpf.embed import HashEmbedder
 from rpf.llm.gateway import Paused
 from rpf.llm.simulated import SimulatedAdapter
 from rpf.settings import KeyStore, Settings
+from rpf.sources import places
+from tests import fake_forums as fake
 
 
 def test_the_labelled_texts():
@@ -69,11 +71,37 @@ def test_unknown_domain():
     assert len(bench.pick_domains([])) == 9
 
 
+def every_source() -> fake.Internet:
+    known = next(iter(places.catalogue()["forums"]))
+    return fake.Internet(fake.HackerNews([]), fake.Lemmy({}), fake.Discourse(known, []), fake.GitHub({}))
+
+
 def test_doctor_without_anything(app_db, monkeypatch):
     monkeypatch.setattr(doctor, "is_downloaded", lambda kind: False)
-    found = list(doctor.checks(app_db, Settings(), KeyStore(), "en"))
-    assert [state for state, _ in found] == ["ok", "ok", "ok", "bad", "note", "note", "note"]
-    assert "key missing" in found[3][1]
+    found = list(doctor.checks(app_db, Settings(), KeyStore(), "en", web=every_source().web()))
+    assert [state for state, _ in found] == ["ok", "ok", "ok", "bad", "note", "note", "ok", "ok", "ok", "ok", "note"]
+    assert "key missing" in found[3][1] and "Reddit is not connected" in found[-1][1]
+
+
+def test_doctor_tells_which_source_does_not_answer(app_db, monkeypatch):
+    monkeypatch.setattr(doctor, "is_downloaded", lambda kind: False)
+    KeyStore().set("github_key", "a-key-that-has-ended")
+
+    def sources(net, **settings):
+        return list(doctor.checks(app_db, Settings(**settings), KeyStore(), "en", web=net.web()))[6:]
+
+    net = every_source()
+    del net.sites["lemmy.world"]
+    net.trouble["api.github.com"] = [(401, {})]
+    found = sources(net, sources_off=["discourse"])
+    assert found[:4] == [
+        ("ok", "Hacker News answers."),
+        ("note", "Lemmy could not be read: did not answer."),
+        ("note", "Independent forums is switched off in the settings."),
+        ("note", "GitHub could not be read: the key is missing or was not accepted."),
+    ]
+    # Then nothing can be read, and that is worth more than a note.
+    assert [state for state, _ in sources(fake.Internet())] == ["bad"] * 4 + ["note"]
 
 
 def test_doctor_tells_why_a_key_fails(app_db, monkeypatch):
@@ -89,5 +117,6 @@ def test_doctor_tells_why_a_key_fails(app_db, monkeypatch):
     monkeypatch.setattr(doctor, "is_downloaded", lambda kind: True)
     monkeypatch.setattr(doctor, "get_embedder", lambda kind: HashEmbedder())
     monkeypatch.setattr(doctor, "adapter_factory", lambda settings, keys: lambda provider: Adapter())
-    found = list(doctor.checks(app_db, Settings(consents={"anthropic": time.time()}), KeyStore(), "sv"))
+    settings = Settings(consents={"anthropic": time.time()})
+    found = list(doctor.checks(app_db, settings, KeyStore(), "sv", web=every_source().web()))
     assert found[3] == ("bad", "Anthropic (Claude): Nyckeln är rätt, men kontot saknar pengar.")

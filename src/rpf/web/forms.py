@@ -12,17 +12,22 @@ from rpf.db import Db
 from rpf.llm.registry import Limits
 from rpf.models import AnalysisRequest, default_period
 from rpf.settings import CustomProvider, Settings
+from rpf.sources import places
 
 ONLY_VALIDATE = ("problem", "questions")
 ONLY_DISCOVER = ("focus", "exclude_topics", "purpose", "top_n")
 SUB_LISTS = ("include_subs", "exclude_subs")
+# Fields with several boxes to tick.
+TICKED = ("datasets", "sources")
 NUMBERS = ("top_n", "min_evidence", "budget_usd")
 # Ready-made periods in months. Any other value of the field "period" means that the two dates are used.
 PERIODS = ("3", "6", "12", "24")
 # Where the message for each rule is shown.
 FIELD_OF = {
     "problem_missing": "problem", "area_missing": "area", "period_reversed": "end",
-    "manual_without_subreddits": "include_subs",
+    "manual_without_subreddits": "include_subs", "no_data": "datasets", "no_consent": "consent", "no_key": "key",
+    "no_sources": "sources", "no_reddit_key": "sources", "reddit_rights": "sources", "source_off": "include_subs",
+    "forums_in_english": "language",
 }  # fmt: skip
 
 
@@ -46,7 +51,7 @@ def from_request(request: AnalysisRequest) -> dict[str, Any]:
     for name in SUB_LISTS:
         values[name] = ", ".join(values[name])
     if values["source"] == "demo":
-        values.update(source="files", datasets=[])
+        values.update(source="forums", datasets=[])
     return values
 
 
@@ -59,8 +64,8 @@ def read_request(form: Mapping[str, Any], base: dict[str, Any]) -> tuple[Analysi
     """Returns the request (None if something is wrong), the values as typed, and field -> error code."""
     values = dict(base)
     for name in AnalysisRequest.model_fields:
-        if name == "datasets" and hasattr(form, "getlist"):
-            values[name] = [str(v) for v in form.getlist(name)]
+        if name in TICKED and hasattr(form, "getlist"):
+            values[name] = [str(v) for v in form.getlist(name) if v]
         elif name in form:
             values[name] = str(form[name]).strip()
     if "period" in form:
@@ -75,10 +80,15 @@ def read_request(form: Mapping[str, Any], base: dict[str, Any]) -> tuple[Analysi
     for name in ONLY_DISCOVER if data["mode"] == "validate" else ONLY_VALIDATE:
         data[name] = AnalysisRequest.model_fields[name].default
     for name in SUB_LISTS:
-        data[name] = [s for s in re.split(r"[\s,;]+", str(data[name])) if s]
+        data[name] = places.split(str(data[name]))
     for name in NUMBERS:
         data[name] = number(str(data[name]))
+    if isinstance(data["sources"], str):
+        data["sources"] = [s for s in re.split(r"[\s,;]+", data["sources"].lower()) if s]
     errors: dict[str, str] = {}
+    if data["source"] == "forums" and data["sub_mode"] == "auto" and "sources" in form and not data["sources"]:
+        # The page always sends one empty value. So the boxes were there, and none was ticked.
+        errors["sources"] = "no_sources"
     # The rules that compare fields are tried only when every field can be read. So a second round, in which the
     # unreadable ones have their usual values, finds what else is wrong. Then everything is shown at once.
     for _ in range(2):

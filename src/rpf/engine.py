@@ -30,8 +30,10 @@ from rpf.pipeline.plan import choose_subreddits, make_plan
 from rpf.pipeline.rank import rank
 from rpf.report.build import build
 from rpf.settings import REDDIT_ID, REDDIT_SECRET, KeyStore, Settings, load_settings
+from rpf.sources import forums, places
 from rpf.sources.datasets import delete_dataset
 from rpf.sources.demo import add_demo_data
+from rpf.sources.web import Web
 
 log = logging.getLogger("rpf")
 
@@ -71,15 +73,24 @@ def missing_for(app: Db, request: AnalysisRequest, keys: KeyStore) -> list[str]:
         out.append("no_key")
     if ref.provider_id not in settings.consents:
         out.append("no_consent")
-    if request.source == "reddit":
+    if request.source == "files":
+        ready = {r[0] for r in app.query("SELECT id FROM datasets WHERE status='ready'")}
+        if not request.datasets or not set(request.datasets) <= ready:
+            out.append("no_data")
+        return out
+    if forums.out_of_reach(request, settings, keys):
+        out.append("source_off")
+        return out
+    names = forums.wanted(request, settings, keys)
+    if not names and request.sources == ["reddit"] and "reddit" not in settings.sources_off:
         if not (keys.get(REDDIT_ID) and keys.get(REDDIT_SECRET)):
             out.append("no_reddit_key")
         if not settings.reddit_rights_confirmed:
             out.append("reddit_rights")
-    else:
-        ready = {r[0] for r in app.query("SELECT id FROM datasets WHERE status='ready'")}
-        if not request.datasets or not set(request.datasets) <= ready:
-            out.append("no_data")
+    elif not names:
+        out.append("no_sources")
+    elif request.language == "sv" and "reddit" not in names and not request.include_subs:
+        out.append("forums_in_english")
     return out
 
 
@@ -91,11 +102,13 @@ class Engine:
         adapters: Callable[[Settings, KeyStore], Callable[[str], Adapter]] = adapter_factory,
         embedder: Embedder | None = None,
         reddit: Callable[[str, str, threading.Event], Any] | None = None,
+        web: Callable[[threading.Event], Web] = Web,
         sleep: Callable[[float], None] | None = None,
     ):
         self.app = app
         self.keys = keys or KeyStore()
-        self._adapters, self._embedder, self._reddit, self._sleep = adapters, embedder, reddit, sleep
+        self._adapters, self._embedder, self._sleep = adapters, embedder, sleep
+        self._reddit, self._web = reddit, web
         self._queue: deque[str] = deque()
         self._lock = threading.Condition()
         self._current: tuple[str, threading.Event] | None = None
@@ -200,7 +213,7 @@ class Engine:
         return Report.model_validate_json(path.read_text(encoding="utf-8")) if path.exists() else None
 
     def purge(self) -> None:
-        """Data fetched through Reddit's API is only borrowed. Delete it when its days are up."""
+        """Texts that were fetched from open sources are only borrowed. Delete them when their days are up."""
         limit = time.time() - 86400 * load_settings(self.app).api_cache_days
         busy = {r[0] for r in self.app.query("SELECT id FROM runs WHERE status IN ('running','queued')")}
         for row in self.app.query("SELECT id, name FROM datasets WHERE kind='api' AND created<?", (limit,)):
@@ -252,21 +265,37 @@ class Engine:
         gateway = Gateway(
             self.app, run_id, models, self._adapters(settings, self.keys), request.budget_usd, cancel, self._sleep
         )
-        reddit = None
-        if request.source == "reddit":
+        sources = None
+        if request.source == "forums":
             try:
-                reddit = self._connect(cancel)
+                sources = self._open(request, settings, cancel)
             except Paused as stop:
+                gateway.close()
                 return "paused", {"code": stop.reason, "step": "", **stop.details}
         # The demo has so few words that it needs no language model on disk. That keeps it instant and offline.
         job = Job(
-            self.app, run_id, request, settings, gateway, cancel, HashEmbedder() if demo else self._embedder, reddit
+            self.app, run_id, request, settings, gateway, cancel, HashEmbedder() if demo else self._embedder, sources
         )
         try:
+            for name in request.sources if sources else []:
+                if request.may_choose(name) and name not in sources:
+                    reason = "source_off" if name in settings.sources_off else "key"
+                    forums.failed(job, places.SITES.get(name, name), reason)
             return self._steps(job)
         finally:
             job.close()
             gateway.close()
+            if sources:
+                sources.close()
+
+    def _open(self, request: AnalysisRequest, settings: Settings, cancel: threading.Event) -> forums.Sources:
+        """Everything that this analysis may read from. It can have been switched off since the analysis was made."""
+        names = forums.wanted(request, settings, self.keys)
+        if not names:
+            raise Paused("no_reddit_key" if request.sources == ["reddit"] else "no_sources")
+        return forums.open_sources(
+            self.app, names, self.keys, self._web(cancel), lambda: self._connect(cancel)
+        )  # fmt: skip
 
     def _connect(self, cancel: threading.Event) -> Any:
         client_id, secret = self.keys.get(REDDIT_ID), self.keys.get(REDDIT_SECRET)

@@ -21,7 +21,9 @@ from rpf.pipeline.job import run_dir
 from rpf.settings import KeyStore, load_settings, save_settings
 from rpf.sources import reddit_api
 from rpf.sources.demo import demo_request
-from rpf.sources.reddit_api import RedditReader, span_for
+from rpf.sources.reader import span_for
+from rpf.sources.reddit_api import SPANS, RedditReader
+from rpf.sources.web import Closed
 from tests.fake_reddit import DAY, FakeReddit, comment, post
 
 
@@ -81,8 +83,9 @@ def test_finds_and_looks_at_subreddits():
     seen = api.look_at("nursing")
     assert seen["name"] == "nursing" and seen["members"] == 1200 and len(seen["texts"]) == 2
     assert seen["posts_per_day"] == pytest.approx(0.05)
-    assert api.look_at("nurses") is None
-    assert api.look_at("nosuchplace") is None
+    for name in ("nurses", "nosuchplace"):
+        with pytest.raises(Closed):
+            api.look_at(name)
 
 
 def test_tells_which_texts_are_gone():
@@ -171,10 +174,11 @@ def test_settings_from_elsewhere_are_ignored(monkeypatch, tmp_path):
 
 def test_span_covers_the_whole_period():
     now = time.time()
-    assert [span_for(int(now - days * DAY), now) for days in (3, 20, 200, 800)] == ["week", "month", "year", "all"]
+    spans = [span_for(int(now - days * DAY), SPANS, "all", now) for days in (3, 20, 200, 800)]
+    assert spans == ["week", "month", "year", "all"]
     # The default period starts at midnight a year ago. Asking for "all" would fetch mostly older posts.
     year = AnalysisRequest(mode="discover", area="care", start=default_period()[0], end=default_period()[1])
-    assert span_for(year.start_ts) == "year"
+    assert span_for(year.start_ts, SPANS, "all") == "year"
 
 
 # The whole chain -----------------------------------------------------------------------------------------------

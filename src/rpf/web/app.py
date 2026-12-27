@@ -28,12 +28,22 @@ from rpf.engine import Engine, adapter_factory, missing_for
 from rpf.importer import Importer, incoming
 from rpf.llm.gateway import Paused
 from rpf.llm.providers import ProviderError
-from rpf.models import Report, clean_sub
+from rpf.models import Report
 from rpf.paths import home, log_file
 from rpf.report import figures
-from rpf.report.words import OVERALL, Words, address, split_quote
-from rpf.settings import REDDIT_ID, REDDIT_SECRET, Settings, load_settings, local_secret, save_settings
+from rpf.report.words import OVERALL, Words, address, source_line, split_quote
+from rpf.settings import (
+    GITHUB_KEY,
+    REDDIT_ID,
+    REDDIT_SECRET,
+    Settings,
+    load_settings,
+    local_secret,
+    save_settings,
+)
+from rpf.sources import places
 from rpf.sources.demo import demo_request
+from rpf.sources.forums import usable
 from rpf.web import forms, views
 
 log = logging.getLogger("rpf")
@@ -50,7 +60,7 @@ SECURITY_HEADERS = {
     ),
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
-    # Links to Reddit do not tell where the reader came from. Posts within the app keep their origin.
+    # Links to the forums do not tell where the reader came from. Posts within the app keep their origin.
     "Referrer-Policy": "same-origin",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
@@ -156,7 +166,12 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     )  # fmt: skip
     templates.filters.update(plain=_plain, prose=_prose)
     templates.globals.update(
-        version=__version__, split_quote=split_quote, address=address, fig=figures, OVERALL=OVERALL
+        version=__version__,
+        split_quote=split_quote,
+        address=address,
+        source_line=source_line,
+        fig=figures,
+        OVERALL=OVERALL,
     )
 
     # Helpers -----------------------------------------------------------------------------------------------
@@ -204,16 +219,19 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         return views.cost_estimate(db, settings, wanted, lang) if wanted else None
 
     def form_page(request: Request, values: dict[str, Any], errors: dict[str, str], status: int = 200) -> HTMLResponse:
-        settings = load_settings(db)
+        settings, lang = load_settings(db), language(request)
         ref = settings.model_ref("bulk")
+        # An earlier analysis may have read a source that is off now. No choice at all means every source.
+        values = {**values, "sources": [s for s in values["sources"] if s in usable(settings, keys)]}
         return page(
-            request, "new.html", status, v=values, errors=errors, datasets=views.datasets(db, language(request)),
-            cost=price(settings, values, language(request)),
+            request, "new.html", status, v=values, errors=errors, datasets=views.datasets(db, lang),
+            cost=price(settings, values, lang), sources=views.sources(settings, keys, lang),
+            source_names=views.source_names(settings, keys, lang),
             provider={"id": ref.provider_id, "name": ref.provider.name, "terms": ref.provider.terms_url,
-                      "note": ref.provider.data_note.get(language(request), "")},
+                      "note": ref.provider.data_note.get(lang, "")},
             has_key=bool(keys.get(ref.provider_id))
             or (ref.provider.kind == "anthropic" and settings.use_ant_login),
-            has_consent=ref.provider_id in settings.consents, reddit=views.reddit_state(settings, keys),
+            has_consent=ref.provider_id in settings.consents,
             first_time=not db.value("SELECT COUNT(*) FROM runs", default=0), example_people=views.EXAMPLE_PEOPLE,
         )  # fmt: skip
 
@@ -239,8 +257,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         if wanted is None:
             return form_page(request, values, errors, 422)
         for code in missing_for(db, wanted, keys):
-            field = {"no_data": "datasets", "no_consent": "consent", "no_key": "key"}.get(code, "source")
-            errors.setdefault(field, code)
+            errors.setdefault(forms.FIELD_OF[code], code)
         if errors:
             return form_page(request, values, errors, 422)
         run_id = engine.create(wanted)
@@ -384,9 +401,10 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
             errors["paths"] = "no_file"
         if not form.get("rights"):
             errors["rights"] = "rights_missing"
-        subs = [clean_sub(s) for s in re.split(r"[\s,;]+", str(form.get("subs", ""))) if s]
+        # The files name their forums the way Reddit does.
+        subs = [places.subreddit(name) for name in places.split(str(form.get("subs", "")))]
         if not all(subs):
-            errors["subs"] = "bad_subreddit"
+            errors["subs"] = "bad_name_in_file"
         if errors:
             return data_page(request, errors, 422, form)
         importer.start(files, subs, own)
@@ -411,7 +429,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         saved, tested = request.query_params.get("saved", ""), request.query_params.get("tested", "")
         return page(
             request, "settings.html", status, s=settings, errors=errors, typed=typed or {}, saved=saved, tested=tested,
-            providers=views.providers(db, settings, keys, lang), reddit=views.reddit_state(settings, keys),
+            providers=views.providers(db, settings, keys, lang), sources=views.source_settings(settings, keys, lang),
             checked=settings.registry().checked, folder=str(home()),
         )  # fmt: skip
 
@@ -460,11 +478,10 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
     @app.post("/settings/key/delete")
     def delete_key(form: Form) -> Response:
         name = str(form.get("name", ""))
-        if name in load_settings(db).registry().providers or name in (REDDIT_ID, REDDIT_SECRET):
+        part = "sources" if name in (GITHUB_KEY, REDDIT_ID, REDDIT_SECRET) else "ai"
+        if part == "sources" or name in load_settings(db).registry().providers:
             keys.delete(name)
-        return go(
-            "/settings?saved=ai#ai" if name not in (REDDIT_ID, REDDIT_SECRET) else "/settings?saved=reddit#reddit"
-        )
+        return go(f"/settings?saved={part}#{part}")
 
     @app.post("/settings/limits")
     def save_limits(request: Request, form: Form) -> Response:
@@ -500,15 +517,23 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
         save_settings(db, settings)
         return go("/settings?saved=custom#custom")
 
-    @app.post("/settings/reddit")
-    def save_reddit(form: Form) -> Response:
+    @app.post("/settings/sources")
+    def save_sources(request: Request, form: Form) -> Response:
         settings = load_settings(db)
-        for name, field in ((REDDIT_ID, "client_id"), (REDDIT_SECRET, "client_secret")):
-            if value := str(form.get(field, "")).strip():
-                keys.set(name, value)
-        settings.reddit_rights_confirmed = time.time() if form.get("rights") else None
+        # Reddit's switch cannot be used until Reddit is connected. Then what was chosen before still holds.
+        shown, on = form.getlist("shown"), form.getlist("on")
+        off = [s for s in places.SOURCES if (s not in on if s in shown else s in settings.sources_off)]
+        settings.sources_off = off
+        settings.reddit_rights_confirmed = (
+            (settings.reddit_rights_confirmed or time.time()) if form.get("rights") else None
+        )
         save_settings(db, settings)
-        return go("/settings?saved=reddit#reddit")
+        for name, field in ((GITHUB_KEY, "github_key"), (REDDIT_ID, "client_id"), (REDDIT_SECRET, "client_secret")):
+            if value := str(form.get(field, "")).strip():
+                if re.search(r"\s", value) or len(value) < 8:
+                    return refuse(request, settings, field, "bad_key", form)
+                keys.set(name, value)
+        return go("/settings?saved=sources#sources")
 
     @app.post("/settings/privacy")
     def save_privacy(request: Request, form: Form) -> Response:

@@ -35,7 +35,7 @@ from rpf.report.layout import (
     space,
     tall,
 )  # fmt: skip
-from rpf.report.words import Words, split_quote
+from rpf.report.words import Words, source_line, split_quote
 
 BODY = Style()
 STRONG = Style(font="bold")
@@ -381,9 +381,8 @@ class Writer(Paper):
         quote, t = voice.quote, self.words.t
         before, said, after = split_quote(quote)
         text = self.lines([(before, AROUND), (said, QUOTED), (after, AROUND)], width - SAID, 1.42, fit="pretty")
-        place = t("report.source_line", sub=quote.sub, date=quote.date) if quote.date else f"r/{quote.sub}"
         notes = [t("report.indirect")] * quote.indirect + [t("report.opposite")] * quote.opposite
-        source: list[Run] = [(place, replace(SOURCE, link=quote.link, underline=bool(quote.link)))]
+        source: list[Run] = [(source_line(quote), replace(SOURCE, link=quote.link, underline=bool(quote.link)))]
         source += [(f", {', '.join(notes)}", SOURCE)] if notes else []
         name = f"{voice.owner}-{quote.id}"
 
@@ -494,7 +493,7 @@ class Writer(Paper):
         """The width of a cell on a single line."""
         match cell:
             case str():
-                return self._width(look, cell)
+                return max(self._width(look, cell), self._width(self.even(cell, look), cell))
             case d.Name(text) | d.Aside(text):
                 return self._width(replace(look, font="bold"), text)
             case d.Level(people):
@@ -525,7 +524,11 @@ class Writer(Paper):
             needs = (self._needs(row[at], look if title else replace(name, font="bold")) for row in table.rows)
             widths.append(max([self._heading_width(title), *needs]) if at not in table.wide else 0)
         widths = [min(size, width * 0.36) for size in widths]
-        rest = max(width - sum(widths) - gap * (count - 1), 24 * len(table.wide))
+        free = width - sum(widths)
+        # Where there are many columns they move closer together, so that the wide ones have room for whole words.
+        while gap > 3 and free - gap * (count - 1) < 35 * len(table.wide):
+            gap -= 0.5
+        rest = max(free - gap * (count - 1), 24 * len(table.wide))
         whole = sum(table.wide.values())
         widths = [rest * table.wide[at] / whole if at in table.wide else size for at, size in enumerate(widths)]
         starts = [sum(widths[:at]) + gap * at for at in range(count)]

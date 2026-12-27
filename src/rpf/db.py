@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS docs(
   created INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, score INTEGER, comments INTEGER,
   post_id TEXT NOT NULL, parent_id TEXT NOT NULL, flags INTEGER NOT NULL DEFAULT 0, xpost TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS docs_sub ON docs(sub, created);
+-- Discussions of which only the title is known. They are not part of the material.
+CREATE TABLE IF NOT EXISTS heads(
+  id TEXT PRIMARY KEY, sub TEXT NOT NULL COLLATE NOCASE, title TEXT NOT NULL, created INTEGER NOT NULL,
+  comments INTEGER);
 """
 )
 

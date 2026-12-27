@@ -2,27 +2,23 @@
 
 from __future__ import annotations
 
-import math
 import random
-import re
 from collections import Counter
 from datetime import UTC, datetime
 from typing import Any
 
 import numpy as np
 
-from rpf.paths import resource
 from rpf.pipeline.job import Job
 from rpf.pipeline.plan import period_filter
+from rpf.sources import forums
 from rpf.text import clean
 from rpf.text.lang import guess_language
-from rpf.text.signals import ProblemModel
+from rpf.text.signals import ProblemModel, TopicWords
 
 PAGE = 5000
 # Weight of the topic against the problem signals. Measured on the labelled cases, see docs/results.md.
 TOPIC_WEIGHT = {"discover": 0.5, "validate": 0.85}
-# Words of four letters or more that say nothing about the topic.
-_COMMON = frozenset(resource("common_words.txt").read_text(encoding="utf-8").split())
 
 
 def month_of(created: int) -> str:
@@ -30,11 +26,9 @@ def month_of(created: int) -> str:
 
 
 def collect(job: Job) -> None:
-    """Fetch through Reddit's API when that is the source, then record what the material covers."""
-    if job.request.source == "reddit":
-        from rpf.sources.reddit_api import fetch
-
-        fetch(job)
+    """Fetch from the open sources when they are to be read, then record what the material covers."""
+    if job.sources:
+        forums.fetch(job)
     where, params = period_filter(job)
     months: Counter[str] = Counter()
     totals = Counter()
@@ -84,32 +78,6 @@ def _chosen(job: Job) -> list[str]:
     return [s["name"] for s in job.run.get("subreddits") if s["chosen"]]
 
 
-class TopicWords:
-    """Counts words from the plan in a text. Rare words weigh more. Used before the slower meaning comparison."""
-
-    def __init__(self, phrases: list[str], sample: list[str]):
-        stems = Counter(self.stem(w) for p in phrases for w in re.findall(r"[^\W\d_]{4,}", p.lower()))
-        stems = {s for s in stems if s and s not in _COMMON}
-        self._pattern = re.compile(r"(?<!\w)(" + "|".join(sorted(map(re.escape, stems), key=len, reverse=True)) + ")")
-        self.empty = not stems
-        seen: Counter[str] = Counter()
-        for text in sample:
-            seen.update(self._find(text))
-        self.weight = {s: math.log((len(sample) + 1) / (seen[s] + 1)) + 0.2 for s in stems}
-
-    @staticmethod
-    def stem(word: str) -> str:
-        if word in _COMMON:
-            return ""
-        return word[: max(4, len(word) - 3)] if len(word) > 6 else word
-
-    def _find(self, text: str) -> set[str]:
-        return set() if self.empty else set(self._pattern.findall(text.lower()))
-
-    def __call__(self, text: str) -> float:
-        return sum(self.weight.get(s, 0.0) for s in self._find(text))
-
-
 def _sample(job: Job, wanted: int = 1500) -> list[str]:
     where, params = period_filter(job)
     out: list[str] = []
@@ -145,6 +113,8 @@ def filter_texts(job: Job) -> None:
     for dataset_id in job.dataset_ids():
         db = job.dataset(dataset_id)
         for sub in _chosen(job):
+            for head in db.query("SELECT id, title FROM heads WHERE sub=?", (sub,)):
+                thread_topic[head["id"]] = topic(clean.tidy(head["title"]))
             created = rowid = -1
             while True:
                 job.stop_if_cancelled()

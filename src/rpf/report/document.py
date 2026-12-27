@@ -464,6 +464,9 @@ def _method(report: Report, words: Words, ranked: list[ProblemReport]) -> Iterat
     for name, sentences in words.method():
         blocks: list[Block] = [Para(" ".join(sentences))]
         if name == "data":
+            columns, rows = words.sources()
+            if rows:
+                blocks.append(Table(columns, _plain(rows), {0: 1}, {1, 2, 3, 4, 5}))
             columns, rows = words.subreddits()
             if rows:
                 blocks.append(Table(columns, _plain(rows), {1: 1}, {2, 3, 4, 5}))

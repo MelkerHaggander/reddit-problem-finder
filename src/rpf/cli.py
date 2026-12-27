@@ -21,6 +21,7 @@ import typer
 from rpf import __version__, i18n, paths
 from rpf.db import APP_SCHEMA, Db
 from rpf.settings import load_settings, local_secret
+from rpf.sources import places
 
 PORT = 8765
 
@@ -74,7 +75,7 @@ def start(
     browser: Annotated[bool, typer.Option(help="Open the browser.")] = True,
     version: Annotated[bool, typer.Option("--version", help="Show the version and exit.")] = False,
 ) -> None:
-    """Find, validate and rank recurring problems in Reddit discussions.
+    """Find, validate and rank recurring problems that people describe in online forums.
 
     Without a command the app starts and opens in your browser.
     """
@@ -147,12 +148,14 @@ def serve(app: Db, port: int, browser: bool) -> None:
 @cli.command("import")
 def import_(
     files: Annotated[list[Path], typer.Argument(help="JSON Lines, JSON or CSV. May be packed as .zst or .gz.")],
-    sub: Annotated[list[str] | None, typer.Option(help="Only this subreddit. Can be repeated.")] = None,
+    sub: Annotated[
+        list[str] | None, typer.Option(help="Only this forum in the files, such as nursing. Can be repeated.")
+    ] = None,
     rights: Annotated[
         bool, typer.Option("--i-have-the-rights", help="Confirm that you may use the files for analysis.")
     ] = False,
 ) -> None:
-    """Read files with Reddit texts, so that they can be analysed."""
+    """Read files with texts from a forum, for example an export from Reddit, so that they can be analysed."""
     from rpf.importer import Importer
 
     with alone() as app:
@@ -178,7 +181,16 @@ def analyze(
     problem: Annotated[str, typer.Option(help="Investigate this problem.")] = "",
     area: Annotated[str, typer.Option(help="Find problems in this industry or area.")] = "",
     audience: Annotated[str, typer.Option(help="Who the analysis is about.")] = "",
-    data: Annotated[list[str] | None, typer.Option(help="Id or name of imported material. Default: all.")] = None,
+    source: Annotated[
+        list[str] | None, typer.Option(help=f"Read only this source: {', '.join(places.SOURCES)}. Can be repeated.")
+    ] = None,
+    forum: Annotated[
+        list[str] | None, typer.Option(help="Read this forum too, such as forum.manager.io. Can be repeated.")
+    ] = None,
+    data: Annotated[
+        list[str] | None,
+        typer.Option(help="Read this imported material instead of forums on the web. Id or name. Can be repeated."),
+    ] = None,
     set_: Annotated[
         list[str] | None,
         typer.Option("--set", help="Any other field as name=value, for example --set depth=quick --set top_n=5."),
@@ -207,7 +219,10 @@ def analyze(
             if demo:
                 request = demo_request("validate" if problem else "discover", lang)  # type: ignore[arg-type]
             else:
-                typed = {"problem": problem, "area": area, "audience": audience, "budget_usd": budget}
+                typed = {
+                    "problem": problem, "area": area, "audience": audience, "budget_usd": budget,
+                    "sources": ",".join(source or []), "include_subs": ",".join(forum or []),
+                }  # fmt: skip
                 request = _request(app, lang, {k: v for k, v in typed.items() if v}, data, set_ or [])
             if codes := missing_for(app, request, engine.keys):
                 say("\n".join(t(f"error.{c}") for c in codes), error=True)
@@ -247,6 +262,10 @@ def _request(app: Db, lang: str, typed: dict[str, Any], data: list[str] | None, 
             say(t("cli.unknown_field", name=name, names=names), error=True)
             raise typer.Exit(1)
         typed[name] = value
+    for name in places.split(typed.get("sources", "")):
+        if name.lower() not in places.SOURCES:
+            say(t("cli.unknown_source", name=name, names=", ".join(places.SOURCES)), error=True)
+            raise typer.Exit(1)
     ready = {
         r["id"]: r["name"] for r in app.query("SELECT id, name FROM datasets WHERE status='ready' AND kind='files'")
     }
@@ -255,6 +274,8 @@ def _request(app: Db, lang: str, typed: dict[str, Any], data: list[str] | None, 
             say(t("cli.unknown_data", name=wanted, names=", ".join(f"{k} ({v})" for k, v in ready.items())), error=True)
             raise typer.Exit(1)
     chosen = [k for k, v in ready.items() if not data or k in data or v in data]
+    if data:
+        typed["source"] = "files"
     base = {**forms.defaults(app, load_settings(app), lang), "datasets": chosen}
     base["mode"] = "validate" if typed.get("problem") else "discover"
     request, _, errors = forms.read_request(typed, base)
