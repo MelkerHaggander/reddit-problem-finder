@@ -512,6 +512,6 @@ doctor.model.later: ["Modellen som jämför {use} hämtas första gången den be
 doctor.model.no_download: ["Modellen som jämför {use} gick inte att hämta. Kontrollera internetanslutningen eller försök senare. Utan den jämförs ord i stället för betydelse.", "The sentence model for {use} could not be downloaded. Check the internet connection or try later. Without it words are compared instead of meaning."]
 doctor.model.no_start: ["Modellen som jämför {use} gick inte att starta. I Windows beror det oftast på att Microsoft Visual C++ Redistributable saknas: https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist. Utan modellen jämförs ord i stället för betydelse.", "The sentence model for {use} could not start. On Windows the usual reason is that the Microsoft Visual C++ Redistributable is missing: https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist. Without the model words are compared instead of meaning."]
 doctor.reddit.none: ["Reddit är inte anslutet. Det behövs inte, de andra källorna fungerar utan nyckel.", "Reddit is not connected. That is not needed, the other sources work without a key."]
-doctor.source: ["{name} svarar.", "{name} answers."]
-doctor.source.off: ["{name} är avstängt i inställningarna.", "{name} is switched off in the settings."]
+doctor.source: ["{name}: svarar.", "{name}: can be reached."]
+doctor.source.off: ["{name}: avstängt i inställningarna.", "{name}: switched off in the settings."]
 doctor.source.no: ["{name} gick inte att läsa: {reason}.", "{name} could not be read: {reason}."]

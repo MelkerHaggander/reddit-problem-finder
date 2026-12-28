@@ -95,9 +95,9 @@ def test_doctor_tells_which_source_does_not_answer(app_db, monkeypatch):
     net.trouble["api.github.com"] = [(401, {})]
     found = sources(net, sources_off=["discourse"])
     assert found[:4] == [
-        ("ok", "Hacker News answers."),
+        ("ok", "Hacker News: can be reached."),
         ("note", "Lemmy could not be read: did not answer."),
-        ("note", "Independent forums is switched off in the settings."),
+        ("note", "Independent forums: switched off in the settings."),
         ("note", "GitHub could not be read: the key is missing or was not accepted."),
     ]
     # Then nothing can be read, and that is worth more than a note.
