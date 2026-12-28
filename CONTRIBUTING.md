@@ -34,7 +34,7 @@ If you also use the app for real, set the environment variable `FPF_HOME` to a f
 ## What a good change looks like
 
 - It does one thing, and the pull request says what and why.
-- New behaviour has a test. Tests never call the internet or an AI model. `tests/fake_forums.py` and `tests/helpers.py` stand in for them.
+- New behaviour has a test that calls neither the internet nor an AI model. `tests/fake_forums.py` and `tests/helpers.py` stand in for them.
 - Texts in the app stand in `src/fpf/resources/ui.yaml` and `text.yaml`, in Swedish and English. If you do not know Swedish, write the English in both places and say so in the pull request.
 - Words are plain and sentences short. The reader may be new to computers.
 - A new library needs a good reason. Each one makes the installation larger and more fragile.
