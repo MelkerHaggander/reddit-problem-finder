@@ -12,17 +12,17 @@ from itertools import chain
 import pytest
 from pypdf import PdfReader
 
-from rpf import i18n
-from rpf.db import APP_SCHEMA, Db
-from rpf.llm.simulated import demo_threads
-from rpf.models import Claim, Quote, Report, SeverityPart
-from rpf.report import document as d
-from rpf.report import figures
-from rpf.report.layout import FULL, LEFT, LOW, TOP
-from rpf.report.markdown import DOTS, bold, markdown
-from rpf.report.pdf import HEAD, Writer, pdf
-from rpf.report.words import Words, address, source_line, split_quote
-from rpf.sources.demo import demo_request
+from fpf import i18n
+from fpf.db import APP_SCHEMA, Db
+from fpf.llm.simulated import demo_threads
+from fpf.models import Claim, Quote, Report, SeverityPart
+from fpf.report import document as d
+from fpf.report import figures
+from fpf.report.layout import FULL, LEFT, LOW, TOP
+from fpf.report.markdown import DOTS, bold, markdown
+from fpf.report.pdf import HEAD, Writer, pdf
+from fpf.report.words import Words, address, source_line, split_quote
+from fpf.sources.demo import demo_request
 from tests.helpers import (
     FORUM,
     HN,
@@ -49,8 +49,8 @@ def reports(tmp_path_factory):
     folder = tmp_path_factory.mktemp("reports")
     out = {}
     with pytest.MonkeyPatch.context() as patch, Db(folder / "app.db", APP_SCHEMA) as app:
-        patch.setenv("RPF_HOME", str(folder / "home"))
-        patch.setenv("RPF_NO_KEYRING", "1")
+        patch.setenv("FPF_HOME", str(folder / "home"))
+        patch.setenv("FPF_NO_KEYRING", "1")
         ready_for_files(app)
         engine = start_engine(app, Model())
         dataset = import_demo(app, folder)
@@ -425,7 +425,7 @@ def test_markdown_from_strangers_stays_text(reports):
     ],
 )  # fmt: skip
 def test_only_what_would_start_a_list_is_escaped(text, expected):
-    from rpf.report.markdown import escape
+    from fpf.report.markdown import escape
 
     assert escape(text) == expected
 

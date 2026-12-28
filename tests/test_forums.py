@@ -9,17 +9,17 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from rpf.db import DATASET_SCHEMA, Db
-from rpf.embed import HashEmbedder
-from rpf.engine import missing_for
-from rpf.models import AnalysisRequest
-from rpf.paths import home as private_folder
-from rpf.pipeline import detect
-from rpf.pipeline.job import Job, run_dir
-from rpf.settings import KeyStore, load_settings, save_settings
-from rpf.sources import forums, places
-from rpf.sources.demo import demo_request
-from rpf.sources.reader import Need
+from fpf.db import DATASET_SCHEMA, Db
+from fpf.embed import HashEmbedder
+from fpf.engine import missing_for
+from fpf.models import AnalysisRequest
+from fpf.paths import home as private_folder
+from fpf.pipeline import detect
+from fpf.pipeline.job import Job, run_dir
+from fpf.settings import KeyStore, load_settings, save_settings
+from fpf.sources import forums, places
+from fpf.sources.demo import demo_request
+from fpf.sources.reader import Need
 from tests.fake_forums import Internet
 from tests.helpers import (
     FORUM,
@@ -297,7 +297,7 @@ class Reading:
     """As much of a job as the sharing needs: texts on two sites, and what has been read so far."""
 
     def __init__(self, tmp_path, small: int, large: int, found: dict[str, tuple[int, int]]):
-        from rpf.db import RUN_SCHEMA, Db
+        from fpf.db import RUN_SCHEMA, Db
 
         self.run = Db(tmp_path / "run.db", RUN_SCHEMA)
         rows, hits, n = [], [], 0

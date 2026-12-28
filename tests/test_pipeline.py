@@ -9,12 +9,12 @@ import time
 
 import pytest
 
-from rpf.db import Db
-from rpf.llm.providers import ProviderError
-from rpf.llm.simulated import answers
-from rpf.pipeline.job import run_dir
-from rpf.settings import load_settings, save_settings
-from rpf.sources.demo import demo_request
+from fpf.db import Db
+from fpf.llm.providers import ProviderError
+from fpf.llm.simulated import answers
+from fpf.pipeline.job import run_dir
+from fpf.settings import load_settings, save_settings
+from fpf.sources.demo import demo_request
 from tests.helpers import (
     Model,
     content,
@@ -317,7 +317,7 @@ def test_one_at_a_time_and_waiting_ones_can_be_taken_back(app_db):
 def test_an_unexpected_error_is_reported_and_can_be_retried(app_db, monkeypatch):
     model = Model()
     engine = start_engine(app_db, model)
-    from rpf import engine as module
+    from fpf import engine as module
 
     real = module.WORK["rank"]
     monkeypatch.setitem(module.WORK, "rank", lambda job: 1 / 0)

@@ -2,7 +2,7 @@
 
 The twelve questions the project had to answer, what was chosen, and why. Prices, terms and access rules were looked up on 2026-12-24, those of the forums on 2026-12-25 and 2026-12-26. They change over time. Measured numbers are in [results](results.md).
 
-**Read this first:** no paid call was allowed during development and no API key was available. The choice of language models therefore rests on price, terms and published indexes, not on own measurements. `rpf benchmark` measures any model on labelled texts with your own key. The tool was also built by an AI assistant from Anthropic, so weigh the default provider with that in mind.
+**Read this first:** no paid call was allowed during development and no API key was available. The choice of language models therefore rests on price, terms and published indexes, not on own measurements. `fpf benchmark` measures any model on labelled texts with your own key. The tool was also built by an AI assistant from Anthropic, so weigh the default provider with that in mind.
 
 ## 1. Which language models?
 

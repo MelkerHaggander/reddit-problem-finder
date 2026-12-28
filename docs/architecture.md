@@ -13,7 +13,7 @@ terminal ── cli (Typer) ─────────────────�
 
 ## Parts
 
-| Folder in `src/rpf` | Does |
+| Folder in `src/fpf` | Does |
 |---|---|
 | `web/`, `cli.py` | Pages, forms, progress, downloads. Same functions from the terminal. |
 | `engine.py`, `importer.py` | Run one analysis and one import at a time in the background. Stop, resume, delete. |
@@ -42,7 +42,9 @@ terminal ── cli (Typer) ─────────────────�
 
 ## Storage
 
-Everything is in one folder that only your user account can open: `~/.local/share/reddit-problem-finder` on Linux, `~/Library/Application Support/RedditProblemFinder` on macOS, `%LOCALAPPDATA%\RedditProblemFinder` on Windows. `RPF_HOME` moves it.
+Everything is in one folder that only your user account can open: `~/.local/share/forum-problem-finder` on Linux, `~/Library/Application Support/ForumProblemFinder` on macOS, `%LOCALAPPDATA%\ForumProblemFinder` on Windows. `FPF_HOME` moves it.
+
+Until version 1.3.0 the app was called Reddit Problem Finder. The first start after that gives the old folder the new name, and saved API keys follow when they are used. Variables that begin with `RPF_` still count.
 
 | File | Holds |
 |---|---|
@@ -82,7 +84,7 @@ SQLite was chosen since it needs no installation, handles millions of rows, and 
 
 Every call to a model passes `llm/gateway.py`, in this order:
 
-1. Kill switch (`RPF_KILL_SWITCH=1` stops all calls)
+1. Kill switch (`FPF_KILL_SWITCH=1` stops all calls)
 2. Stored answer
 3. Size of the prompt against the model's limit
 4. Limits per minute and day

@@ -68,7 +68,7 @@ The sites are read side by side. If one does not answer, the others go on, and t
 
 ## A key from GitHub
 
-Without a key, GitHub allows 60 calls an hour and 10 searches a minute from one internet address. With a free key it is 5,000 and 30, so more answers are read. [Make one](https://github.com/settings/personal-access-tokens/new) without any permissions. Every such key [can read public projects](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens), and the app reads nothing else. Add it on the page *Settings*, where it is kept in your computer's key store, or in the environment variable `RPF_GITHUB_KEY`.
+Without a key, GitHub allows 60 calls an hour and 10 searches a minute from one internet address. With a free key it is 5,000 and 30, so more answers are read. [Make one](https://github.com/settings/personal-access-tokens/new) without any permissions. Every such key [can read public projects](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens), and the app reads nothing else. Add it on the page *Settings*, where it is kept in your computer's key store, or in the environment variable `FPF_GITHUB_KEY`.
 
 ## Storage and privacy
 
@@ -104,9 +104,9 @@ Large sites that were not looked at closely, such as Quora, Facebook and X, are 
 | You want to | Do this |
 |---|---|
 | Switch off a source for good | *Settings*, *Sources* |
-| Read only some sources this time | *More settings* on the start page, or `rpf analyze --source lemmy` |
+| Read only some sources this time | *More settings* on the start page, or `fpf analyze --source lemmy` |
 | Read a certain forum | Write its address under *More settings*, such as `forum.manager.io`, `selfhosted@lemmy.world` or `github.com/home-assistant/core`. In the terminal: `--forum`. |
-| Add a forum to the list | A few lines in `src/rpf/resources/sources.yaml` |
+| Add a forum to the list | A few lines in `src/fpf/resources/sources.yaml` |
 | Add a new kind of source | See [Architecture](architecture.md#change-or-extend) |
 
 A forum you name yourself can be any that runs on Discourse, or any community that lemmy.world knows. It is asked for permission in the same way, but the app does not know its licence.

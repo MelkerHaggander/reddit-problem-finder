@@ -10,9 +10,9 @@ import pytest
 import yaml
 from scipy.stats import kendalltau, spearmanr
 
-from rpf.llm.simulated import SEVERITY
-from rpf.paths import resource
-from rpf.pipeline import rank as r
+from fpf.llm.simulated import SEVERITY
+from fpf.paths import resource
+from fpf.pipeline import rank as r
 
 
 def row(n=1, author="a", thread="t1", kind="problem", holder="self", severity=None, sub="s", created=0, **data):

@@ -13,16 +13,16 @@ from itertools import pairwise
 import pytest
 from fastapi.testclient import TestClient
 
-from rpf import i18n, paths
-from rpf.llm.providers import ProviderError
-from rpf.models import default_period
-from rpf.pipeline.job import run_dir
-from rpf.report.words import Words
-from rpf.settings import GITHUB_KEY, KeyStore, load_settings, save_settings
-from rpf.sources import places
-from rpf.sources.demo import demo_request
-from rpf.web import app as web
-from rpf.web import forms, views
+from fpf import i18n, paths
+from fpf.llm.providers import ProviderError
+from fpf.models import default_period
+from fpf.pipeline.job import run_dir
+from fpf.report.words import Words
+from fpf.settings import GITHUB_KEY, KeyStore, load_settings, save_settings
+from fpf.sources import places
+from fpf.sources.demo import demo_request
+from fpf.web import app as web
+from fpf.web import forms, views
 from tests.helpers import (
     FORUM,
     HN,
@@ -86,7 +86,7 @@ def test_only_the_own_browser_is_let_in(stranger):
     assert stranger.get("/").status_code == 403
     assert stranger.get("/open?code=wrong").status_code == 403
     assert stranger.post("/demo", headers={"origin": BASE}).status_code == 403
-    assert stranger.get("/alive").json()["app"] == "reddit-problem-finder"
+    assert stranger.get("/alive").json()["app"] == "forum-problem-finder"
     assert stranger.get("/static/app.css").status_code == 200
     answer = stranger.get("/open?code=the-code")
     cookie = answer.headers["set-cookie"].lower()

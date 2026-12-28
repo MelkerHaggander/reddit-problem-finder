@@ -1,6 +1,6 @@
 # How problems are measured and ranked
 
-All counts and scores are plain arithmetic in `src/rpf/pipeline/rank.py`. The AI models read and word things. They never set a number. The same labels always give the same scores and the same order.
+All counts and scores are plain arithmetic in `src/fpf/pipeline/rank.py`. The AI models read and word things. They never set a number. The same labels always give the same scores and the same order.
 
 ## Which texts are read
 

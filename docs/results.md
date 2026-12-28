@@ -49,7 +49,7 @@ The way to choose was picked on other draws for three of the questions. On the t
 
 The local parts below were measured with version 1.0.0. Order, long posts, grouping and severity were measured again with 1.2.0 and gave the same numbers.
 
-All texts used for measuring order, long posts and severity are made up and labelled by the AI assistant that built the tool. **No independent person has checked the labels.** You can read and correct them in `src/rpf/resources/benchmark/` and `src/rpf/resources/demo/` and run the scripts again. There are 141 open and 48 blind texts in English and Swedish from eight areas, and 95 texts from the demo. They are few, so small differences mean nothing.
+All texts used for measuring order, long posts and severity are made up and labelled by the AI assistant that built the tool. **No independent person has checked the labels.** You can read and correct them in `src/fpf/resources/benchmark/` and `src/fpf/resources/demo/` and run the scripts again. There are 141 open and 48 blind texts in English and Swedish from eight areas, and 95 texts from the demo. They are few, so small differences mean nothing.
 
 ## Does the reading order find the problems?
 
@@ -231,9 +231,9 @@ Only tried in Chromium, which Chrome and Edge are built on. Not tried in Firefox
 
 | What | Why | What you can do |
 |---|---|---|
-| That a real provider accepts and answers the tool's questions | Needs a key. The questions follow the providers' documentation. A free question without a key was tried at OVHcloud, but the limit for that internet address was already used up. | *Save and test the key* in the settings, then `rpf benchmark` |
-| How well the AI models find, judge and describe problems | No paid calls | `rpf benchmark`, about 0.35 USD with the default models |
-| Reading from GitHub | The environment where the tool was built only reaches this project there. The search answered, and the shape of its answers was checked on this project's own pull requests. Other projects and their comments were not tried. | `rpf doctor` tests the search |
+| That a real provider accepts and answers the tool's questions | Needs a key. The questions follow the providers' documentation. A free question without a key was tried at OVHcloud, but the limit for that internet address was already used up. | *Save and test the key* in the settings, then `fpf benchmark` |
+| How well the AI models find, judge and describe problems | No paid calls | `fpf benchmark`, about 0.35 USD with the default models |
+| Reading from GitHub | The environment where the tool was built only reaches this project there. The search answered, and the shape of its answers was checked on this project's own pull requests. Other projects and their comments were not tried. | `fpf doctor` tests the search |
 | Real Reddit material | No approved access, and no material with a clear right to use | Import your own and check the sources in the report |
-| The connection to Reddit's API | No approved access. Tested against a simulated server with Reddit's documented answers. | `rpf doctor` tests your access |
+| The connection to Reddit's API | No approved access. Tested against a simulated server with Reddit's documented answers. | `fpf doctor` tests your access |
 | Real cost | Depends on hidden reasoning, which providers bill as output | The first calls correct the estimate, and the budget is a hard limit |

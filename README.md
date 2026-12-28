@@ -1,6 +1,6 @@
-# Reddit Problem Finder
+# Forum Problem Finder
 
-[![Tests](https://github.com/MelkerHaggander/reddit-problem-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/MelkerHaggander/reddit-problem-finder/actions/workflows/tests.yml)
+[![Tests](https://github.com/MelkerHaggander/forum-problem-finder/actions/workflows/tests.yml/badge.svg)](https://github.com/MelkerHaggander/forum-problem-finder/actions/workflows/tests.yml)
 
 [Läs på svenska](README.sv.md)
 
@@ -53,19 +53,19 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 Open a new terminal window and install the tool:
 
 ```bash
-uv tool install --python 3.13 "reddit-problem-finder @ https://github.com/MelkerHaggander/reddit-problem-finder/archive/refs/heads/main.zip"
+uv tool install --python 3.13 "forum-problem-finder @ https://github.com/MelkerHaggander/forum-problem-finder/archive/refs/heads/main.zip"
 ```
 
 Start it. Your browser opens.
 
 ```bash
-rpf
+fpf
 ```
 
 Update later:
 
 ```bash
-uv tool upgrade --reinstall reddit-problem-finder
+uv tool upgrade --reinstall forum-problem-finder
 ```
 
 uv can answer *Nothing to upgrade* even when it has fetched newer code.
@@ -112,23 +112,23 @@ These are estimates from list prices on 2026-12-24, with a guess for the hidden 
 - The model reads the most promising texts, not all. A random sample of the rest shows how much may have been missed.
 - Every quote is checked word for word against its source, and every claim is checked by a second model. That lowers the risk of errors but does not remove it. Follow the links before you act on something important.
 - The test texts behind the [results](docs/results.md) are made up and labelled by the AI assistant that built the tool. No independent person has checked them.
-- The AI models have not been measured by the developer, since no paid calls were allowed. Run `rpf benchmark` to measure yours on labelled texts, for about 0.35 USD.
+- The AI models have not been measured by the developer, since no paid calls were allowed. Run `fpf benchmark` to measure yours on labelled texts, for about 0.35 USD.
 - Hacker News, Lemmy and the independent forums are tested live. GitHub is mostly tested against a simulated server, and Reddit only so.
 
 ## From the terminal
 
 | Command | Does |
 |---|---|
-| `rpf` | Starts the app in the browser |
-| `rpf analyze --area "Nursing" --audience "Nurses"` | Finds problems and saves the report in the current folder |
-| `rpf analyze --problem "Nurses document the same thing twice"` | Investigates one problem |
-| `rpf analyze --area "Bookkeeping" --source discourse --forum forum.manager.io` | Reads only the independent forums, and this one for certain |
-| `rpf import FILES` | Imports your own material, which `--data` then uses |
-| `rpf analyze --demo` | Runs the demo and saves its report |
-| `rpf benchmark` | Measures your models |
-| `rpf doctor` | Checks sources, keys, folders and models |
+| `fpf` | Starts the app in the browser |
+| `fpf analyze --area "Nursing" --audience "Nurses"` | Finds problems and saves the report in the current folder |
+| `fpf analyze --problem "Nurses document the same thing twice"` | Investigates one problem |
+| `fpf analyze --area "Bookkeeping" --source discourse --forum forum.manager.io` | Reads only the independent forums, and this one for certain |
+| `fpf import FILES` | Imports your own material, which `--data` then uses |
+| `fpf analyze --demo` | Runs the demo and saves its report |
+| `fpf benchmark` | Measures your models |
+| `fpf doctor` | Checks sources, keys, folders and models |
 
-`rpf COMMAND --help` shows all options.
+`fpf COMMAND --help` shows all options.
 
 ## Documentation
 
@@ -145,7 +145,7 @@ These are estimates from list prices on 2026-12-24, with a guess for the hidden 
 ## Development
 
 ```bash
-git clone https://github.com/MelkerHaggander/reddit-problem-finder
+git clone https://github.com/MelkerHaggander/forum-problem-finder
 ```
 
 ```bash

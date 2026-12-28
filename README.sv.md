@@ -1,4 +1,4 @@
-# Reddit Problem Finder
+# Forum Problem Finder
 
 [Read in English](README.md)
 
@@ -51,19 +51,19 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 Öppna ett nytt terminalfönster och installera verktyget:
 
 ```bash
-uv tool install --python 3.13 "reddit-problem-finder @ https://github.com/MelkerHaggander/reddit-problem-finder/archive/refs/heads/main.zip"
+uv tool install --python 3.13 "forum-problem-finder @ https://github.com/MelkerHaggander/forum-problem-finder/archive/refs/heads/main.zip"
 ```
 
 Starta. Webbläsaren öppnas.
 
 ```bash
-rpf
+fpf
 ```
 
 Uppdatera senare:
 
 ```bash
-uv tool upgrade --reinstall reddit-problem-finder
+uv tool upgrade --reinstall forum-problem-finder
 ```
 
 uv kan svara *Nothing to upgrade* även när den har hämtat nyare kod.
@@ -108,12 +108,12 @@ Det är uppskattningar från listpriser den 24 december 2026, med en gissning f�
 - Modellen läser de mest lovande texterna, inte alla. Ett slumpurval av resten visar hur mycket som kan ha missats.
 - Varje citat jämförs ordagrant med källan och varje påstående kontrolleras av en andra modell. Det minskar risken för fel men tar inte bort den. Följ länkarna innan du agerar på något viktigt.
 - Testtexterna bakom [mätresultaten](docs/results.md) är påhittade och märkta av AI-assistenten som byggde verktyget. Ingen oberoende person har kontrollerat dem.
-- Utvecklaren har inte mätt AI-modellerna, eftersom inga betalda anrop var tillåtna. Kör `rpf benchmark` för att mäta dina på märkta texter. Det kostar ungefär 0,35 USD.
+- Utvecklaren har inte mätt AI-modellerna, eftersom inga betalda anrop var tillåtna. Kör `fpf benchmark` för att mäta dina på märkta texter. Det kostar ungefär 0,35 USD.
 - Hacker News, Lemmy och de fristående forumen är testade på riktigt. GitHub är mest testat mot en simulerad server, och Reddit bara så.
 
 ## Mer
 
-Allt går också att köra från terminalen. `rpf --help` visar kommandona, till exempel `rpf analyze`, `rpf import` och `rpf doctor`.
+Allt går också att köra från terminalen. `fpf --help` visar kommandona, till exempel `fpf analyze`, `fpf import` och `fpf doctor`.
 
 Resten av dokumentationen är på engelska: [källorna](docs/sources.md), [Reddit och egna filer](docs/reddit-access.md), [metod](docs/method.md), [mätresultat](docs/results.md), [beslut och skäl](docs/decisions.md), [arkitektur](docs/architecture.md), [exempelrapport](docs/example-report.md).
 

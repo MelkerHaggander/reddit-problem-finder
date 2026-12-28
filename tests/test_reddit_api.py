@@ -10,20 +10,20 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import requests
 
-from rpf.db import RUN_SCHEMA, Db
-from rpf.embed import HashEmbedder
-from rpf.engine import Engine
-from rpf.llm.gateway import Cancelled, Paused
-from rpf.llm.simulated import SimulatedAdapter, demo_threads
-from rpf.models import AnalysisRequest, default_period
-from rpf.paths import home as private_folder
-from rpf.pipeline.job import run_dir
-from rpf.settings import KeyStore, load_settings, save_settings
-from rpf.sources import reddit_api
-from rpf.sources.demo import demo_request
-from rpf.sources.reader import span_for
-from rpf.sources.reddit_api import SPANS, RedditReader
-from rpf.sources.web import Closed
+from fpf.db import RUN_SCHEMA, Db
+from fpf.embed import HashEmbedder
+from fpf.engine import Engine
+from fpf.llm.gateway import Cancelled, Paused
+from fpf.llm.simulated import SimulatedAdapter, demo_threads
+from fpf.models import AnalysisRequest, default_period
+from fpf.paths import home as private_folder
+from fpf.pipeline.job import run_dir
+from fpf.settings import KeyStore, load_settings, save_settings
+from fpf.sources import reddit_api
+from fpf.sources.demo import demo_request
+from fpf.sources.reader import span_for
+from fpf.sources.reddit_api import SPANS, RedditReader
+from fpf.sources.web import Closed
 from tests.fake_reddit import DAY, FakeReddit, comment, post
 
 
@@ -286,7 +286,7 @@ def test_a_locked_file_is_deleted_later(engine, monkeypatch):
 
     run_id = engine.create(request_from_reddit())
     with monkeypatch.context() as patch:
-        patch.setattr("rpf.sources.datasets.delete_db_file", locked)
+        patch.setattr("fpf.sources.datasets.delete_db_file", locked)
         engine.start(run_id)
         assert engine.wait(run_id, 60) == "done"
     assert engine.app.value("SELECT COUNT(*) FROM datasets") == 1

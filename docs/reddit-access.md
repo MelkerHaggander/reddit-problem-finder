@@ -26,7 +26,7 @@ Reddit's [Data API Terms](https://redditinc.com/policies/data-api-terms), last r
 
 ## Path 1: import files
 
-Texts from any forum can be imported, on the page *Material* or with `rpf import`. The files can be of any size and are read as a stream.
+Texts from any forum can be imported, on the page *Material* or with `fpf import`. The files can be of any size and are read as a stream.
 
 | Format | Notes |
 |---|---|

@@ -12,10 +12,10 @@ import threading
 import pytest
 import yaml
 
-from rpf import i18n, paths
-from rpf.db import Db
-from rpf.llm.registry import builtin_registry, check_external_url
-from rpf.settings import CustomProvider, KeyStore, Settings, load_settings, local_secret, save_settings
+from fpf import i18n, paths
+from fpf.db import Db
+from fpf.llm.registry import builtin_registry, check_external_url
+from fpf.settings import CustomProvider, KeyStore, Settings, load_settings, local_secret, save_settings
 
 SRC = paths.resource("").parent
 
@@ -67,7 +67,7 @@ def test_the_systems_key_store_is_used_when_there_is_one(monkeypatch):
 
     before = keyring.get_keyring()
     KeyStore().set("openai", "old-file-key")
-    monkeypatch.delenv("RPF_NO_KEYRING")
+    monkeypatch.delenv("FPF_NO_KEYRING")
     keyring.set_keyring(Memory())
     try:
         store = KeyStore()
@@ -77,6 +77,13 @@ def test_the_systems_key_store_is_used_when_there_is_one(monkeypatch):
         assert "old-file-key" not in (paths.home() / "secrets" / "keys.json").read_text()
         store.delete("openai")
         assert store.get("openai") is None
+        # A key from the time when the app had another name follows along, and does not come back when it is removed.
+        kept = keyring.get_keyring().kept
+        kept["reddit-problem-finder", "openai"] = "sk-old"
+        assert store.find("openai") == ("sk-old", "keyring")
+        assert kept == {("forum-problem-finder", "openai"): "sk-old"}
+        store.delete("openai")
+        assert store.get("openai") is None and not kept
     finally:
         keyring.set_keyring(before)
 
@@ -92,6 +99,75 @@ def test_a_damaged_key_file_does_not_stop_the_app():
 def test_local_secrets_are_made_once():
     first = local_secret("ui_token")
     assert len(first) > 30 and local_secret("ui_token") == first != local_secret("open_code")
+
+
+# The app's old name -------------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def standard_folders(tmp_path, monkeypatch):
+    """The folder that the system gives the app, inside the test's own. Returns the new one and the old one."""
+    monkeypatch.delenv("FPF_HOME")
+    for name in ("XDG_DATA_HOME", "LOCALAPPDATA", "HOME"):
+        monkeypatch.setenv(name, str(tmp_path / "user"))
+    folder, old = paths._folders()
+    assert tmp_path in folder.parents and folder.parent == old.parent and folder != old
+    return folder, old
+
+
+def test_what_was_saved_under_the_old_name_follows_along(standard_folders):
+    folder, old = standard_folders
+    (old / "runs" / "abc").mkdir(parents=True)
+    (old / "runs" / "abc" / "report.json").write_text("{}")
+    with Db(old / "app.db", "CREATE TABLE kv(key TEXT PRIMARY KEY, value TEXT NOT NULL);") as db:
+        db.set("language", "sv")
+
+    # While the old app is running, its folder is left where it is.
+    with paths.only_one() as free:
+        assert free and paths.home() == old
+        paths.take_over()
+        assert paths.home() == old and not folder.exists()
+    paths.take_over()
+    assert paths.home() == folder and not old.exists()
+    assert (folder / "runs" / "abc" / "report.json").is_file()
+    with Db(folder / "app.db") as db:
+        assert db.get("language") == "sv"
+
+
+def test_a_folder_that_cannot_be_renamed_is_used_where_it_is(standard_folders, monkeypatch):
+    """Windows says no while another program has a file in it open."""
+    folder, old = standard_folders
+    old.mkdir(parents=True)
+
+    def refuse(*_):
+        raise PermissionError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(type(old), "rename", refuse)
+        paths.take_over()
+    assert paths.home() == old and not folder.exists()
+    paths.take_over()
+    assert paths.home() == folder and not old.exists()
+
+
+def test_the_old_folder_is_not_mixed_with_a_new_one(standard_folders):
+    folder, old = standard_folders
+    assert paths.home() == folder
+    old.mkdir(parents=True)
+    (old / "app.db").write_text("old")
+    paths.take_over()
+    assert paths.home() == folder and (old / "app.db").read_text() == "old" and not (folder / "app.db").exists()
+
+
+def test_variables_with_the_old_name_still_count(monkeypatch):
+    for name in ("FPF_USER_AGENT", "FPF_GITHUB_KEY"):
+        # So that they are taken away again after the test.
+        monkeypatch.setenv(name, "new")
+    monkeypatch.delenv("FPF_USER_AGENT")
+    monkeypatch.setenv("RPF_USER_AGENT", "old")
+    monkeypatch.setenv("RPF_GITHUB_KEY", "old")
+    paths.take_over()
+    assert (os.environ["FPF_USER_AGENT"], os.environ["FPF_GITHUB_KEY"]) == ("old", "new")
 
 
 # Settings ----------------------------------------------------------------------------------------------------
@@ -178,7 +254,7 @@ def test_deleted_text_is_overwritten_on_disk(tmp_path):
 
 
 def test_only_one_process_at_a_time():
-    code = "from rpf.paths import only_one\nwith only_one() as free: print(free)"
+    code = "from fpf.paths import only_one\nwith only_one() as free: print(free)"
     with paths.only_one() as free:
         assert free
         out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)

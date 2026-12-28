@@ -6,13 +6,13 @@ import time
 
 import pytest
 
-from rpf import benchmark as bench
-from rpf import doctor
-from rpf.embed import HashEmbedder
-from rpf.llm.gateway import Paused
-from rpf.llm.simulated import SimulatedAdapter
-from rpf.settings import KeyStore, Settings
-from rpf.sources import places
+from fpf import benchmark as bench
+from fpf import doctor
+from fpf.embed import HashEmbedder
+from fpf.llm.gateway import Paused
+from fpf.llm.simulated import SimulatedAdapter
+from fpf.settings import KeyStore, Settings
+from fpf.sources import places
 from tests import fake_forums as fake
 
 
@@ -105,7 +105,7 @@ def test_doctor_tells_which_source_does_not_answer(app_db, monkeypatch):
 
 
 def test_doctor_tells_why_a_key_fails(app_db, monkeypatch):
-    from rpf.llm.providers import ProviderError
+    from fpf.llm.providers import ProviderError
 
     class Adapter:
         def check_key(self):

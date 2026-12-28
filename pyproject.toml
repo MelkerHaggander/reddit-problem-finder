@@ -3,12 +3,12 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "reddit-problem-finder"
+name = "forum-problem-finder"
 description = "Find, validate and rank recurring problems that people describe in online forums. Runs on your own computer."
 readme = "README.md"
 requires-python = ">=3.11,<3.15" # onnxruntime has no files for 3.15 yet
 license = "MIT"
-license-files = ["LICENSE", "src/rpf/resources/fonts/*.txt"]
+license-files = ["LICENSE", "src/fpf/resources/fonts/*.txt"]
 dynamic = ["version"]
 dependencies = [
     # Web interface
@@ -39,16 +39,17 @@ dependencies = [
 dev = ["pytest>=8.0", "ruff>=0.6", "pypdf>=5.0"]
 
 [project.scripts]
-rpf = "rpf.cli:main"
+fpf = "fpf.cli:main"
+forum-problem-finder = "fpf.cli:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "rpf.__version__"}
+version = {attr = "fpf.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-rpf = ["resources/**/*", "web/static/**/*", "web/templates/**/*"]
+fpf = ["resources/**/*", "web/static/**/*", "web/templates/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

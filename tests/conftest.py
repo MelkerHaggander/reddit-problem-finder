@@ -10,18 +10,18 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 
 import pytest
 
-from rpf.db import APP_SCHEMA, Db
+from fpf.db import APP_SCHEMA, Db
 
 
 @pytest.fixture(autouse=True)
 def private_home(tmp_path, monkeypatch):
-    monkeypatch.setenv("RPF_HOME", str(tmp_path / "home"))
-    monkeypatch.setenv("RPF_NO_KEYRING", "1")
-    monkeypatch.delenv("RPF_KILL_SWITCH", raising=False)
+    monkeypatch.setenv("FPF_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("FPF_NO_KEYRING", "1")
+    monkeypatch.delenv("FPF_KILL_SWITCH", raising=False)
     for name in (
         "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY",
-        "OVH_AI_ENDPOINTS_ACCESS_TOKEN", "RPF_CUSTOM_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET",
-        "RPF_GITHUB_KEY", "RPF_USER_AGENT",
+        "OVH_AI_ENDPOINTS_ACCESS_TOKEN", "FPF_CUSTOM_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET",
+        "FPF_GITHUB_KEY", "FPF_USER_AGENT",
     ):  # fmt: skip
         monkeypatch.delenv(name, raising=False)
     return tmp_path / "home"
