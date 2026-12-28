@@ -47,7 +47,6 @@ jobs:
         with:
           path: test-home/models
           key: sentence-models-${{ hashFiles('src/fpf/embed.py') }}
-          enableCrossOsArchive: true
       - run: python -m pytest -q
         env:
           FPF_TEST_MODELS: test-home
