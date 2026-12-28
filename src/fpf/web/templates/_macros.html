@@ -7,9 +7,9 @@
 }[name] }}"/></svg>
 {% endmacro %}
 
-{# The mark of the app: three people in one discussion. #}
+{# The mark of the app: many voices, and the problem that comes back among them. The crop puts every dot on whole pixels. #}
 {% macro mark() %}
-<svg class="mark" viewBox="0 0 34 16" aria-hidden="true" focusable="false"><rect width="34" height="16" rx="8"/><circle class="l1" cx="8.5" cy="8" r="3.4"/><circle class="l2" cx="17" cy="8" r="3.4"/><circle class="l3" cx="25.5" cy="8" r="3.4"/></svg>
+<svg class="mark" viewBox="13.7 13.7 100.6 100.6" aria-hidden="true" focusable="false">{% for y in (32, 64, 96) %}{% for x in (32, 64, 96) %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ 13 if x + y == 128 else 5.5 }}"/>{% endfor %}{% endfor %}</svg>
 {% endmacro %}
 
 {% macro error(t, errors, name) %}

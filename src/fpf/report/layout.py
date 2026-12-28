@@ -9,7 +9,7 @@ import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from functools import partial
-from itertools import pairwise
+from itertools import pairwise, product
 from math import ceil
 from typing import Literal
 
@@ -184,6 +184,14 @@ class Paper:
         self.pdf.line(x + size / 2, y + line[0] * part, x + size / 2, y + line[1] * part)
         self.pdf.set_fill_color(color)
         self.pdf.circle(x + size / 2, y + dot * part, 1.05 * part, style="F")
+
+    def mark(self, x: float, y: float, size: float) -> None:
+        """The mark of the app, drawn as in web/templates/_macros.html."""
+        unit = size / 90
+        self.pdf.set_fill_color(INK)
+        for column, row in product(range(3), repeat=2):
+            radius = 13 if column + row == 2 else 5.5
+            self.pdf.circle(x + (13 + 32 * column) * unit, y + (13 + 32 * row) * unit, radius * unit, style="F")
 
     def dot(self, x: float, y: float, size: float, level: int | None, text: str = "", link: int | str = "") -> None:
         """One person. The number leads to what the person wrote."""

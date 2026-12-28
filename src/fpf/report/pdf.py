@@ -22,7 +22,6 @@ from fpf.report.layout import (
     LEVELS,
     LINK,
     PAPER,
-    PRESS,
     PT,
     SOFT,
     TILE,
@@ -120,13 +119,11 @@ class Writer(Paper):
         name = Style(size=8.75, font="bold")
 
         def brand(x: float, y: float) -> None:
-            self.box(x, y, 7.4, 3.5, 1.75, PRESS)
-            for number, level in enumerate((1, 2, 3)):
-                self.dot(x + 1.1 + number * 1.87, y + 1.0, 1.5, level)
-            self._write(self.words.t("app.name"), name, x + 9.2, y + 1.75 + 0.35 * name.size * PT, 60)
+            self.mark(x, y, 4)
+            self._write(self.words.t("app.name"), name, x + 5.6, y + 2 + 0.35 * name.size * PT, 60)
 
         size = 30 if len(block.text) < 90 else 24
-        self.band([(0, [Atom(3.5, brand), Atom(15.5)])])
+        self.band([(0, [Atom(4, brand), Atom(15)])])
         self.band([(0, self.lines([(block.text, Style(size=size, font="bold"))], 160, 1.08, fit="balance"))])
         if block.lead:
             look = Style(size=13.5, color=INK if block.strong else SOFT, font="medium" if block.strong else "regular")
