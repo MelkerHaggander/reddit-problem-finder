@@ -19,12 +19,14 @@ def add_demo_data(app: Db) -> str:
         writer = DatasetWriter(db)
         for number, text in enumerate(demo_threads()):
             days = (text["m"] - 1) * month + 2 + (text["post"] * 7) % 24
+            thread = f"{text['sub']}/t/{text['post'] + 1}"
             at = first + timedelta(days=days, hours=number - text["post"])
             writer.add({
-                "is_post": text["is_post"], "id": f"demo{number:03d}", "sub": text["sub"],
-                "author": f"demo_{text['by']}", "created": int(at.timestamp()), "title": text.get("t", ""),
-                "body": text["b"], "score": 1, "comments": None, "post_id": f"demo{text['post']:03d}",
-                "parent": "" if text["is_post"] else f"t3_demo{text['post']:03d}", "xpost": "", "gone": False,
+                "is_post": text["is_post"], "id": thread if text["is_post"] else f"{thread}/{number}",
+                "sub": text["sub"], "author": f"demo_{text['by']}", "created": int(at.timestamp()),
+                "title": text.get("t", ""),
+                "body": text["b"], "score": 1, "comments": None, "post_id": thread,
+                "parent": "" if text["is_post"] else thread, "xpost": "", "gone": False,
             })  # fmt: skip
         writer.flush()
         update_dataset(app, dataset_id, "ready", writer.stats.as_dict())

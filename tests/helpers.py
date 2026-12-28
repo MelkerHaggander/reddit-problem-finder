@@ -96,14 +96,19 @@ def ready_for_files(app: Db) -> None:
     KeyStore().set("anthropic", "sk-test")
 
 
+def on_reddit(text: dict[str, Any]) -> str:
+    """The name of the forum of a demo text, as if it were a subreddit."""
+    return text["sub"].removesuffix(".example")
+
+
 def demo_records(times: int = 1) -> list[dict[str, Any]]:
-    """The demo texts in the shape of an archive file, spread over the last year."""
+    """The demo texts in the shape of an archive file from Reddit, spread over the last year."""
     end = time.time() - 86400
     out = []
     for number, text in enumerate(demo_threads()):
         at = int(end - (12 - text["m"]) * 30 * 86400 - number * 600)
         record = {
-            "id": f"f{number:03d}", "subreddit": text["sub"], "author": f"file_{text['by']}", "created_utc": at,
+            "id": f"f{number:03d}", "subreddit": on_reddit(text), "author": f"file_{text['by']}", "created_utc": at,
             "score": 2,
         }  # fmt: skip
         if text["is_post"]:
@@ -213,7 +218,7 @@ def tasks(model: Model) -> Counter[str]:
 
 # One community that the app chooses from itself, and one forum that it does not know of.
 HN, LEMMY, FORUM = places.HACKER_NEWS, "jobs@lemmy.world", "forum.vardfolk.org"
-WHERE = {"demo_nursing": LEMMY, "demo_sjukvard": FORUM, "demo_newgrads": HN}
+WHERE = {"nursing.example": LEMMY, "sjukvard.example": FORUM, "newgrads.example": HN}
 # Words that the pretend Hacker News finds the demo texts by.
 QUERIES = [
     "supply room drawers",

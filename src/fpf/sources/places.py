@@ -32,7 +32,7 @@ _COMMUNITY = re.compile(rf"([A-Za-z0-9_.-]{{1,100}})@({_HOST})")
 _REPO = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
 _FORUM = re.compile(rf"{_HOST}(?:/[A-Za-z0-9_-]{{1,60}}){{0,2}}")
 # Names that belong to a computer or a local network. The app only reads what is open on the web.
-_INTERNAL = (".local", ".localhost", ".internal", ".lan", ".home", ".corp", ".intranet", ".test", ".example")
+_INTERNAL = (".local", ".localhost", ".internal", ".lan", ".home", ".corp", ".intranet", ".test")
 # The first part of an address inside a Discourse forum. What stands before it is the forum itself.
 _INSIDE = re.compile(
     r"/(?:t|c|u|g|tag|tags|latest|top|new|unread|categories|search|tos|guidelines|about|login)(?:[/.?#]|$)"
@@ -136,6 +136,11 @@ def subreddit(text: str) -> str:
     """The subreddit that a user means by nursing, r/nursing or a full address. Empty when it is none."""
     place = parse(text if "/" in text else f"r/{text}")
     return place if place and source_of(place) == "reddit" else ""
+
+
+def in_file(text: str) -> str:
+    """The forum that a user means in files of their own. There, a name alone is always a subreddit."""
+    return subreddit(text) or parse(text)
 
 
 def _community(text: str) -> str:

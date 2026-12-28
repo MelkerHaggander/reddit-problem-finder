@@ -33,9 +33,9 @@ plan:
   search_queries: [double charting, charting after shift, EHR slow, shift handoff, schedule changed, discharge paperwork, dubbeldokumentation, journalsystem]
   exclude: [pay negotiations, choice of school, private life]
   subreddits:
-    demo_nursing: [broad, "Många sjuksköterskor berättar om sin vardag här.", "Many nurses tell about their daily work here."]
-    demo_sjukvard: [focused, "Svenska vårdanställda, många med egen erfarenhet.", "Swedish care staff, many with first-hand experience."]
-    demo_newgrads: [focused, "Nya sjuksköterskor som ser rutinerna för första gången.", "New nurses who see the routines for the first time."]
+    nursing.example: [broad, "Många sjuksköterskor berättar om sin vardag här.", "Many nurses tell about their daily work here."]
+    sjukvard.example: [focused, "Svenska vårdanställda, många med egen erfarenhet.", "Swedish care staff, many with first-hand experience."]
+    newgrads.example: [focused, "Nya sjuksköterskor som ser rutinerna för första gången.", "New nurses who see the routines for the first time."]
   discover:
     title: ["Administrativa problem bland sjuksköterskor", "Administrative problems among nurses"]
     interpretation: ["Vilka administrativa problem sjuksköterskor beskriver i sitt dagliga arbete.", "Which administrative problems nurses describe in their daily work."]

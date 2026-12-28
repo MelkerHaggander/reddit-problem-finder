@@ -14,7 +14,7 @@ from fpf.db import RUN_SCHEMA, Db
 from fpf.embed import HashEmbedder
 from fpf.engine import Engine
 from fpf.llm.gateway import Cancelled, Paused
-from fpf.llm.simulated import SimulatedAdapter, demo_threads
+from fpf.llm.simulated import demo_threads
 from fpf.models import AnalysisRequest, default_period
 from fpf.paths import home as private_folder
 from fpf.pipeline.job import run_dir
@@ -25,6 +25,7 @@ from fpf.sources.reader import span_for
 from fpf.sources.reddit_api import SPANS, RedditReader
 from fpf.sources.web import Closed
 from tests.fake_reddit import DAY, FakeReddit, comment, post
+from tests.helpers import choosing, on_reddit
 
 
 @pytest.fixture(autouse=True)
@@ -192,9 +193,11 @@ def demo_site(**settings) -> FakeReddit:
         days = (datetime.now(UTC) - start).days - (text["m"] - 1) * 30 - (text["post"] * 7) % 24
         if text["is_post"]:
             replies = sum(t["post"] == number and not t["is_post"] for t in demo_threads())
-            posts.append(post(f"d{number}", text["sub"], days, text["t"], text["b"], text["by"], num_comments=replies))
+            posts.append(
+                post(f"d{number}", on_reddit(text), days, text["t"], text["b"], text["by"], num_comments=replies)
+            )
         else:
-            item = comment(f"d{number}", f"d{text['post']}", text["sub"], days, text["b"], author=text["by"])
+            item = comment(f"d{number}", f"d{text['post']}", on_reddit(text), days, text["b"], author=text["by"])
             comments.setdefault(f"d{text['post']}", []).append(item)
     return FakeReddit(posts, comments, **settings)
 
@@ -209,9 +212,9 @@ def engine(app_db):
     keys.set("anthropic", "sk-test")
     keys.set("reddit_client_id", "id")
     keys.set("reddit_client_secret", "secret")
-    site = demo_site()
+    site, model = demo_site(), choosing("nursing", "sjukvard", "newgrads")
     engine = Engine(
-        app_db, keys, adapters=lambda settings, keys: lambda provider: SimulatedAdapter(), embedder=HashEmbedder(),
+        app_db, keys, adapters=lambda settings, keys: lambda provider: model, embedder=HashEmbedder(),
         reddit=lambda client_id, secret, cancel: RedditReader(client_id, secret, cancel, session=site),
     )  # fmt: skip
     engine.site = site

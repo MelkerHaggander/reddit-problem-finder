@@ -61,6 +61,11 @@ def test_import_and_analyse_with_a_model(fpf, material, tmp_path, monkeypatch):
     result = fpf("import", material, "--i-have-the-rights")
     assert result.exit_code == 0 and "41\u00a0posts and 54\u00a0comments" in result.output
 
+    result = fpf("import", material, "--i-have-the-rights", "--forum", "r/newgrads")
+    assert result.exit_code == 0 and "6\u00a0posts and 2\u00a0comments" in result.output
+    result = fpf("import", material, "--i-have-the-rights", "--forum", "???")
+    assert result.exit_code == 1 and i18n.text("en", "error.bad_name_in_file") in result.output
+
     # The yes to sending texts to the provider is only given in the app.
     result = fpf("analyze", "--area", "nursing", "--out", tmp_path)
     assert result.exit_code == 1 and i18n.text("en", "error.no_consent") in result.output

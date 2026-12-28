@@ -401,8 +401,7 @@ def create_app(engine: Engine, port: int, code: str) -> FastAPI:
             errors["paths"] = "no_file"
         if not form.get("rights"):
             errors["rights"] = "rights_missing"
-        # The files name their forums the way Reddit does.
-        subs = [places.subreddit(name) for name in places.split(str(form.get("subs", "")))]
+        subs = [places.in_file(name) for name in places.split(str(form.get("subs", "")))]
         if not all(subs):
             errors["subs"] = "bad_name_in_file"
         if errors:

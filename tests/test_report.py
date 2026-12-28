@@ -137,7 +137,7 @@ def test_every_required_field_is_there(reports, name):
         for key in PARTS:
             if key != "section.description" or p.deep:
                 assert own.count(f"\n#### {t(f'report.{key}')}\n") == 1, key
-        lines = re.findall(r"^> (?:\[(.+)\]\((.+)\)|r/demo\\_)", own, re.M)
+        lines = re.findall(r"^> (?:\[(.+)\]\((.+)\)|[a-z]+\.example)", own, re.M)
         assert len(lines) == len(p.quotes) > 0
         if name in ("files-en", "forums-sv"):
             assert [link for _, link in lines] == [q.link for q in p.quotes]
@@ -194,7 +194,7 @@ def test_pdf_links_lead_to_reddit_and_to_the_quotes(reports):
                 inside += 1
     quotes = {q.link for p in everyone(report) for q in p.quotes}
     assert quotes and quotes <= set(outside)
-    assert all(u.startswith("https://www.reddit.com/r/demo_") for u in outside)
+    assert all(re.match(r"https://www\.reddit\.com/r/(nursing|sjukvard|newgrads)/", u) for u in outside)
     assert inside > 50
     assert len(reader.outline) > 5 and reader.metadata.title == report.title
 

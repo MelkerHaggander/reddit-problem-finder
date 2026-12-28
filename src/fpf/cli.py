@@ -149,14 +149,15 @@ def serve(app: Db, port: int, browser: bool) -> None:
 @cli.command("import")
 def import_(
     files: Annotated[list[Path], typer.Argument(help="JSON Lines, JSON or CSV. May be packed as .zst or .gz.")],
-    sub: Annotated[
-        list[str] | None, typer.Option(help="Only this forum in the files, such as nursing. Can be repeated.")
+    forum: Annotated[
+        list[str] | None,
+        typer.Option("--forum", "--sub", help="Only this forum in the files, as it is named there. Can be repeated."),
     ] = None,
     rights: Annotated[
         bool, typer.Option("--i-have-the-rights", help="Confirm that you may use the files for analysis.")
     ] = False,
 ) -> None:
-    """Read files with texts from a forum, for example an export from Reddit, so that they can be analysed."""
+    """Read files with texts from a forum, for example an export, so that they can be analysed."""
     from fpf.importer import Importer
 
     with alone() as app:
@@ -166,8 +167,12 @@ def import_(
         if missing := [str(f) for f in files if not f.is_file()]:
             say(f"{t('error.path_missing')} {', '.join(missing)}", error=True)
             raise typer.Exit(1)
+        only = [places.in_file(name) for name in forum or []]
+        if not all(only):
+            say(t("error.bad_name_in_file"), error=True)
+            raise typer.Exit(1)
         importer = Importer(app)
-        dataset_id = importer.start([(f, f.name) for f in files], sub or [])
+        dataset_id = importer.start([(f, f.name) for f in files], only)
         importer.wait(dataset_id)
         row = app.one("SELECT status, stats, notice FROM datasets WHERE id=?", (dataset_id,))
         if row["status"] != "ready":

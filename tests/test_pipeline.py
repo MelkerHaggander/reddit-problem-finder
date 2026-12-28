@@ -168,15 +168,15 @@ def test_choices_have_an_effect(engine):
 
 
 def test_subreddits_can_be_chosen_and_left_out(engine):
-    run_id, _ = run(engine, discover(exclude_subs=["demo_newgrads"]))
+    run_id, _ = run(engine, discover(exclude_subs=["newgrads.example"]))
     names = {s["name"] for s in engine.report(run_id).method["subreddits"]}
-    assert "demo_newgrads" not in names and "demo_nursing" in names
+    assert "newgrads.example" not in names and "nursing.example" in names
 
-    run_id, _ = run(engine, discover(sub_mode="manual", include_subs=["demo_nursing", "nowhere"]))
+    run_id, _ = run(engine, discover(sub_mode="manual", include_subs=["nursing.example", "nowhere"]))
     report = engine.report(run_id)
-    assert [s["name"] for s in report.method["subreddits"]] == ["demo_nursing"]
+    assert [s["name"] for s in report.method["subreddits"]] == ["nursing.example"]
     assert {"code": "subreddits_missing", "names": ["nowhere"]} in report.notices
-    assert all(s["name"] == "demo_nursing" for p in report.problems for s in p.subreddits)
+    assert all(s["name"] == "nursing.example" for p in report.problems for s in p.subreddits)
 
 
 def test_period_is_respected_and_gaps_are_told(engine):

@@ -49,9 +49,8 @@
 
 <section>
   <h2>{{ t('data.where') }}</h2>
-  <p class="under">{{ t('data.where.text') }}</p>
   <dl class="columns">
-    {% for name in ('own', 'research', 'archive', 'api') %}
+    {% for name in ('own', 'archive', 'reddit') %}
     <div><dt>{{ t('data.where.' ~ name) }}</dt><dd>{{ t('data.where.' ~ name ~ '.text') }}</dd></div>
     {% endfor %}
   </dl>
@@ -60,7 +59,7 @@
   <section>
     <h2>{{ t('data.formats') }}</h2>
     <ul class="points">
-      {% for name in ('lines', 'packed', 'json', 'csv', 'other') %}<li>{{ t('data.formats.' ~ name) }}</li>
+      {% for name in ('lines', 'json', 'csv', 'packed', 'fields', 'reddit') %}<li>{{ t('data.formats.' ~ name) }}</li>
       {% endfor %}
     </ul>
   </section>
