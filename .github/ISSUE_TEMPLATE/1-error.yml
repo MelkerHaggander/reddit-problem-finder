@@ -1,0 +1,23 @@
+name: Report an error
+description: Something does not work or shows the wrong thing.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can write in English or Swedish. Everyone can read this page, so leave out API keys and anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell what you did, step by step, what you expected and what you got. Copy the whole error message, or drag a picture into the box.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What does the self-check say?
+      description: Run fpf doctor in the terminal and paste the answer. It holds the version and your system, but no keys. If the app cannot be installed or started, write that here and tell which system you use.
+      render: text
+    validations:
+      required: true
