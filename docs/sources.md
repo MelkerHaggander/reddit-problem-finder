@@ -1,27 +1,27 @@
 # Where the texts come from
 
-The tool reads forums that have opened an interface for programs. It chooses sources and forums by itself from your question. You need no account and no key for this, and Reddit is not needed.
+The tool reads forums that have opened an interface for programs. It chooses sources and forums by itself from your question. You need no account and no key for this.
 
 The rules and limits below were read at each source on 2026-12-25 and 2026-12-26. They change. This page is not legal advice.
 
 ## The sources
 
 | Source | What people write about | How it is read | Key |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | [Hacker News](https://news.ycombinator.com/) | Tech, work, companies, money, science, health, everyday tools | The [search interface](https://hn.algolia.com/api), which covers all posts and comments | None |
 | Independent forums on Discourse | 44 forums with one subject each, such as cars, bookkeeping, smart homes, work at sea and beekeeping | Each forum's own data pages. First lists of discussions, then the discussions that fit best. | None |
 | [Lemmy](https://lemmy.world/) | 88 communities much like subreddits: everyday life, jobs, money, health, hobbies and tech | The interface of lemmy.world, which also holds copies of communities on other servers | None |
 | [GitHub](https://github.com/) | Error reports and requests in all public projects. Only asked when the question is about software or devices. | The [search interface](https://docs.github.com/en/rest/search/search) for issues, then their comments | [Optional](#a-key-from-github) |
-| [Reddit](https://www.reddit.com/) | Every subject | Only with access that Reddit has already approved. See [Reddit and your own files](reddit-access.md). | Needed |
+| [Reddit](https://www.reddit.com/) | Every subject | Only with access that Reddit has already approved. See [Reddit](own-files.md#reddit). | Needed |
 
-The page *Settings* lists every forum with its subject and licence. You can also [import your own files](reddit-access.md#path-1-import-files) from any forum.
+The page *Settings* lists every forum with its subject and licence. You can also [import your own files](own-files.md#import-files) from any forum.
 
 **What the sources are good and bad for.** They lean toward tech, hobbies and everyday life among people who write English. Other subjects can be thin. There is no forum for people who work in healthcare in the list, for example. The report counts what was found and says when the evidence is too weak.
 
 ## What each source allows
 
 | Source | Fetching by programs | Keeping texts for a while | Letting an AI model read them | Commercial use |
-|---|---|---|---|---|
+|:---|:---|:---|:---|:---|
 | Hacker News, [terms](https://www.ycombinator.com/legal/) | Not the web pages. The texts are also made public through open interfaces, and those are used. | Nothing found | Nothing found | Not without permission |
 | Independent forums, terms on each forum under `/tos` | Where the forum's rules allow it | Yes, through the licence | Not where the forum says no | Most only non-commercial |
 | Lemmy, [terms](https://legal.lemmy.world/tos/) | "Any provided method", in good faith | Nothing found | Not where the server says no | Nothing found |
@@ -59,7 +59,7 @@ The app never logs in, never pretends to be a browser and never goes around a wa
 3. Lists and searches in the chosen forums give discussions, far more than there is time to open. Those that seem closest to the question are opened. On Hacker News two things decide: how close the headline or the best comment found is, and how many comments the search found there. That [found more than the headline alone](results.md#are-the-right-discussions-opened). Elsewhere only headlines are known. They decide, with some weight on many answers.
 
 | Depth | Lemmy communities, at most | Independent forums, at most | Discussions opened: Hacker News, Lemmy, each forum, GitHub (with key) | Time for fetching, at most about |
-|---|---|---|---|---|
+|:---|---:|---:|:---|:---|
 | Quick | 4 | 3 | 30, 40, 25, 15 (40) | 1 minute |
 | Standard | 8 | 6 | 100, 150, 80, 30 (150) | 4 minutes |
 | Thorough | 14 | 10 | 300, 400, 250, 45 (400) | 12 minutes |
@@ -86,7 +86,7 @@ No large Swedish forum was found that is open to a tool like this. SweClockers a
 ## What was left out
 
 | Source | Reason |
-|---|---|
+|:---|:---|
 | Stack Exchange, with Stack Overflow | Its [policy](https://stackoverflow.com/legal/acceptable-use-policy) forbids automatic collection for building, testing or improving AI tools without written consent |
 | Discussions on GitHub | Can only be read through another interface (GraphQL) that needs a key, and could not be tested. Issues are read instead. |
 | 4chan | Only 5 of 77 boards tell writers apart, so people cannot be counted |
@@ -102,7 +102,7 @@ Large sites that were not looked at closely, such as Quora, Facebook and X, are 
 ## Change the sources
 
 | You want to | Do this |
-|---|---|
+|:---|:---|
 | Switch off a source for good | *Settings*, *Sources* |
 | Read only some sources this time | *More settings* on the start page, or `fpf analyze --source lemmy` |
 | Read a certain forum | Write its address under *More settings*, such as `forum.manager.io`, `selfhosted@lemmy.world` or `github.com/home-assistant/core`. In the terminal: `--forum`. |

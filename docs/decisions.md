@@ -9,7 +9,7 @@ The twelve questions the project had to answer, what was chosen, and why. Prices
 Two roles, since the needs differ. *Bulk* reads thousands of texts and checks claims. *Strong* makes the plan, joins groups and writes the deep analysis in 10 to 20 calls.
 
 | Provider | Bulk | Strong | USD per million tokens, bulk in/out and strong in/out |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | **Anthropic (default)** | Claude Haiku 5.5 | Claude Opus 5.6 | 0.10/0.50 and 4.00/20.00 |
 | OpenAI | GPT-6 Luna | GPT-6.1 Terra | 0.10/0.50 and 1.00/5.00 |
 | Groq | gpt-oss 20B | gpt-oss 120B | 0.17/0.36 and 0.33/0.71, free tier with low limits |
@@ -31,7 +31,7 @@ The main alternative is OpenAI, at about a third of the cost. Claude Sonnet 5.6 
 The ones above, chosen in the settings. Any other address that speaks the OpenAI format works too, so nobody is locked in. Each provider is shown with its terms for data and training and must be accepted before the first text is sent. New accounts often have low limits. The tool then waits and sends fewer calls at a time instead of stopping.
 
 | Asked | Answer |
-|---|---|
+|:---|:---|
 | Free start | Groq has a free tier, but its daily limits stretch a normal analysis over several days. Expect lower quality. |
 | Free tier to avoid | Gemini's free tier uses the content to improve Google's products |
 | Not built in | DeepSeek and Mistral directly, since their terms or model names could not be confirmed. Both can be typed in as an own address. |
@@ -42,7 +42,7 @@ The ones above, chosen in the settings. Any other address that speaks the OpenAI
 One local Python program with a web interface, SQLite and a pipeline of nine resumable steps. See [architecture](architecture.md).
 
 | Choice | Instead of | Reason |
-|---|---|---|
+|:---|:---|:---|
 | FastAPI, server-made pages, plain JavaScript | React or Streamlit | No build step, one install command, full control of progress and access |
 | SQLite | Postgres, DuckDB, Parquet files | Nothing to install, safe against crashes, easy to delete |
 | Compressed sentence models run directly with ONNX Runtime | PyTorch, fastembed | No PyTorch to install. Three times as fast as the uncompressed models in fastembed on 4 cores, with about the same quality. A vector does not depend on which texts are handled at the same time, so results can be repeated. |
@@ -51,12 +51,12 @@ One local Python program with a web interface, SQLite and a pipeline of nine res
 
 ## 4. Where do the texts come from?
 
-From forums that have opened an interface for programs. The first versions relied on Reddit, but Reddit closed new API access in 2026 and closes the rest in March 2027 according to the sources in [Reddit](reddit-access.md). Version 1.2 therefore works without it.
+From forums that have opened an interface for programs. The first versions relied on Reddit, but Reddit closed new API access in 2026 and closes the rest in March 2027 according to the sources in [Reddit](own-files.md#reddit). Version 1.2 therefore works without it.
 
 The sources were weighed in this order: may the texts be fetched and analysed, do people describe problems of their own there, can the right discussions be found, and how many subjects are covered. Size came last. The rules, the numbers and what was left out are in [Sources](sources.md).
 
 | Source | Decision | Reason |
-|---|---|---|
+|:---|:---|:---|
 | Hacker News | Used | Everything can be searched, without a key and with generous limits |
 | Independent forums on Discourse | Used, forum by forum | The clearest descriptions of problems within a subject. Each forum has its own rules, and 44 of the 268 that were looked at passed. |
 | Lemmy | Used | The closest to Reddit in form and breadth. No key. |
@@ -70,7 +70,7 @@ The sources were weighed in this order: may the texts be fetched and analysed, d
 How it is built:
 
 | Choice | Instead of | Reason |
-|---|---|---|
+|:---|:---|:---|
 | A list of 132 forums chosen by hand and by measuring, from which the planning model picks | Finding forums automatically by how their names and texts resemble the question | Tried first, and gave weak picks. The list costs about 2,500 tokens in one call. |
 | The forum's rules are read again every week | Trusting the list | Rules change, and you can name forums that are not in the list |
 | When the rules are unclear, the forum is left alone | Asking you to decide | You would have to read and judge the terms of every forum |
@@ -89,7 +89,7 @@ The first version threw away texts that did not both match an English word list 
 Compared: word signals alone, two small static models (potion) and two sentence models, each together with the words. The sentence models were clearly better in areas that were never used for fitting: 81 and 82 % right order in pairs (AUC) against 71 % for words alone and 73 to 74 % with the static models.
 
 | Model used | For | Licence of the original | File |
-|---|---|---|---|
+|:---|:---|:---|:---|
 | bge-small-en-v1.5 | English, also when both languages are allowed but only forums in English are read | MIT | [Conversion by Xenova](https://huggingface.co/Xenova/bge-small-en-v1.5), 35 MB |
 | paraphrase-multilingual-MiniLM-L12-v2 | Other languages | Apache 2.0 | [Conversion by Xenova](https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2), 135 MB |
 
@@ -115,7 +115,7 @@ A weighted sum of frequency, severity, consequences and spread, times a factor f
 ## 9. How is the cost kept low?
 
 | Measure | Effect |
-|---|---|
+|:---|:---|
 | Only the best texts are read, 20 per call | The cost depends on the chosen depth, not on the size of the material |
 | Cheap model for reading and checking, strong model for 10 to 20 calls | Most tokens cost a fortieth |
 | Reading stops when almost nothing new turns up | Less is spent on material with few problems |
@@ -135,7 +135,7 @@ Every quote is looked up in its source, every mention is checked against its pro
 ## 12. What happened to the first version?
 
 | Part | Decision | Reason |
-|---|---|---|
+|:---|:---|:---|
 | Reddit as the only source | Replaced in 1.2 | Reddit closes its open API |
 | Streaming of compressed archives | Kept, extended | Worked well. Now also JSON, CSV and Reddit's own export. |
 | One-way codes for usernames | Kept | Good protection of privacy |
@@ -158,7 +158,7 @@ The old code is in the git history at `500a520`.
 New in version 1.1. The aim was the way Apple designs: large type, much space, few things at a time, and one idea that carries the rest. Here the idea is that **every dot is a person**. All results rest on counting people, so the reader sees the people and not a symbol for them. [Method](method.md#the-dots) explains how the dots are made.
 
 | Choice | Instead of | Reason |
-|---|---|---|
+|:---|:---|:---|
 | A dot for each person, a capsule for each discussion, a stronger colour for those who are hit harder | Meters and bars for a score | Shows how many, how spread and how serious in one look. It also shows what a number hides, such as five people in a single discussion. |
 | The start page is a sentence with blanks | A form with a row of fields | It reads like the question it becomes, and few blanks must be filled in |
 | Tables for what the reader compares, charts for the share of texts per month and for the way from texts to problems | A chart for everything | The values can be read. A chart is used where the shape says more than the numbers. |

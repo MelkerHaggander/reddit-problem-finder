@@ -14,7 +14,7 @@ terminal ── cli (Typer) ─────────────────�
 ## Parts
 
 | Folder in `src/fpf` | Does |
-|---|---|
+|:---|:---|
 | `web/`, `cli.py` | Pages, forms, progress, downloads. Same functions from the terminal. |
 | `engine.py`, `importer.py` | Run one analysis and one import at a time in the background. Stop, resume, delete. |
 | `pipeline/` | The steps, their prompts, the cost estimate |
@@ -27,7 +27,7 @@ terminal ── cli (Typer) ─────────────────�
 ## The steps
 
 | Step | Model | Result |
-|---|---|---|
+|:---|:---|:---|
 | 1 Plan | strong | Interpretation, wordings, search terms, forums, purpose |
 | 2 Forums | local | Chosen forums with reason, closeness to the topic, share of own experience |
 | 3 Collect | local | Discussions and answers from the chosen forums, and what they cover month by month |
@@ -47,7 +47,7 @@ Everything is in one folder that only your user account can open: `~/.local/shar
 Until version 1.3.0 the app was called Reddit Problem Finder. The first start after that gives the old folder the new name, and saved API keys follow when they are used. Variables that begin with `RPF_` still count.
 
 | File | Holds |
-|---|---|
+|:---|:---|
 | `app.db` | Settings, list of analyses and data sets, model answers for reuse, use and cost |
 | `datasets/<id>.db` | Imported texts, one file per import. Fetched texts, one file per analysis, deleted after 2 days. |
 | `runs/<id>/run.db` | State of one analysis: steps, scores, mentions, problems |
@@ -97,7 +97,7 @@ The adapters speak two formats: Anthropic's own SDK, and the OpenAI format over 
 ## Security and privacy
 
 | Risk | Protection |
-|---|---|
+|:---|:---|
 | Other programs or web pages reach the app | It listens only on 127.0.0.1, needs a secret link once per browser, checks host and origin, and has a strict content policy |
 | Keys leak | Kept in the system's key store, or in a file only you can read. Never shown again, never in the database, logs or reports. |
 | Texts contain instructions to the model | Texts are sent as marked data. The model has no tools and its answer is only accepted as data in a fixed form. |
@@ -108,7 +108,7 @@ The adapters speak two formats: Anthropic's own SDK, and the OpenAI format over 
 ## Change or extend
 
 | You want to | Do this |
-|---|---|
+|:---|:---|
 | Use another model or provider | Choose it in the settings, or type any address that speaks the OpenAI format |
 | Update prices | Edit `resources/models.yaml`. The date in `checked` is shown to the user. |
 | Change weights or thresholds | Constants at the top of `pipeline/rank.py`, `detect.py` and `group.py` |
