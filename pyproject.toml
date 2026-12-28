@@ -81,7 +81,8 @@ fpf = ["resources/**/*", "web/static/**/*", "web/templates/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --strict-markers"
+markers = ["internet: may reach other computers"]
 
 [tool.ruff]
 line-length = 120

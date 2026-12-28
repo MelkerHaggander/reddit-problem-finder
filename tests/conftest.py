@@ -1,4 +1,4 @@
-"""Shared fixtures. No test touches the network or the user's own data folder."""
+"""Shared fixtures. No test touches the user's own data folder, and only those marked `internet` reach the network."""
 
 from __future__ import annotations
 
@@ -28,8 +28,10 @@ def private_home(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def no_network(monkeypatch):
+def no_network(request, monkeypatch):
     """Nothing outside this computer is reached, not even by mistake."""
+    if request.node.get_closest_marker("internet"):
+        return
     real = socket.getaddrinfo
 
     def only_here(host, *args, **kwargs):

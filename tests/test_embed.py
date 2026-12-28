@@ -87,6 +87,7 @@ def test_no_internet_is_told_and_not_a_crash(monkeypatch, reply):
 FOLDER = os.environ.get("FPF_TEST_MODELS")
 
 
+@pytest.mark.internet
 @pytest.mark.skipif(not FOLDER, reason="downloads 170 MB, set FPF_TEST_MODELS to a folder for them to run it")
 @pytest.mark.parametrize("kind", MODELS)
 def test_the_real_models(kind, monkeypatch):
