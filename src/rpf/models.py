@@ -93,6 +93,12 @@ class AnalysisRequest(BaseModel):
     def subject(self) -> str:
         return self.problem if self.mode == "validate" else self.area
 
+    def heading(self) -> str:
+        """What the analysis is called until it has been planned: the user's own words, with a capital letter first."""
+        words = " ".join(self.subject().split())[:120]
+        # A name such as iPhone is left as it is.
+        return words[:1].upper() + words[1:] if words.split(" ")[0].islower() else words
+
     def may_choose(self, source: str) -> bool:
         """May the app itself pick forums from this source? Otherwise it reads only those that the user has named."""
         return self.sub_mode == "auto" and (not self.sources or source in self.sources)

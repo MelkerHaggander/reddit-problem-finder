@@ -128,7 +128,7 @@ class Engine:
         now = time.time()
         self.app.execute(
             "INSERT INTO runs(id,created,updated,mode,title,status,request,demo) VALUES(?,?,?,?,?,'new',?,?)",
-            (run_id, now, now, request.mode, request.subject()[:200], request.model_dump_json(), int(demo)),
+            (run_id, now, now, request.mode, request.heading(), request.model_dump_json(), int(demo)),
         )
         return run_id
 

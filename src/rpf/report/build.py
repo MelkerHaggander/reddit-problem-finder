@@ -75,7 +75,7 @@ def build(job: Job, complete: bool = True) -> Report:
         demo=demo,
         complete=complete,
         language=language,
-        title=job.plan.title if run.get("plan") else " ".join(request.subject().split())[:120],
+        title=job.plan.title if run.get("plan") else request.heading(),
         request=request.model_dump(mode="json"),
         plan=job.plan if run.get("plan") else None,
         notices=run.get("notices", []),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -13,6 +14,7 @@ from rpf.pipeline import prompts
 from rpf.pipeline.job import Job
 from rpf.sources import forums, places
 from rpf.text.clean import tidy
+from rpf.text.lang import guess_language
 from rpf.text.signals import features, topic_score
 
 # How many subreddits the planning model is shown, and how many sample titles for each.
@@ -88,12 +90,24 @@ def _narrow(job: Job, subs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [pool[i] for i in order[:SHOWN_SUBS]]
 
 
-def _check(plan: Plan) -> str | None:
-    if len(plan.problem_phrases) < 4 or len(plan.topic_phrases) < 3:
-        return "problem_phrases needs at least 4 entries and topic_phrases at least 3"
-    if not plan.title.strip() or not plan.interpretation.strip() or not plan.area.strip():
-        return "interpretation and area must not be empty"
-    return None
+def _checker(language: str) -> Callable[[Plan], str | None]:
+    asked_again = False
+
+    def check(plan: Plan) -> str | None:
+        nonlocal asked_again
+        if len(plan.problem_phrases) < 4 or len(plan.topic_phrases) < 3:
+            return "problem_phrases needs at least 4 entries and topic_phrases at least 3"
+        if not plan.title.strip() or not plan.interpretation.strip() or not plan.area.strip():
+            return "interpretation and area must not be empty"
+        # Most of the question is in English, and some models then answer in English whatever the report is written in.
+        # Worth one more try, but not worth stopping for.
+        written = guess_language(" ".join([plan.interpretation, *plan.questions]))
+        if written not in (language, "") and not asked_again:
+            asked_again = True
+            return f"title, interpretation, questions and every why must be written in {prompts.LANGUAGE[language]}"
+        return None
+
+    return check
 
 
 def _available(job: Job) -> list[dict[str, Any]]:
@@ -119,8 +133,8 @@ def make_plan(job: Job) -> None:
     user = prompts.plan_user(job.request, shown, sources, job.english)
     try:
         plan = job.gateway.call(
-            "strong", "plan", prompts.PLAN_SYSTEM, user, Plan,
-            max_tokens=6000, items=1, check=_check, context={"request": job.request, "available": shown},
+            "strong", "plan", prompts.plan_system(job.request), user, Plan, max_tokens=6000, items=1,
+            check=_checker(job.request.report_language), context={"request": job.request, "available": shown},
         )  # fmt: skip
     except BadOutput as exc:
         raise Paused("plan_failed", message=str(exc)) from None
@@ -146,7 +160,7 @@ def choose_subreddits(job: Job) -> None:
     if not chosen:
         raise Paused("no_subreddits")
     job.run.set("subreddits", candidates)
-    job.count(subreddits=len(chosen), subreddit_names=[c["name"] for c in chosen][:12])
+    job.count(subreddits=len(chosen), subreddit_names=[c["name"] for c in chosen][:40])
 
 
 def _from_data(job: Job) -> list[dict[str, Any]]:

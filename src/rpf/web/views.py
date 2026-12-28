@@ -65,18 +65,15 @@ def spending(app: Db, lang: str) -> dict[str, str]:
     }
 
 
-def _step_detail(step: str, counts: dict[str, Any], lang: str) -> str:
-    """One line about what a step has found so far."""
+def _step_found(step: str, counts: dict[str, Any], lang: str) -> str:
+    """What a step has found so far, in figures. Stands beside the name of the step."""
 
     def c(unit: str, name: str) -> str:
         return i18n.count(lang, unit, counts[name])
 
     t = i18n.translator(lang)
-    if step == "plan" and counts.get("interpretation"):
-        return counts["interpretation"]
     if step == "subreddits" and "subreddits" in counts:
-        names = ", ".join(places.label(n) for n in counts.get("subreddit_names", []))
-        return names if len(counts.get("subreddit_names", [])) == counts["subreddits"] else f"{names} ..."
+        return c("subreddits", "subreddits")
     if step == "collect" and "posts" in counts:
         return t("progress.collect", posts=c("posts", "posts"), comments=c("comments", "comments"))
     if step == "collect" and "fetched" in counts:
@@ -96,6 +93,24 @@ def _step_detail(step: str, counts: dict[str, Any], lang: str) -> str:
         total = i18n.count(lang, "problems", counts["deep_total"])
         return t("progress.deepdive", done=counts["deep_done"], total=total)
     return ""
+
+
+def _step_about(step: str, counts: dict[str, Any], lang: str) -> list[dict[str, str]]:
+    """What a step decided, in words. Can be long, so it stands on lines of its own under the name of the step."""
+    if step == "plan" and counts.get("interpretation"):
+        return [{"name": "", "text": counts["interpretation"]}]
+    if step != "subreddits" or not counts.get("subreddit_names"):
+        return []
+    by_source: dict[str, list[str]] = {}
+    for place in counts["subreddit_names"]:
+        by_source.setdefault(places.source_of(place), []).append(places.within(place))
+    out = []
+    for source, names in by_source.items():
+        name = places.catalogue()["sources"][source]["name"][lang]
+        out.append({"name": name, "text": ", ".join(filter(None, names))})
+    if more := counts["subreddits"] - len(counts["subreddit_names"]):
+        out.append({"name": "", "text": i18n.text(lang, "progress.more", n=i18n.number(lang, more))})
+    return out
 
 
 def notice(raw: dict[str, Any] | None, status: str, lang: str) -> dict[str, Any] | None:
@@ -156,7 +171,8 @@ def progress(engine: Engine, run_id: str, lang: str) -> dict[str, Any] | None:
             place = "waiting"
         steps.append({
             "name": name, "label": i18n.text(lang, f"step.{name}"), "state": place,
-            "detail": _step_detail(name, counts, lang) if place != "waiting" else "",
+            "found": _step_found(name, counts, lang) if place != "waiting" else "",
+            "about": _step_about(name, counts, lang) if place != "waiting" else [],
         })  # fmt: skip
     request = AnalysisRequest.model_validate_json(row["request"])
     used = usage(app, run_id)

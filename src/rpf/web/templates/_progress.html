@@ -1,11 +1,15 @@
 {% import "_macros.html" as m %}
-<ol class="group steps">
+<ol class="group steps" data-title="{{ run.title }}">
   {% for s in run.steps %}
   <li class="{{ 'stopped-at' if s.state == 'stopped' else s.state }}"{% if s.state == 'now' %} aria-current="step"{% endif %}>
     <span class="sign">{% if s.state == 'done' %}{{ m.icon('check') }}{% elif s.state == 'stopped' %}{{ m.icon('stop') }}{% endif %}</span>
-    <span class="step">{{ s.label }}</span>
-    {% if s.state != 'waiting' %}<span class="hidden">{{ t('progress.' ~ s.state) }}</span>{% endif %}
-    {% if s.detail %}<span class="detail">{{ s.detail }}</span>{% endif %}
+    <div class="line">
+      <span class="step">{{ s.label }}</span>
+      {% if s.state != 'waiting' %}<span class="hidden">{{ t('progress.' ~ s.state) }}</span>{% endif %}
+      {% if s.found %}<span class="found">{{ s.found }}</span>{% endif %}
+    </div>
+    {% for part in s.about %}<p>{% if part.name %}<b>{{ part.name }}{{ ':' if part.text }}</b> {% endif %}{{ part.text }}</p>
+    {% endfor %}
     {% if s.state == 'now' and run.percent is not none %}<progress max="100" value="{{ run.percent }}" aria-label="{{ s.label }}">{{ run.percent }} %</progress>{% endif %}
   </li>
   {% endfor %}

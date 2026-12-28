@@ -280,11 +280,18 @@ fieldset.cell legend { float: left; }
 .stopped .row { margin-top: 1.125rem; }
 .stopped .row .row { margin: 0; }
 .steps { margin-top: 2rem; }
-.steps li { position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) auto; gap: 0 0.875rem; align-items: center; padding: 0.8125rem 1.25rem; color: var(--soft); }
+.steps li { position: relative; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: 0 0.875rem; padding: 0.8125rem 1.25rem; color: var(--soft); }
+.steps li > :not(.sign) { grid-column: 2; }
 .steps li:not(:last-child)::after { content: ""; position: absolute; left: 3.625rem; right: 1.25rem; bottom: 0; height: 1px; background: var(--line); }
 .steps .done, .steps .now, .steps .stopped-at { color: var(--ink); }
 .steps .now .step { font-weight: 600; }
-.steps .detail { color: var(--soft); font-size: 0.9375rem; text-align: right; font-variant-numeric: tabular-nums; }
+/* Figures stand to the right as long as they fit there, and otherwise on the next line. */
+.steps .line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1.5rem; }
+.steps .found, .steps p { color: var(--soft); font-size: 0.9375rem; }
+.steps .found { font-variant-numeric: tabular-nums; }
+.steps p { max-width: 44rem; overflow-wrap: anywhere; }
+.steps .line + p { margin-top: 0.1875rem; }
+.steps b { color: var(--ink); font-weight: 500; }
 .steps .stopped-at .sign { color: var(--alert); }
 .sign { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; }
 .steps .waiting .sign::before { content: ""; width: 0.375rem; height: 0.375rem; border-radius: 50%; background: var(--edge); }
@@ -294,7 +301,7 @@ progress { appearance: none; -webkit-appearance: none; display: block; width: 10
 progress::-webkit-progress-bar { background: var(--line); }
 progress::-webkit-progress-value { background: var(--ink); border-radius: 3px; }
 progress::-moz-progress-bar { background: var(--ink); border-radius: 3px; }
-.steps progress { grid-column: 2 / -1; margin-top: 0.625rem; }
+.steps progress { margin-top: 0.625rem; }
 .meter { display: block; width: 100%; height: 6px; fill: var(--ink); }
 .meter .track { fill: var(--line); }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1.25rem 2.5rem; margin-top: 1.75rem; padding: 0 1.25rem; }
@@ -529,8 +536,6 @@ tbody th { font-size: inherit; color: inherit; vertical-align: top; font-weight:
   .cell .end { text-align: left; }
   .runs > .cell { grid-template-columns: minmax(0, 1fr) auto; }
   .runs .state { grid-column: 1; grid-row: 2; }
-  .steps li { grid-template-columns: 1.5rem minmax(0, 1fr); }
-  .steps .detail { grid-column: 2; text-align: left; }
   .provider .panel { padding-left: 0; }
   .launch { bottom: 0.625rem; }
   .launch .wide, .ranking .wide { display: none; }

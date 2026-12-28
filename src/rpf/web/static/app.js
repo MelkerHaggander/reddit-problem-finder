@@ -37,6 +37,13 @@ async function follow(box) {
     box.innerHTML = html;
     const step = box.querySelector(".now .step");
     if (say && step && say.textContent !== step.textContent) say.textContent = step.textContent;
+    // The analysis gets its proper name once it has been planned.
+    const heading = document.querySelector("h1");
+    const title = box.querySelector("[data-title]")?.dataset.title;
+    if (title && heading.textContent !== title) {
+      document.title = document.title.replace(heading.textContent, title);
+      heading.textContent = title;
+    }
   }
 }
 for (const box of all("[data-poll]")) follow(box);

@@ -269,6 +269,31 @@ def test_progress_can_be_followed_and_stopped(browser, engine):
     assert seen == [("1", True)]
 
 
+def test_long_texts_stand_under_a_step_and_not_beside_its_name(browser, engine):
+    """They once took the whole width, so that the name of the step was left with one letter on each line."""
+    plan = "Examine discussions from the last twelve months for first-hand accounts of problems that nurses face. " * 2
+    lemmy = ["goodoffmychest", "vent", "asklemmy", "nostupidquestions", "mildlyinfuriating", "maliciouscompliance"]
+    names = [HN, *(f"{name}@lemmy.world" for name in lemmy), "nursing@lemmy.ca", FORUM, places.GITHUB]
+    counts = {"interpretation": plan, "subreddits": 12, "subreddit_names": names, "fetched": 3002}
+    state = {"counts": counts, "done": ["plan", "subreddits"], "step": "collect", "share": 0.11}
+    run_id = engine.create(demo_request("discover", "en").model_copy(update={"area": "nursing  in hospitals"}))
+    engine.app.execute("UPDATE runs SET status='running', progress=? WHERE id=?", (json.dumps(state), run_id))
+
+    steps = {step["name"]: step for step in views.progress(engine, run_id, "en")["steps"]}
+    assert max(len(step["found"]) for step in steps.values()) < 40
+    assert steps["plan"]["about"] == [{"name": "", "text": plan}]
+    assert steps["subreddits"]["found"] == i18n.count("en", "subreddits", 12)
+    assert [(part["name"], part["text"]) for part in steps["subreddits"]["about"]] == [
+        ("Hacker News", ""), ("Lemmy", ", ".join([*lemmy, "nursing@lemmy.ca"])), ("Independent forums", FORUM),
+        ("GitHub", ""), ("", "and 2 more"),
+    ]  # fmt: skip
+    page = browser.get(f"/analyses/{run_id}/progress").text
+    assert re.findall(r'<span class="found">(.+?)</span>', page) == [s["found"] for s in steps.values() if s["found"]]
+    # What the user typed is the heading until the plan has given it a better one.
+    assert 'data-title="Nursing in hospitals"' in page
+    engine.app.execute("UPDATE runs SET status='cancelled' WHERE id=?", (run_id,))
+
+
 # Forms -------------------------------------------------------------------------------------------------------
 
 

@@ -75,6 +75,14 @@ def label(place: str) -> str:
     return f"r/{place}" if source_of(place) == "reddit" else place
 
 
+def within(place: str) -> str:
+    """The place as it is written under the name of its source. Empty when the source is one single place."""
+    if place in (HACKER_NEWS, GITHUB):
+        return ""
+    # A community on lemmy.world needs no address, since that is where the app reads all of them.
+    return label(place).removesuffix(f"@{LEMMY}").removeprefix(f"{GITHUB}/")
+
+
 def home(place: str) -> str:
     """The web address of a place, for a link."""
     source = source_of(place)

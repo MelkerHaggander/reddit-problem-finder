@@ -37,13 +37,13 @@ def _request_lines(request: AnalysisRequest) -> str:
 
 # Plan --------------------------------------------------------------------------------------------------------
 
-PLAN_SYSTEM = f"""You plan an analysis of discussions on internet forums. The user has described in their own words
+PLAN_SYSTEM = """You plan an analysis of discussions on internet forums. The user has described in their own words
 what they want to know. The words may be informal, incomplete or misspelled. Work out what they mean and turn it into a
 plan that a program can follow.
 
 Fields:
-- title: 2 to 8 words in the report language that name what is examined.
-- interpretation: one or two sentences in the report language that say what will be examined and for whom.
+- title: 2 to 8 words in {language} that name what is examined.
+- interpretation: one or two sentences in {language} that say what will be examined and for whom.
 - area, audience: short, in English. If no audience is given, name the group most likely affected.
 - purpose_profile: business (looking for something to sell), product (improving a product or service),
   understanding (learning about a field) or general (no purpose given).
@@ -54,12 +54,15 @@ Fields:
 - forums: where the audience talks, as told under "Forums" in the input. Copy names from the list exactly as they
   stand. Choose every forum where first-hand experience of the topic is likely, large and small, and leave out the rest,
   also when few remain. size: broad = many subjects, focused = mostly this topic or audience. why: one short sentence
-  in the report language about what this audience writes there.
-- questions: the questions the report must answer, in the report language. Keep the user's own questions and add at
-  most three.
+  in {language} about what this audience writes there.
+- questions: the questions the report must answer, in {language}. Keep the user's own questions and add at most three.
 - exclude: topics that look similar but do not belong here, including what the user asked to leave out.
 
-{GUARD} {STYLE}"""
+{guard} {style}"""
+
+
+def plan_system(request: AnalysisRequest) -> str:
+    return PLAN_SYSTEM.format(language=LANGUAGE[request.report_language], guard=GUARD, style=STYLE)
 
 
 def plan_user(

@@ -162,6 +162,7 @@ run.no_report: ["Analysen är klar men rapportfilen saknas på disken.", "The an
 progress.done: [Klart, Done]
 progress.now: [Pågår, Under way]
 progress.stopped: [Stannade här, Stopped here]
+progress.more: ["och {n} till", "and {n} more"]
 progress.collect: ["{posts} och {comments}", "{posts} and {comments}"]
 progress.fetched: ["{texts} hämtade hittills", "{texts} fetched so far"]
 progress.clean: ["{kept} kvar att analysera", "{kept} left to analyse"]

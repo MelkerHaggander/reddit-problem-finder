@@ -295,7 +295,8 @@ def _follow(engine: Any, run_id: str, lang: str) -> dict[str, Any]:
         for step in state["steps"]:
             if step["state"] == "done" and step["name"] not in shown:
                 shown.add(step["name"])
-                say(f"{step['label']}. {step['detail']}".rstrip(". ") + ".")
+                about = (": ".join(filter(None, part.values())) for part in step["about"])
+                say(" ".join(f"{part.rstrip('.')}." for part in (step["label"], step["found"], *about) if part))
         if not state["active"]:
             return state
         time.sleep(0.3)

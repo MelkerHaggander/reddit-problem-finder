@@ -121,6 +121,29 @@ def test_same_question_twice_gives_the_same_report_for_free(app_db, model):
     engine.close()
 
 
+@pytest.mark.parametrize(("wrong", "calls"), [(1, 2), (9, 2)])
+def test_a_plan_in_the_wrong_language_is_asked_for_once_more(engine, model, wrong, calls):
+    """The plan is read while the analysis runs and gives the report its title."""
+    swedish, english = answers()["plan"]["discover"]["interpretation"]
+    asked = []
+
+    def change(request, answer):
+        if request.task == "plan":
+            asked.append(request)
+            if len(asked) <= wrong:
+                answer |= {"interpretation": english, "questions": ["Which problems do nurses have with their notes?"]}
+        return answer
+
+    model.change = change
+    run_id, status = run(engine, demo_request("discover", "sv"))
+    assert status == "done" and len(asked) == calls
+    assert "sentences in Swedish" in asked[0].system
+    assert "must be written in Swedish" not in asked[0].user and "must be written in Swedish" in asked[1].user
+    # A model that will not listen is no reason to stop.
+    shown = json.loads(engine.app.value("SELECT progress FROM runs WHERE id=?", (run_id,)))["counts"]["interpretation"]
+    assert shown == (swedish if wrong == 1 else english)
+
+
 # The user's choices ------------------------------------------------------------------------------------------
 
 
