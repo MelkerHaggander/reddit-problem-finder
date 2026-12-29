@@ -2,7 +2,7 @@
 
 What is new in each version, newest first.
 
-## 1.3.0 (2026-12-28)
+## 1.3.0 (2026-12-29)
 
 The app has a new name. It was called Reddit Problem Finder, but it reads many forums and works without Reddit.
 
