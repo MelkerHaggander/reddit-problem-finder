@@ -43,7 +43,7 @@ jobs:
       - name: Check the style
         if: matrix.python == '3.11'
         run: ruff check . && ruff format --check .
-      - uses: actions/cache@v5 # the two models that compare sentences, 170 MB
+      - uses: actions/cache@v6 # the two models that compare sentences, 170 MB
         with:
           path: test-home/models
           key: sentence-models-${{ hashFiles('src/fpf/embed.py') }}
