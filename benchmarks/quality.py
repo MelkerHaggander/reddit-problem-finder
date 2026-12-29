@@ -17,9 +17,9 @@ grouping   Real customer questions with known groups: Banking77 (PolyAI, CC BY 4
            a CSV with the columns text and category.
 
 The texts, labels and judgements are made up by the AI assistant that built the tool. No independent person has
-checked them. They are in src/rpf/resources/benchmark and src/rpf/resources/demo, so you can correct them.
+checked them. They are in src/fpf/resources/benchmark and src/fpf/resources/demo, so you can correct them.
 
-`rpf benchmark` measures the AI models, which costs a little. Nothing here does. The detection comparison also needs
+`fpf benchmark` measures the AI models, which costs a little. Nothing here does. The detection comparison also needs
 `pip install fastembed`, for the models that were not chosen.
 """
 
@@ -37,12 +37,12 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from rpf import paths
-from rpf.embed import get_embedder, unit
-from rpf.llm.simulated import answers
-from rpf.pipeline.clean import TOPIC_WEIGHT, TopicWords
-from rpf.pipeline.detect import SCORED_PER_READ, TEXT_CHARS, USUAL
-from rpf.text.signals import Case, ProblemModel, ReadingOrder, Standard, features, load_cases, topic_score
+from fpf import paths
+from fpf.embed import get_embedder, unit
+from fpf.llm.simulated import answers
+from fpf.pipeline.clean import TOPIC_WEIGHT, TopicWords
+from fpf.pipeline.detect import SCORED_PER_READ, TEXT_CHARS, USUAL
+from fpf.text.signals import Case, ProblemModel, ReadingOrder, Standard, features, load_cases, topic_score
 
 BLIND = ("restaurants", "students")
 MODELS = {"bge-small (English)": "sentence", "MiniLM (50 languages)": "sentence-multi"}
@@ -84,7 +84,7 @@ def recall(score: np.ndarray, right: np.ndarray, share: float) -> float:
 
 def nursing_texts() -> list[dict]:
     """The demo discussions, with their titles, in the shape the program sees them."""
-    from rpf.llm.simulated import demo_threads
+    from fpf.llm.simulated import demo_threads
 
     threads = demo_threads()
     out = []
@@ -214,7 +214,7 @@ def order() -> None:
 
 
 def signals(embedder, texts: list[str], titles: list[str], wish: list[str]) -> np.ndarray:
-    """What rpf.pipeline.clean and rpf.pipeline.detect know about each text.
+    """What fpf.pipeline.clean and fpf.pipeline.detect know about each text.
 
     Columns: problem by meaning, topic by meaning, topic by words, problem by words.
     """
@@ -285,10 +285,10 @@ def long() -> None:
 def severity() -> None:
     from scipy.stats import kendalltau, spearmanr
 
-    from rpf.llm.simulated import SEVERITY
-    from rpf.paths import resource
-    from rpf.pipeline.rank import IMPACT, severity_word
-    from rpf.pipeline.rank import severity as formula
+    from fpf.llm.simulated import SEVERITY
+    from fpf.paths import resource
+    from fpf.pipeline.rank import IMPACT, severity_word
+    from fpf.pipeline.rank import severity as formula
 
     rows = yaml.safe_load(resource("benchmark/severity.yaml").read_text(encoding="utf-8"))
     people = [[{SEVERITY[p[0]]: int(p[1]) for p in person.split()} for person in r["people"]] for r in rows]
@@ -315,7 +315,7 @@ def severity() -> None:
 def sites() -> None:
     """Twelve problems that are more common on some sites than on others, and sites where more or fewer texts are read.
     The truth is how many people there would be if equally many texts were read on every site."""
-    from rpf.pipeline.rank import balanced, frequency
+    from fpf.pipeline.rank import balanced, frequency
 
     rng = np.random.default_rng(7)
     methods: dict[str, Callable] = {
@@ -351,7 +351,7 @@ def sites() -> None:
 
 
 def grouping(path: Path) -> None:
-    from rpf.pipeline import group
+    from fpf.pipeline import group
 
     with path.open(encoding="utf-8", newline="") as file:
         rows = [(r["text"], r["category"]) for r in csv.DictReader(file)]

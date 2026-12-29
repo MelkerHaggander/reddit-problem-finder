@@ -1,6 +1,6 @@
 # How problems are measured and ranked
 
-All counts and scores are plain arithmetic in `src/rpf/pipeline/rank.py`. The AI models read and word things. They never set a number. The same labels always give the same scores and the same order.
+All counts and scores are plain arithmetic in `src/fpf/pipeline/rank.py`. The AI models read and word things. They never set a number. The same labels always give the same scores and the same order.
 
 ## Which texts are read
 
@@ -20,7 +20,7 @@ Each text gets one label: problem, opposite experience, neutral question, joke, 
 ## Frequency
 
 | Measure | Meaning |
-|---|---|
+|:---|:---|
 | People | Unique writers who describe the problem as their own or as something they saw. Ten posts by one person are one person. |
 | Discussions | Unique threads. Cross-posts count as one. |
 | Mentions | Texts, including repeated ones. Shown, but not used for ranking. |
@@ -41,7 +41,7 @@ Here n is the number of texts in which one person with the problem is usually fo
 An example with 1,000 texts read on one site and 100 on another:
 
 | The same 30 people | Adjusted number |
-|---|---|
+|:---|---:|
 | All on the large site | 20.5 |
 | 20 on the large site and 10 on the small one | 55.4 |
 
@@ -52,7 +52,7 @@ The adjusted number is used for the frequency score and the order, and stands in
 The model notes only what the writer states, from level 1 to 3, in nine dimensions. A dimension nobody mentions is shown as unknown and is never filled in.
 
 | Part | Weight | Dimensions |
-|---|---|---|
+|:---|---:|:---|
 | What people lose | 70 % | time (1.0), money (1.1), productivity (0.9), harm (1.2), given-up goals (1.2) |
 | How lasting it is | 22 % | recurrence, duration, no solution |
 | How it feels | 8 % | frustration |
@@ -70,7 +70,7 @@ An angry tone is not severity. If everyone is as frustrated as possible and says
 The pictures in the report show the counted people themselves.
 
 | In the picture | Means |
-|---|---|
+|:---|:---|
 | A dot | One of the people behind the problem |
 | A capsule | One discussion. Someone who wrote in several is drawn once, in one of them. |
 | The colour | The highest level of loss that the person states: 1 mild, 2 clear, 3 hard |
@@ -88,7 +88,7 @@ The colour shows only what people lose. The severity score also counts how lasti
 Score = evidence factor · (weights · scores). Consequences = share of the people who name a concrete consequence or a loss of level 2 or more. Spread = 60 % discussions (logarithmic) and 40 % share of the read forums.
 
 | Purpose | Frequency | Severity | Consequences | Spread |
-|---|---|---|---|---|
+|:---|---:|---:|---:|---:|
 | General | 35 % | 35 % | 15 % | 15 % |
 | Business ideas | 30 % | 30 % | 25 % | 15 % |
 | Product development | 40 % | 25 % | 20 % | 15 % |
@@ -99,7 +99,7 @@ The planning model picks one of the four from the purpose the user typed. The us
 **Evidence.** The factor goes from 0.5 for one person to 1.0 at three times the user's minimum (3 by default). Below the minimum a problem gets no rank, whatever its score.
 
 | Level | Rule |
-|---|---|
+|:---|:---|
 | Insufficient | Fewer people than the minimum |
 | Weak | Enough people, but under 5 people or under 3 discussions |
 | Moderate | At least 5 people in 3 discussions |
@@ -114,7 +114,7 @@ The share of read texts with the problem is compared between the first and secon
 Fixed rules, so that the answer does not depend on how a model feels about the question. `m` is the user's minimum. The first line that fits decides.
 
 | Verdict | Rule |
-|---|---|
+|:---|:---|
 | Spoken against | Under m people have the problem, and at least m (never under 3) describe the opposite |
 | Not enough evidence | Under m people |
 | Mixed | At least as many describe the opposite |
@@ -125,7 +125,7 @@ Fixed rules, so that the answer does not depend on how a model feels about the q
 ## Checks before the report
 
 | Check | What happens |
-|---|---|
+|:---|:---|
 | Quotes | Every quote must stand word for word in the source text. A mention without one is not counted. |
 | Grouping | A second model compares every mention with the definition of its problem. Misplaced ones are moved or removed. |
 | Claims | Every claim must cite quotes in the same report. A second model checks each claim against them. Unsupported claims are removed, partly supported ones are marked. |

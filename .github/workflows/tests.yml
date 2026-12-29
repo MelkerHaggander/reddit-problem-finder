@@ -1,35 +1,66 @@
-# Runs the tests on every push and pull request. They need no network and no API key.
+# Runs for every pull request, on main and once a week. The AI models are simulated, so it needs no key and costs
+# nothing. The weekly run shows when a new version of a library stops new installations, since each takes the newest.
 name: Tests
 
 on:
   push:
+    branches: [main]
   pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  unit:
+  test:
     name: ${{ matrix.system }}, Python ${{ matrix.python }}
     runs-on: ${{ matrix.system }}-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
           - { system: ubuntu, python: "3.11" } # the oldest version that pyproject.toml allows
           - { system: ubuntu, python: "3.14" } # the newest
-          - { system: windows, python: "3.13" } # the version that the installation guide uses
+          - { system: windows, python: "3.13" } # the version that the README installs
           - { system: macos, python: "3.13" }
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install -e ".[dev]"
-      - run: ruff check . && ruff format --check .
+      - name: Check the style
         if: matrix.python == '3.11'
+        run: ruff check . && ruff format --check .
+      - uses: actions/cache@v5 # the two models that compare sentences, 170 MB
+        with:
+          path: test-home/models
+          key: sentence-models-${{ hashFiles('src/fpf/embed.py') }}
       - run: python -m pytest -q
+        env:
+          FPF_TEST_MODELS: test-home
+
+      # Then the way a user installs it, from a packed file and without the tools for development.
+      - name: Install uv on macOS or Linux
+        if: runner.os != 'Windows'
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Install uv on Windows
+        if: runner.os == 'Windows'
+        run: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+      - name: Install the app and run the example
+        shell: bash
+        run: |
+          git archive --format=zip --prefix=forum-problem-finder/ --output=forum-problem-finder.zip HEAD
+          uv tool install --python ${{ matrix.python }} ./forum-problem-finder.zip
+          fpf analyze --demo --out example

@@ -8,11 +8,11 @@ import json
 import pytest
 import zstandard
 
-from rpf.sources import places
-from rpf.sources.datasets import create_dataset, import_files, open_dataset
-from rpf.sources.files import UnreadableFile, normalise, read_records
-from rpf.text.clean import content_hash, is_bot, looks_like_ad, scrub, tidy
-from rpf.text.lang import guess_language
+from fpf.sources import places
+from fpf.sources.datasets import create_dataset, import_files, open_dataset
+from fpf.sources.files import UnreadableFile, normalise, read_records
+from fpf.text.clean import content_hash, is_bot, looks_like_ad, scrub, tidy
+from fpf.text.lang import guess_language
 
 POST = {"id": "abc1", "subreddit": "demo", "author": "Real_Name", "created_utc": 1767225600, "title": "Charting twice",
         "selftext": "We write everything twice. Mail me at a.b@example.com or u/Other_User", "score": 5, "num_comments": 2,

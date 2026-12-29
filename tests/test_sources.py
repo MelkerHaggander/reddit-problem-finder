@@ -9,17 +9,17 @@ from email.utils import formatdate
 import httpx
 import pytest
 
-from rpf.db import Db
-from rpf.i18n import LANGS
-from rpf.llm.gateway import Cancelled
-from rpf.sources import markup, permission, places
-from rpf.sources import web as web_module
-from rpf.sources.discourse import Discourse
-from rpf.sources.github import GitHub
-from rpf.sources.hacker_news import HackerNews
-from rpf.sources.lemmy import Lemmy
-from rpf.sources.reader import Need, per_day, seconds, span_for
-from rpf.sources.web import Closed, Down
+from fpf.db import Db
+from fpf.i18n import LANGS
+from fpf.llm.gateway import Cancelled
+from fpf.sources import markup, permission, places
+from fpf.sources import web as web_module
+from fpf.sources.discourse import Discourse
+from fpf.sources.github import GitHub
+from fpf.sources.hacker_news import HackerNews
+from fpf.sources.lemmy import Lemmy
+from fpf.sources.reader import Need, per_day, seconds, span_for
+from fpf.sources.web import Closed, Down
 from tests import fake_forums as fake
 from tests.fake_forums import DAY, Internet, Text
 
@@ -80,11 +80,12 @@ def test_several_places_in_one_field():
 @pytest.mark.parametrize(
     ("written", "name"),
     [("nursing", "nursing"), ("r/nursing", "nursing"), ("https://www.reddit.com/r/nursing/new", "nursing"),
-     # A file names its forums the way Reddit does. Other places cannot be in it.
-     ("nursing@lemmy.world", ""), ("forum.manager.io", ""), ("https://github.com/owner/project", "")],
+     # A name alone is a subreddit, also when a whole source is called the same.
+     ("github", "github"), ("nursing@lemmy.world", "nursing@lemmy.world"),
+     ("https://forum.manager.io/t/12", "forum.manager.io"), ("???", "")],
 )  # fmt: skip
-def test_a_name_in_a_file_is_a_subreddit(written, name):
-    assert places.subreddit(written) == name
+def test_names_of_forums_in_own_files(written, name):
+    assert places.in_file(written) == name
 
 
 def test_links_go_to_the_text_itself():
@@ -126,8 +127,8 @@ def test_says_who_it_is_and_keeps_a_distance(monkeypatch):
     web.json(PAGE, lane="search")
     assert len(net.waited) == 1
     assert {r.headers["user-agent"] for r in net.asked} == {web_module.AGENT}
-    assert web_module.AGENT.startswith("reddit-problem-finder/")
-    monkeypatch.setenv("RPF_USER_AGENT", "something-else/1.0")
+    assert web_module.AGENT.startswith("forum-problem-finder/")
+    monkeypatch.setenv("FPF_USER_AGENT", "something-else/1.0")
     net.web().json(PAGE)
     assert net.asked[-1].headers["user-agent"] == "something-else/1.0"
 
@@ -232,7 +233,7 @@ PATHS = ("/latest.json", "/t/1.json")
         # Programs that collect texts to train models are something else.
         ("User-agent: GPTBot\nUser-agent: CCBot\nDisallow: /\n\nUser-agent: *\nDisallow: /search", ""),
         ("User-agent: GPTBot\nUser-agent: ChatGPT-User\nDisallow: /", "no_ai"),
-        ("User-agent: Reddit-Problem-Finder\nDisallow: /\n\nUser-agent: *\nAllow: /", "robots"),
+        ("User-agent: Forum-Problem-Finder\nDisallow: /\n\nUser-agent: *\nAllow: /", "robots"),
         ("User-agent: *\nContent-Signal: search=yes,ai-train=no\nAllow: /", ""),
         ("User-agent: *\nContent-Signal: search=yes, ai-input=no\nAllow: /", "no_ai"),
         ("User-agent: *\nContent-Signal: search=yes,ai-train=no,use=reference\nAllow: /", "no_ai"),

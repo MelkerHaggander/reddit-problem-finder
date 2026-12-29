@@ -9,12 +9,12 @@ import time
 
 import pytest
 
-from rpf.db import Db
-from rpf.llm.providers import ProviderError
-from rpf.llm.simulated import answers
-from rpf.pipeline.job import run_dir
-from rpf.settings import load_settings, save_settings
-from rpf.sources.demo import demo_request
+from fpf.db import Db
+from fpf.llm.providers import ProviderError
+from fpf.llm.simulated import answers
+from fpf.pipeline.job import run_dir
+from fpf.settings import load_settings, save_settings
+from fpf.sources.demo import demo_request
 from tests.helpers import (
     Model,
     content,
@@ -121,6 +121,29 @@ def test_same_question_twice_gives_the_same_report_for_free(app_db, model):
     engine.close()
 
 
+@pytest.mark.parametrize(("wrong", "calls"), [(1, 2), (9, 2)])
+def test_a_plan_in_the_wrong_language_is_asked_for_once_more(engine, model, wrong, calls):
+    """The plan is read while the analysis runs and gives the report its title."""
+    swedish, english = answers()["plan"]["discover"]["interpretation"]
+    asked = []
+
+    def change(request, answer):
+        if request.task == "plan":
+            asked.append(request)
+            if len(asked) <= wrong:
+                answer |= {"interpretation": english, "questions": ["Which problems do nurses have with their notes?"]}
+        return answer
+
+    model.change = change
+    run_id, status = run(engine, demo_request("discover", "sv"))
+    assert status == "done" and len(asked) == calls
+    assert "sentences in Swedish" in asked[0].system
+    assert "must be written in Swedish" not in asked[0].user and "must be written in Swedish" in asked[1].user
+    # A model that will not listen is no reason to stop.
+    shown = json.loads(engine.app.value("SELECT progress FROM runs WHERE id=?", (run_id,)))["counts"]["interpretation"]
+    assert shown == (swedish if wrong == 1 else english)
+
+
 # The user's choices ------------------------------------------------------------------------------------------
 
 
@@ -145,15 +168,15 @@ def test_choices_have_an_effect(engine):
 
 
 def test_subreddits_can_be_chosen_and_left_out(engine):
-    run_id, _ = run(engine, discover(exclude_subs=["demo_newgrads"]))
+    run_id, _ = run(engine, discover(exclude_subs=["newgrads.example"]))
     names = {s["name"] for s in engine.report(run_id).method["subreddits"]}
-    assert "demo_newgrads" not in names and "demo_nursing" in names
+    assert "newgrads.example" not in names and "nursing.example" in names
 
-    run_id, _ = run(engine, discover(sub_mode="manual", include_subs=["demo_nursing", "nowhere"]))
+    run_id, _ = run(engine, discover(sub_mode="manual", include_subs=["nursing.example", "nowhere"]))
     report = engine.report(run_id)
-    assert [s["name"] for s in report.method["subreddits"]] == ["demo_nursing"]
+    assert [s["name"] for s in report.method["subreddits"]] == ["nursing.example"]
     assert {"code": "subreddits_missing", "names": ["nowhere"]} in report.notices
-    assert all(s["name"] == "demo_nursing" for p in report.problems for s in p.subreddits)
+    assert all(s["name"] == "nursing.example" for p in report.problems for s in p.subreddits)
 
 
 def test_period_is_respected_and_gaps_are_told(engine):
@@ -294,7 +317,7 @@ def test_one_at_a_time_and_waiting_ones_can_be_taken_back(app_db):
 def test_an_unexpected_error_is_reported_and_can_be_retried(app_db, monkeypatch):
     model = Model()
     engine = start_engine(app_db, model)
-    from rpf import engine as module
+    from fpf import engine as module
 
     real = module.WORK["rank"]
     monkeypatch.setitem(module.WORK, "rank", lambda job: 1 / 0)

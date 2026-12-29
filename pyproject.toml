@@ -3,12 +3,34 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "reddit-problem-finder"
+name = "forum-problem-finder"
 description = "Find, validate and rank recurring problems that people describe in online forums. Runs on your own computer."
 readme = "README.md"
 requires-python = ">=3.11,<3.15" # onnxruntime has no files for 3.15 yet
 license = "MIT"
-license-files = ["LICENSE", "src/rpf/resources/fonts/*.txt"]
+license-files = ["LICENSE", "src/fpf/resources/fonts/*.txt"]
+authors = [{ name = "MelkerHaggander" }]
+keywords = ["market research", "user research", "problem discovery", "customer discovery", "forums", "text analysis"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Natural Language :: Swedish",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Text Processing :: Linguistic",
+]
 dynamic = ["version"]
 dependencies = [
     # Web interface
@@ -35,24 +57,32 @@ dependencies = [
     "typer>=0.15",
 ]
 
+[project.urls]
+Homepage = "https://github.com/MelkerHaggander/forum-problem-finder"
+Documentation = "https://github.com/MelkerHaggander/forum-problem-finder#documentation"
+Changelog = "https://github.com/MelkerHaggander/forum-problem-finder/blob/main/CHANGELOG.md"
+Issues = "https://github.com/MelkerHaggander/forum-problem-finder/issues"
+
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6", "pypdf>=5.0"]
 
 [project.scripts]
-rpf = "rpf.cli:main"
+fpf = "fpf.cli:main"
+forum-problem-finder = "fpf.cli:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "rpf.__version__"}
+version = {attr = "fpf.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-rpf = ["resources/**/*", "web/static/**/*", "web/templates/**/*"]
+fpf = ["resources/**/*", "web/static/**/*", "web/templates/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q"
+addopts = "-q --strict-markers"
+markers = ["internet: may reach other computers"]
 
 [tool.ruff]
 line-length = 120

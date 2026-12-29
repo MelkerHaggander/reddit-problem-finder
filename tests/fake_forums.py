@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from rpf.sources.web import Web
+from fpf.sources.web import Web
 
 DAY = 86400
 OPEN = "User-agent: *\nDisallow: /search\nDisallow: /admin\n"

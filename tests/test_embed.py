@@ -11,9 +11,9 @@ import httpx
 import numpy as np
 import pytest
 
-from rpf import doctor, embed, paths
-from rpf.embed import MODELS, WORKERS, ModelUnavailable, SentenceModel, is_downloaded
-from rpf.settings import KeyStore, Settings
+from fpf import doctor, embed, paths
+from fpf.embed import MODELS, WORKERS, ModelUnavailable, SentenceModel, is_downloaded
+from fpf.settings import KeyStore, Settings
 from tests.fake_forums import Internet
 
 FILES = {"model_quantized.onnx": b"not a real model", "tokenizer.json": b"{}"}
@@ -84,10 +84,11 @@ def test_no_internet_is_told_and_not_a_crash(monkeypatch, reply):
         SentenceModel("sentence")
 
 
-FOLDER = os.environ.get("RPF_TEST_MODELS")
+FOLDER = os.environ.get("FPF_TEST_MODELS")
 
 
-@pytest.mark.skipif(not FOLDER, reason="downloads 170 MB, set RPF_TEST_MODELS to a folder for them to run it")
+@pytest.mark.internet
+@pytest.mark.skipif(not FOLDER, reason="downloads 170 MB, set FPF_TEST_MODELS to a folder for them to run it")
 @pytest.mark.parametrize("kind", MODELS)
 def test_the_real_models(kind, monkeypatch):
     monkeypatch.setenv(paths.HOME_ENV, str(FOLDER))

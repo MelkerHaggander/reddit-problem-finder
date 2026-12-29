@@ -10,14 +10,14 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from rpf.db import RUN_SCHEMA, Db
-from rpf.embed import HashEmbedder
-from rpf.importer import Importer
-from rpf.llm.simulated import demo_threads
-from rpf.pipeline import plan
-from rpf.pipeline.detect import DEPTH, SCORED_PER_READ, TEXT_CHARS, draw
-from rpf.pipeline.job import run_dir
-from rpf.text.signals import PASSAGE_WORDS, ProblemModel, ReadingOrder, load_cases
+from fpf.db import RUN_SCHEMA, Db
+from fpf.embed import HashEmbedder
+from fpf.importer import Importer
+from fpf.llm.simulated import demo_threads
+from fpf.pipeline import plan
+from fpf.pipeline.detect import DEPTH, SCORED_PER_READ, TEXT_CHARS, draw
+from fpf.pipeline.job import run_dir
+from fpf.text.signals import PASSAGE_WORDS, ProblemModel, ReadingOrder, load_cases
 from tests.helpers import Model, demo_records, file_request, ready_for_files, run, start_engine
 
 

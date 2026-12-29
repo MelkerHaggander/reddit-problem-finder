@@ -25,7 +25,7 @@ from pathlib import Path
 
 import zstandard
 
-from rpf import paths
+from fpf import paths
 
 PLACES = [
     "the surgical ward", "a night shift", "the emergency room", "a small clinic", "the third floor", "home care",
@@ -47,8 +47,8 @@ DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sun
 
 def write_material(path: Path, count: int, seed: int = 1) -> None:
     """A made-up archive: discussions in 60 subreddits, one text in 16 with a problem from the demo."""
-    from rpf.llm.simulated import demo_threads
-    from rpf.text.signals import load_cases
+    from fpf.llm.simulated import demo_threads
+    from fpf.text.signals import load_cases
 
     rng = random.Random(seed)
     problems = [t["b"].replace("\n", " ") for t in demo_threads() if t["l"] == "P"]
@@ -97,8 +97,8 @@ def write_material(path: Path, count: int, seed: int = 1) -> None:
 
 def reader():
     """The simulated model, taught to find the demo sentences inside longer texts and to word each finding anew."""
-    from rpf.llm.providers import LLMReply, rough_tokens
-    from rpf.llm.simulated import KIND, SEVERITY, SimulatedAdapter, answers, demo_threads
+    from fpf.llm.providers import LLMReply, rough_tokens
+    from fpf.llm.simulated import KIND, SEVERITY, SimulatedAdapter, answers, demo_threads
 
     def key(text: str) -> str:
         return re.sub(r"\W+", " ", text.lower()).strip()
@@ -177,13 +177,13 @@ class Memory(threading.Thread):
 
 
 def measure(count: int, depth: str, mode: str, language: str, folder: Path) -> dict:
-    from rpf.cli import open_db
-    from rpf.engine import Engine
-    from rpf.importer import Importer
-    from rpf.pipeline.estimate import available_texts, estimate, usage
-    from rpf.settings import KeyStore, load_settings, save_settings
-    from rpf.sources.datasets import dataset_path
-    from rpf.sources.demo import demo_request
+    from fpf.cli import open_db
+    from fpf.engine import Engine
+    from fpf.importer import Importer
+    from fpf.pipeline.estimate import available_texts, estimate, usage
+    from fpf.settings import KeyStore, load_settings, save_settings
+    from fpf.sources.datasets import dataset_path
+    from fpf.sources.demo import demo_request
 
     source = folder / "material.jsonl.zst"
     write_material(source, count)
@@ -210,7 +210,7 @@ def measure(count: int, depth: str, mode: str, language: str, folder: Path) -> d
             "budget_usd": 1000,
             "language": language,
         }
-        from rpf.models import AnalysisRequest, default_period
+        from fpf.models import AnalysisRequest, default_period
 
         start, end = default_period()
         request = AnalysisRequest.model_validate({**demo, **changes, "start": start, "end": end})
@@ -288,7 +288,7 @@ def main() -> None:
     if args.folder:
         args.folder.mkdir(parents=True)
     keep = contextlib.nullcontext(args.folder)
-    with keep if args.folder else tempfile.TemporaryDirectory(prefix="rpf-", ignore_cleanup_errors=True) as name:
+    with keep if args.folder else tempfile.TemporaryDirectory(prefix="fpf-", ignore_cleanup_errors=True) as name:
         folder = Path(name)
         os.environ[paths.HOME_ENV] = str(folder / "home")
         (paths.home() / "models").symlink_to(models, target_is_directory=True)

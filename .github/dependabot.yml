@@ -1,0 +1,13 @@
+# Keeps the actions in .github/workflows up to date. The Python libraries need no updates here: pyproject.toml names the
+# oldest versions that work, and every installation fetches the newest.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]

@@ -13,16 +13,16 @@ from itertools import pairwise
 import pytest
 from fastapi.testclient import TestClient
 
-from rpf import i18n, paths
-from rpf.llm.providers import ProviderError
-from rpf.models import default_period
-from rpf.pipeline.job import run_dir
-from rpf.report.words import Words
-from rpf.settings import GITHUB_KEY, KeyStore, load_settings, save_settings
-from rpf.sources import places
-from rpf.sources.demo import demo_request
-from rpf.web import app as web
-from rpf.web import forms, views
+from fpf import i18n, paths
+from fpf.llm.providers import ProviderError
+from fpf.models import default_period
+from fpf.pipeline.job import run_dir
+from fpf.report.words import Words
+from fpf.settings import GITHUB_KEY, KeyStore, load_settings, save_settings
+from fpf.sources import places
+from fpf.sources.demo import demo_request
+from fpf.web import app as web
+from fpf.web import forms, views
 from tests.helpers import (
     FORUM,
     HN,
@@ -86,7 +86,7 @@ def test_only_the_own_browser_is_let_in(stranger):
     assert stranger.get("/").status_code == 403
     assert stranger.get("/open?code=wrong").status_code == 403
     assert stranger.post("/demo", headers={"origin": BASE}).status_code == 403
-    assert stranger.get("/alive").json()["app"] == "reddit-problem-finder"
+    assert stranger.get("/alive").json()["app"] == "forum-problem-finder"
     assert stranger.get("/static/app.css").status_code == 200
     answer = stranger.get("/open?code=the-code")
     cookie = answer.headers["set-cookie"].lower()
@@ -267,6 +267,31 @@ def test_progress_can_be_followed_and_stopped(browser, engine):
     engine.start(run_id)
     assert engine.wait(run_id, 60) == "cancelled"
     assert seen == [("1", True)]
+
+
+def test_long_texts_stand_under_a_step_and_not_beside_its_name(browser, engine):
+    """They once took the whole width, so that the name of the step was left with one letter on each line."""
+    plan = "Examine discussions from the last twelve months for first-hand accounts of problems that nurses face. " * 2
+    lemmy = ["goodoffmychest", "vent", "asklemmy", "nostupidquestions", "mildlyinfuriating", "maliciouscompliance"]
+    names = [HN, *(f"{name}@lemmy.world" for name in lemmy), "nursing@lemmy.ca", FORUM, places.GITHUB]
+    counts = {"interpretation": plan, "subreddits": 12, "subreddit_names": names, "fetched": 3002}
+    state = {"counts": counts, "done": ["plan", "subreddits"], "step": "collect", "share": 0.11}
+    run_id = engine.create(demo_request("discover", "en").model_copy(update={"area": "nursing  in hospitals"}))
+    engine.app.execute("UPDATE runs SET status='running', progress=? WHERE id=?", (json.dumps(state), run_id))
+
+    steps = {step["name"]: step for step in views.progress(engine, run_id, "en")["steps"]}
+    assert max(len(step["found"]) for step in steps.values()) < 40
+    assert steps["plan"]["about"] == [{"name": "", "text": plan}]
+    assert steps["subreddits"]["found"] == i18n.count("en", "subreddits", 12)
+    assert [(part["name"], part["text"]) for part in steps["subreddits"]["about"]] == [
+        ("Hacker News", ""), ("Lemmy", ", ".join([*lemmy, "nursing@lemmy.ca"])), ("Independent forums", FORUM),
+        ("GitHub", ""), ("", "and 2 more"),
+    ]  # fmt: skip
+    page = browser.get(f"/analyses/{run_id}/progress").text
+    assert re.findall(r'<span class="found">(.+?)</span>', page) == [s["found"] for s in steps.values() if s["found"]]
+    # What the user typed is the heading until the plan has given it a better one.
+    assert 'data-title="Nursing in hospitals"' in page
+    engine.app.execute("UPDATE runs SET status='cancelled' WHERE id=?", (run_id,))
 
 
 # Forms -------------------------------------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-# Data: Reddit texts must never be committed, whatever the folder is called
+# Data: texts from forums must never be committed, whatever the folder is called
 data/
 data_*/
 *.jsonl
@@ -24,3 +24,7 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+
+# Made when the app is run from a copy. The list of versions is not shared, since users get the newest libraries.
+uv.lock
+test-home/

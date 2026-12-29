@@ -11,17 +11,17 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from rpf.db import Db
-from rpf.embed import HashEmbedder
-from rpf.engine import Engine
-from rpf.llm.providers import LLMReply, LLMRequest, ProviderError
-from rpf.llm.simulated import SimulatedAdapter, demo_threads
-from rpf.models import AnalysisRequest, Report, default_period
-from rpf.report.figures import SECTIONS, claims
-from rpf.report.words import OVERALL, Words
-from rpf.settings import KeyStore, load_settings, save_settings
-from rpf.sources import places
-from rpf.sources.demo import demo_request
+from fpf.db import Db
+from fpf.embed import HashEmbedder
+from fpf.engine import Engine
+from fpf.llm.providers import LLMReply, LLMRequest, ProviderError
+from fpf.llm.simulated import SimulatedAdapter, demo_threads
+from fpf.models import AnalysisRequest, Report, default_period
+from fpf.report.figures import SECTIONS, claims
+from fpf.report.words import OVERALL, Words
+from fpf.settings import KeyStore, load_settings, save_settings
+from fpf.sources import places
+from fpf.sources.demo import demo_request
 from tests import fake_forums as fake
 from tests.fake_forums import Internet, Text
 
@@ -96,14 +96,19 @@ def ready_for_files(app: Db) -> None:
     KeyStore().set("anthropic", "sk-test")
 
 
+def on_reddit(text: dict[str, Any]) -> str:
+    """The name of the forum of a demo text, as if it were a subreddit."""
+    return text["sub"].removesuffix(".example")
+
+
 def demo_records(times: int = 1) -> list[dict[str, Any]]:
-    """The demo texts in the shape of an archive file, spread over the last year."""
+    """The demo texts in the shape of an archive file from Reddit, spread over the last year."""
     end = time.time() - 86400
     out = []
     for number, text in enumerate(demo_threads()):
         at = int(end - (12 - text["m"]) * 30 * 86400 - number * 600)
         record = {
-            "id": f"f{number:03d}", "subreddit": text["sub"], "author": f"file_{text['by']}", "created_utc": at,
+            "id": f"f{number:03d}", "subreddit": on_reddit(text), "author": f"file_{text['by']}", "created_utc": at,
             "score": 2,
         }  # fmt: skip
         if text["is_post"]:
@@ -117,7 +122,7 @@ def demo_records(times: int = 1) -> list[dict[str, Any]]:
 
 def import_demo(app: Db, folder) -> str:
     """Import the demo texts as if they were the user's own file."""
-    from rpf.importer import Importer
+    from fpf.importer import Importer
 
     path = folder / "nursing.jsonl"
     path.write_text("\n".join(json.dumps(r) for r in demo_records()), encoding="utf-8")
@@ -213,7 +218,7 @@ def tasks(model: Model) -> Counter[str]:
 
 # One community that the app chooses from itself, and one forum that it does not know of.
 HN, LEMMY, FORUM = places.HACKER_NEWS, "jobs@lemmy.world", "forum.vardfolk.org"
-WHERE = {"demo_nursing": LEMMY, "demo_sjukvard": FORUM, "demo_newgrads": HN}
+WHERE = {"nursing.example": LEMMY, "sjukvard.example": FORUM, "newgrads.example": HN}
 # Words that the pretend Hacker News finds the demo texts by.
 QUERIES = [
     "supply room drawers",

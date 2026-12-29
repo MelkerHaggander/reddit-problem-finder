@@ -24,16 +24,16 @@ from types import SimpleNamespace
 import numpy as np
 import yaml
 
-from rpf.db import DATASET_SCHEMA, Db
-from rpf.embed import get_embedder
-from rpf.models import AnalysisRequest, default_period
-from rpf.sources import forums
-from rpf.sources.datasets import DatasetWriter
-from rpf.sources.hacker_news import HackerNews
-from rpf.sources.places import HACKER_NEWS
-from rpf.sources.reader import Need
-from rpf.sources.web import Web
-from rpf.text.clean import scrub
+from fpf.db import DATASET_SCHEMA, Db
+from fpf.embed import get_embedder
+from fpf.models import AnalysisRequest, default_period
+from fpf.sources import forums
+from fpf.sources.datasets import DatasetWriter
+from fpf.sources.hacker_news import HackerNews
+from fpf.sources.places import HACKER_NEWS
+from fpf.sources.reader import Need
+from fpf.sources.web import Web
+from fpf.text.clean import scrub
 
 DRAWN = 110
 PARTS = {"a tenth": 10, "a fifth": 5, "a third": 3}

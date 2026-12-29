@@ -1,0 +1,104 @@
+# Publishes a release when main holds a version that has none. To make one, change the version in src/fpf/__init__.py,
+# describe it in CHANGELOG.md and merge. The README installs forum-problem-finder.zip from the latest release.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  look:
+    name: Look for a new version
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.look.outputs.version }}
+      new: ${{ steps.look.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/fpf/__init__.py)
+          if gh release view "v$version" > /dev/null; then new=false; else new=true; fi
+          echo "Version $version. New: $new."
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test it
+    needs: look
+    if: needs.look.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python -m pytest -q
+
+  publish:
+    name: Publish it
+    needs: [look, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.look.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: git archive --format=zip --prefix=forum-problem-finder/ --output=forum-problem-finder.zip HEAD
+      - name: Take the notes from the changelog
+        env:
+          END: "[How to install](https://github.com/${{ github.repository }}#install). If you have the app under this name already, close it and run `uv tool upgrade forum-problem-finder`."
+        run: |
+          awk -v head="## $VERSION " 'index($0, "## ") == 1 { on = index($0 " ", head) == 1; next } on' CHANGELOG.md > notes.md
+          grep -q . notes.md
+          printf '\n%s\n' "$END" >> notes.md
+          cat notes.md
+      - run: gh release create "v$VERSION" forum-problem-finder.zip --target "$GITHUB_SHA" --title "Forum Problem Finder $VERSION" --notes-file notes.md
+      - name: Wait until the address in the README leads to it
+        run: |
+          for _ in $(seq 12); do
+            curl -sI "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/forum-problem-finder.zip" | grep -i "^location:.*/v$VERSION/" && exit 0
+            sleep 10
+          done
+          exit 1
+
+  # The same commands as in the README.
+  install:
+    name: Try it on ${{ matrix.system }}
+    needs: publish
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu, windows, macos]
+    steps:
+      - name: Install uv on macOS or Linux
+        if: runner.os != 'Windows'
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - name: Install uv on Windows
+        if: runner.os == 'Windows'
+        run: powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+      - run: uv tool install --python 3.13 "forum-problem-finder @ https://github.com/MelkerHaggander/forum-problem-finder/releases/latest/download/forum-problem-finder.zip"
+      - run: fpf analyze --demo --out example

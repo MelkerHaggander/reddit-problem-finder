@@ -6,13 +6,13 @@ import time
 
 import pytest
 
-from rpf import benchmark as bench
-from rpf import doctor
-from rpf.embed import HashEmbedder
-from rpf.llm.gateway import Paused
-from rpf.llm.simulated import SimulatedAdapter
-from rpf.settings import KeyStore, Settings
-from rpf.sources import places
+from fpf import benchmark as bench
+from fpf import doctor
+from fpf.embed import HashEmbedder
+from fpf.llm.gateway import Paused
+from fpf.llm.simulated import SimulatedAdapter
+from fpf.settings import KeyStore, Settings
+from fpf.sources import places
 from tests import fake_forums as fake
 
 
@@ -95,9 +95,9 @@ def test_doctor_tells_which_source_does_not_answer(app_db, monkeypatch):
     net.trouble["api.github.com"] = [(401, {})]
     found = sources(net, sources_off=["discourse"])
     assert found[:4] == [
-        ("ok", "Hacker News answers."),
+        ("ok", "Hacker News: can be reached."),
         ("note", "Lemmy could not be read: did not answer."),
-        ("note", "Independent forums is switched off in the settings."),
+        ("note", "Independent forums: switched off in the settings."),
         ("note", "GitHub could not be read: the key is missing or was not accepted."),
     ]
     # Then nothing can be read, and that is worth more than a note.
@@ -105,7 +105,7 @@ def test_doctor_tells_which_source_does_not_answer(app_db, monkeypatch):
 
 
 def test_doctor_tells_why_a_key_fails(app_db, monkeypatch):
-    from rpf.llm.providers import ProviderError
+    from fpf.llm.providers import ProviderError
 
     class Adapter:
         def check_key(self):

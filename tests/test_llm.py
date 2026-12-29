@@ -12,9 +12,9 @@ import httpx
 import pytest
 from pydantic import BaseModel
 
-from rpf.llm.gateway import BadOutput, Budget, Cancelled, Gateway, ModelRef, Paused, RateLimiter, strict_schema
-from rpf.llm.providers import AnthropicAdapter, LLMRequest, OpenAIAdapter, ProviderError
-from rpf.llm.registry import Limits, Model, Provider
+from fpf.llm.gateway import BadOutput, Budget, Cancelled, Gateway, ModelRef, Paused, RateLimiter, strict_schema
+from fpf.llm.providers import AnthropicAdapter, LLMRequest, OpenAIAdapter, ProviderError
+from fpf.llm.registry import Limits, Model, Provider
 
 
 class Inner(BaseModel):
@@ -426,10 +426,10 @@ def test_kill_switch_and_cancel(app_db, monkeypatch):
     script = Script(ok())
     cancel = threading.Event()
     gateway, _ = make(app_db, script, cancel=cancel)
-    monkeypatch.setenv("RPF_KILL_SWITCH", "1")
+    monkeypatch.setenv("FPF_KILL_SWITCH", "1")
     with pytest.raises(Paused, match="kill_switch"):
         ask(gateway)
-    monkeypatch.delenv("RPF_KILL_SWITCH")
+    monkeypatch.delenv("FPF_KILL_SWITCH")
     cancel.set()
     with pytest.raises(Cancelled):
         ask(gateway)

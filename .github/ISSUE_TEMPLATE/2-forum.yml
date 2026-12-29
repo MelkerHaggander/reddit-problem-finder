@@ -1,0 +1,39 @@
+name: Suggest a forum
+description: A forum that the app should be able to choose by itself.
+labels: [forums]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You can already read a forum on Discourse or a community on Lemmy by naming it under *More settings* on the start page. This form is for forums that suit many people.
+  - type: input
+    id: address
+    attributes:
+      label: Address
+      placeholder: https://forum.example.org
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What do people write about there?
+      description: Best are forums where people tell of problems of their own.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What does the forum run on?
+      description: It often says so at the bottom of its pages.
+      options:
+        - Discourse
+        - Lemmy
+        - Something else
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: terms
+    attributes:
+      label: Its terms, if you have found them
+      description: The app only reads forums that allow it.

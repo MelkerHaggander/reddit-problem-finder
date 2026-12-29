@@ -1,0 +1,16 @@
+name: Suggest something new
+description: Something that the app should do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to be able to do?
+      description: Tell what you were working on when you missed it. That says more than a finished solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: If you have an idea about it. You may leave this empty.
